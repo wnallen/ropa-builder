@@ -1,0 +1,63 @@
+# ropa-builder register — one file per legal entity. Synthetic example.
+schema_version: 1
+jurisdictions: [eu-gdpr, uk-gdpr]
+
+entity:
+  name: Example GRC Software Ltd
+  contact: "1 Compliance Way, Dublin, IE — privacy@example-grc.example"
+  representative: not_required   # established in the EU; use {name, contact} where designated
+  dpo:
+    name: Jane Doe
+    email: dpo@example-grc.example
+
+activities:
+  # ---- controller entry (Art. 30(1)) ----
+  - id: hr-recruitment
+    name: Recruitment and candidate management
+    role: controller
+    status: active
+    provenance: stated
+    purposes:
+      - Assessing candidate suitability for open roles
+      - Meeting employment-law record-keeping obligations
+    lawful_basis: "Art. 6(1)(b) pre-contract steps; Art. 6(1)(c) statutory records"   # optional field
+    data_subjects: [Job candidates, Referees]
+    data_categories:
+      - name: Identification and contact data
+      - name: CV / employment history
+      - name: Criminal-record declarations (role-dependent)
+        special_category: art10
+    special_category_basis: "Art. 10 processing under authorised national-law screening for regulated roles"
+    recipients:
+      - name: Applicant-tracking SaaS provider (processor)
+        third_country: true
+      - name: Hiring managers and HR (internal)
+    transfers:
+      - destination: United States
+        mechanism: dpf
+        docs: "Vendor DPF certification verified 2026-06; DPA with SCC fallback"
+    retention:
+      limit: "6 months after process close (unsuccessful candidates)"
+      criteria: "Employment-claim limitation periods; consent extends to 24 months for talent pool"
+    toms: "Per ISMS v4 (ISO 27001 certified): role-based access, encryption in transit and at rest, vendor due-diligence programme"
+    dpia_ref: none
+
+  # ---- processor entry (Art. 30(2)) ----
+  - id: grc-platform-hosting
+    name: Hosting and processing of customer GRC data (SaaS platform)
+    role: processor
+    status: active
+    provenance: stated
+    controllers:
+      - Customers subscribing to the GRC platform (per executed DPAs)
+    processing_categories:
+      - Hosting, storage and backup of customer-submitted records
+      - Access management and audit logging on customer instances
+    recipients:
+      - name: Cloud infrastructure sub-processor
+        third_country: true
+    transfers:
+      - destination: United States
+        mechanism: sccs
+        docs: "Module 3 SCCs + TIA dated 2026-02; UK Addendum executed"
+    toms: "Per ISMS v4: tenant isolation, customer-managed key option, 24x7 SOC, sub-processor flow-down terms"

@@ -1,0 +1,86 @@
+# ropa-builder
+
+Builds and maintains per-entity records of processing activities under Article 30 GDPR / UK GDPR:
+a portable `register-<entity>.yaml` per legal entity, a gated validator, and producible controller /
+processor Word records. Companion to `dpia-generator` — DPIA facts fold into the register with
+`imported:dpia` provenance and a `dpia_ref` accountability link.
+
+# Important
+
+Every output from this Skill is a draft for attorney review — not legal advice, not a legal conclusion, not a substitute for a lawyer. This Skill may make review faster; it does not replace it.
+
+This Skill does not represent the creator's legal positions: it is a tool. Where a Skill includes a checklist item, a suggested framework, a risk flag, or a characterization of case law or regulatory guidance, that is an aid to the reviewing attorney's own analysis, not a statement of the author's view of the law. The law in many of these areas is unsettled and evolving. The attorney using the Skill — not the Skill, and not the author — is responsible for the legal positions taken in their work product.
+
+Outputs additionally self-identify in the rendered record itself (footer, cover line, and adoption
+block) as AI-generated drafts that are not legal advice and are not adopted until a human reviews
+and signs them.
+
+## Layout
+
+- `SKILL.md` — workflow, gates, delivery format
+- `references/register-schema.md` — schema v1 field reference, exit codes, DPIA mapping table
+- `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
+- `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
+- `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
+- `scripts/run_regression.py` — 22-check regression suite
+
+## Security posture
+
+Registers are semi-trusted input. The scripts hold these invariants (regression-pinned where
+testable): `yaml.safe_load` only behind a 5 MB pre-parse size cap; register values treated strictly
+as data (python-docx escaping, no eval/exec, no shell string interpolation — subprocess uses list
+args); output filenames pass an alphanumeric sanitizer with a safe fallback; output directory and
+validator path are operator-set, never register-derived; no network access at runtime. Dependencies:
+PyYAML and python-docx from the standard index, stdlib otherwise.
+
+## Changelog
+
+### v0.4.0
+Disclaimer and robustness release. Every rendered record now carries "not legal advice" at all
+three self-identification points — the page footer, the cover line, and the Section 4 adoption
+block (which now reads "not adopted until a human reviews and signs it") — and the README's short
+disclaimer is replaced with the ecosystem's standard verbatim disclaimer block (per
+`legal-readme-disclaimer`), placed immediately after the opening description. SKILL.md's delivery
+summary now closes with a standing one-line disclaimer in chat. Robustness: `build_ropa.py` no
+longer string-matches tracebacks to detect a broken docx validator (the old heuristic misread
+`ModuleNotFoundError:` as a document rejection, hard-failing the build when the validator merely
+could not launch); it probes the validator once with `--help` and skips with a warning when the
+validator cannot run, while genuine validation rejections still exit 2. Regression suite to 22
+named checks: the disclaimer text is now pinned in both rendered records. Schema v1, validator
+behaviour, and exit codes unchanged. Roadmap shifts by one: v0.5 `import_dpia.py`; v0.6
+jurisdiction overlays (LGPD Art. 37, revFADP Art. 12) + xlsx render; v0.7 `ropaExport`.
+
+### v0.3.0
+Regulatory-guidance and hardening release. `references/guidance.md` records the sources now encoded:
+WP29's 19 April 2018 position paper on Art. 30(5) (the three exceptions are alternative; "occasional"
+excludes anything in the regular course of business; a partial derogation still covers the triggering
+activities) drives the Step 1 screen; EDPB Guidelines 2/2018 drives a new counsel-side validator
+warning whenever a transfer rests on an `art49-*` derogation — flagged in chat and `--json`, never in
+the producible record; EDPB Guidelines 05/2021 (final v2.0, 14 Feb 2023) fixes the transfer
+definition behind `third_country` flagging (remote access and third-country cloud storage count;
+purely internal same-controller access does not); ICO documentation guidance adds the voluntary
+`data_source` field and the DPA 2018 Schedule 1 note for UK special-category entries. Security pass
+per the posture section above: size cap, string-type enforcement on the filename-seeding field, slug
+fallback, warnings in the JSON report. Schema v1 unchanged (additive optional field only); suite to
+21 named checks.
+
+### v0.2.0
+Lightweight-record pass. The rendered record now carries only what Art. 30 materially requires plus the
+open-questions and adoption apparatus: DPIA references cite existence only (file + date) because a
+producible Art. 30(4) record should not volunteer screen conclusions, residual ratings or Art. 36 status
+— those live in the DPIA and the register YAML; retired activities stay in the register as history but
+leave the rendered record unless `--include-retired`; the always-"active" status row and the redundant
+per-activity provenance row are gone (entry-level assumed provenance is one Open Questions note;
+per-field overrides still tag inline); open-question paths are keyed by activity id. New `--strict`
+render flag refuses output while gaps remain, for submission-ready runs. Schema guidance corrected on
+Art. 30(2)(a): controllers are named, by reference to an authoritative list where inlining is
+impractical — never a bare category. Register schema v1 unchanged; regression suite to 17 named checks.
+
+### v0.1.0
+Baseline release. Schema v1 with role-scoped mandatory fields (Art. 30(1)(b)–(g) / 30(2)(a)–(d)),
+provenance vocabulary (`stated` / `assumed` / `imported:SOURCE`), explicit-`unknown` gap handling,
+transfer-coherence and retention-criteria contradictions as exit 3, per-entity file convention with no
+customer auto-pairing, producible (no-privilege) rendering posture with DPO adoption block, and the
+manual DPIA→register mapping with an import-conflict gate. Roadmap: v0.2 scripted `import_dpia.py`,
+v0.3 jurisdiction overlays (LGPD Art. 37, revFADP Art. 12) + xlsx render, v0.4 `ropaExport` fragment
+emitted by dpia-generator against `references/ropa-fragment-schema.yaml`.

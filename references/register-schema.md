@@ -1,0 +1,102 @@
+# Register Schema (schema_version: 1)
+
+One YAML file per legal entity: `register-<entity-slug>.yaml`. Never merge entities
+into one file; a group with three controllers keeps three registers. The register is
+the user's asset — the .docx is a rendered view of it.
+
+## Top level
+
+| Key | Required | Notes |
+|---|---|---|
+| `schema_version` | yes | integer, currently `1` |
+| `jurisdictions` | no (default `[eu-gdpr]`) | schema v1 covers `eu-gdpr`, `uk-gdpr` only; any other code fails validation — record on the GDPR spine and flag coverage in the delivery summary |
+| `entity` | yes | see below |
+| `activities` | yes, non-empty | see below |
+
+## `entity`
+
+| Key | Required | Notes |
+|---|---|---|
+| `name` | yes | legal entity name (Art. 30(1)(a) / 30(2)(a)) |
+| `contact` | yes | postal + email in one string, or a mapping |
+| `representative` | key must be present | `{name, contact}`, or the strings `none` / `not_required` — the record must state the position, never leave it blank |
+| `dpo` | key must be present | `{name, email}` or `none` |
+
+## `activities[]` — common fields
+
+| Key | Required | Notes |
+|---|---|---|
+| `id` | yes, unique | slug; stable across updates — it is the join key for `dpia_ref` and future imports |
+| `name` | yes | |
+| `role` | yes | `controller` \| `processor` \| `joint` — selects the mandatory field set |
+| `status` | yes | `active` \| `planned` \| `retired`. Retired entries stay in the register as history but are excluded from the rendered record by default (`--include-retired` to override) — the producible record reflects current and planned processing. Non-active status renders as a row; active does not |
+| `provenance` | no (default `stated`) | `stated` \| `assumed` \| `imported:SOURCE` (e.g. `imported:dpia`). Entry-level `assumed` renders as one note in the record's Open Questions, not a tag on every row; per-field `field_provenance` overrides render inline on their row |
+| `field_provenance` | no | per-field overrides, same vocabulary |
+| `dpia_ref` | no | `none` or `{file, date, screen, residual_summary, art36}` — the Art. 24 accountability link. The full structure lives in the YAML only; the rendered producible record cites file + date, never the screen conclusion, residual ratings or Art. 36 status — a record produced under Art. 30(4) does not volunteer risk conclusions that belong in the DPIA |
+| `recipients` | controller: yes | list of `{name, third_country: bool}`; `third_country: true` requires a matching `transfers` entry. Apply EDPB Guidelines 05/2021's three cumulative criteria when flagging: remote access from a third country or third-country cloud storage makes a recipient a third-country recipient even if no data is "sent"; purely internal same-controller access abroad is not a transfer (Art. 32 still applies). See `references/guidance.md` |
+| `transfers` | conditional | `none`, or list of `{destination, mechanism, docs}`; mechanism vocabulary: `adequacy`, `dpf`, `sccs`, `bcrs`, `art49-DEROGATION`, `idta`, `uk-addendum`, `unknown` |
+
+Any leaf may carry the explicit value `unknown` — it validates, renders as an
+open-question flag, and fails only under `--strict`. A missing mandatory field never
+validates. This is the register's version of the never-fabricate rule: an honest
+unknown beats a silent blank and beats an invented value.
+
+## Controller / joint fields (Art. 30(1)(b)–(g))
+
+| Key | Required | Art. 30 |
+|---|---|---|
+| `purposes` | yes | (1)(b) |
+| `data_subjects` | yes | (1)(c) |
+| `data_categories` | yes | (1)(c) — items are strings or `{name, special_category: art9\|art10}` |
+| `special_category_basis` | if any art9/art10 flag | conditional completeness; where `uk-gdpr` is declared, cite the DPA 2018 Schedule 1 condition alongside the Art. 9(2)/Art. 10 ground (ICO guidance) |
+| `recipients` | yes | (1)(d) |
+| `transfers` | if any third-country recipient | (1)(e) |
+| `retention` | yes | (1)(f) — `{limit, criteria}`; a limit that states no actual limit ("as long as necessary") with no criteria is a coherence contradiction (exit 3) |
+| `toms` | yes | (1)(g) — a general description or a reference to the ISMS document that carries it |
+| `lawful_basis` | no | voluntary field — not an Art. 30(1) item, but ICO-recommended good practice (document the basis and the reasons for it); renders labelled "voluntary" |
+| `data_source` | no | voluntary field — ICO-recommended (source of the personal data, also needed for privacy notices); renders labelled "voluntary" |
+| `joint_controllers` | if role `joint` | Art. 26 arrangement reference |
+
+## Processor fields (Art. 30(2))
+
+| Key | Required | Art. 30 |
+|---|---|---|
+| `controllers` | yes | (2)(a) — the text requires the name and contact details of each controller; where a customer list is impractical to inline, record it by reference to the authoritative source (e.g. "All customers under executed DPAs; authoritative list maintained in the billing system, available on request") — the register must say where the names live, never substitute a bare category |
+| `processing_categories` | yes | (2)(b) |
+| `transfers` | if any third-country recipient/sub-processor | (2)(c) |
+| `toms` | yes | (2)(d) |
+
+## Validation exit codes
+
+- `0` — valid (gaps allowed unless `--strict`)
+- `1` — input / schema / completeness error (missing mandatory field, bad role,
+  duplicate id, uncovered jurisdiction, missing `dpo`/`representative` key)
+- `3` — coherence contradiction (third-country recipient with no transfer entry;
+  vague retention limit with no criteria)
+
+`build_ropa.py` refuses to render on any nonzero validation, refuses under `--strict`
+while open gaps remain, and exits `2` when the public docx OOXML validator rejects an
+output it wrote.
+
+## DPIA manifest → register mapping (manual in v0.1; `import_dpia.py` planned v0.2)
+
+When folding a dpia-generator assessment into the register, map its manifest /
+intake facts as follows, tag every mapped field `imported:dpia` in
+`field_provenance` (or set entry `provenance: imported:dpia` when the whole entry
+derives from the DPIA), and fill `dpia_ref` from the delivered document:
+
+| DPIA intake / manifest | Register field |
+|---|---|
+| system name + purpose (item 1) | `name`, `purposes` |
+| data categories (item 2) | `data_categories` (+ art9/art10 flags) |
+| data subject categories (item 3) | `data_subjects` |
+| recipients / processors / sub-processors (item 4) | `recipients` |
+| retention (item 5) | `retention` |
+| cross-border transfers + mechanism (item 6) | `transfers` |
+| existing controls + Section 4/5 technical-organisational mitigations | `toms` (seed only — record what exists, not what is merely recommended; a recommended-but-unimplemented mitigation is not a TOM) |
+| DPIA file, date, screen conclusion, residual summary, Art. 36 status | `dpia_ref` |
+
+Import gate (applies to the manual path too): if a register entry already exists
+for the same activity and a mapped value conflicts with it, stop and show the diff
+— never silently overwrite. The register and the DPIA disagreeing about the same
+processing is the contradiction a reviewing DPO sees first.
