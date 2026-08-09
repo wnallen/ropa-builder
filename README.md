@@ -40,7 +40,7 @@ example value with your facts or the explicit value `unknown`.
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
-- `scripts/run_regression.py` — 25-check regression suite
+- `scripts/run_regression.py` — 26-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -68,8 +68,11 @@ type check. The regression suite accepts the builder's deliberate skip-with-warn
 the external docx OOXML validator cannot launch in the environment (previously the suite
 hard-failed on a missing `defusedxml` in the *validator's* install, making a green suite
 unachievable through no fault of this skill; the check reports SKIPPED and still hard-fails on
-genuine rejections), and every mutation case now also asserts no traceback reached stderr. New
-`requirements.txt` and a README quick start. Suite to 25 named checks.
+genuine rejections), and every mutation case now also asserts no traceback reached stderr. A
+relative `--outdir` (e.g. `out/`) no longer hard-fails OOXML validation with a spurious
+"does not exist" exit 2 — output paths are resolved absolute before being handed to the
+validator subprocess, which runs from the validator's own directory. New `requirements.txt`
+and a README quick start. Suite to 26 named checks.
 
 ### v0.4.0
 Disclaimer and robustness release. Every rendered record now carries "not legal advice" at all

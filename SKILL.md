@@ -133,7 +133,7 @@ modifying the scripts, and extend the regression suite with any new one.
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 25 named checks: exit-code assertions over mutations of the
+`python3 scripts/run_regression.py` — 26 named checks: exit-code assertions over mutations of the
 example register (each also asserting a clean error, never a traceback), a full build with OOXML
 validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
 not-legal-advice draft disclaimer pinned in both rendered records, render hygiene (DPIA trim,
@@ -160,10 +160,12 @@ must not contradict this section.
   unchanged. Non-list `transfers` and non-mapping `field_provenance` now fail as clean exit-1
   validation errors instead of crashing with tracebacks (the latter also broke `--json` output);
   the vague-retention gate ignores vague wording when the limit states a concrete period
-  ("7 years … as necessary" validates; "as long as necessary" alone still exits 3); regression
-  suite treats an unlaunchable external docx validator as SKIPPED rather than failed and pins
-  the no-traceback invariant on every mutation case; adds `requirements.txt` + README quick
-  start. Suite to 25 checks.
+  ("7 years … as necessary" validates; "as long as necessary" alone still exits 3); a relative
+  `--outdir` no longer breaks OOXML validation (paths resolved absolute before the validator
+  subprocess, which runs from the validator's directory); regression suite treats an
+  unlaunchable external docx validator as SKIPPED rather than failed and pins the no-traceback
+  invariant on every mutation case; adds `requirements.txt` + README quick start. Suite to
+  26 checks.
 - **v0.4.0** — Disclaimer and robustness pass, altering rendered output: "not legal advice" added at
   all three record self-identification points (footer, cover line, adoption block — now "not adopted
   until a human reviews and signs it"), pinned by a new regression check; delivery summary closes

@@ -299,8 +299,10 @@ def run_docx_validator(files, validator, skip):
         print(f"WARNING: docx validator cannot run; skipping: {probe.stderr.strip()[:400]}", file=sys.stderr)
         return
     for f in files:
+        # Absolute path: the subprocess runs from the validator's directory, so
+        # a relative --outdir path would not resolve there.
         proc = subprocess.run(
-            [sys.executable, validator.name, str(f)],
+            [sys.executable, validator.name, str(Path(f).resolve())],
             cwd=validator.parent, capture_output=True, text=True,
         )
         if proc.returncode != 0:

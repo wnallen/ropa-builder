@@ -259,6 +259,26 @@ def run_build(tmp):
         sys.stderr.write(proc.stdout + proc2.stderr + text49[:600])
         ok = False
 
+    # A relative --outdir must not break OOXML validation: the validator
+    # subprocess runs from the validator's own directory, so file paths handed
+    # to it must be resolved absolute (regression for the quick-start
+    # invocation `--outdir out/`).
+    proc = subprocess.run(
+        [sys.executable, str(BUILD), str(EXAMPLE), "--outdir", "relout"],
+        capture_output=True, text=True, cwd=tmp,
+    )
+    rel_skipped = (
+        "docx validator cannot run" in proc.stderr
+        or "docx validator not found" in proc.stderr
+    )
+    relok = proc.returncode == 0 and (
+        rel_skipped or proc.stdout.count("docx validation passed") == 2
+    )
+    print(f"{'PASS' if relok else 'FAIL'}  relative-outdir-validates (exit {proc.returncode})")
+    if not relok:
+        sys.stderr.write(proc.stdout + proc.stderr)
+        ok = False
+
     # Size cap: an oversized register is refused before parsing.
     big = tmp / "big.yaml"
     big.write_text("#" + "x" * (5 * 1024 * 1024))
@@ -297,8 +317,8 @@ def main():
                 failures += 1
         if not run_build(tmp):
             failures += 1
-    total = len(CASES) + 6
-    # run_build prints six named checks; a False return counts once here but
+    total = len(CASES) + 7
+    # run_build prints seven named checks; a False return counts once here but
     # each failed check is already reported PASS/FAIL by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")
