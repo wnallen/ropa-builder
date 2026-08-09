@@ -45,6 +45,12 @@ VAGUE_RETENTION = re.compile(
     r"as long as|as needed|necessary|indefinite|tbd|to be determined|until no longer",
     re.IGNORECASE,
 )
+# A concrete period anywhere in the limit ("6 months", "7 years") defeats the
+# vagueness flag — "7 years as necessary for tax law" states an actual limit.
+CONCRETE_PERIOD = re.compile(
+    r"\d+\s*(?:calendar\s+|business\s+|working\s+)?(?:hour|day|week|month|year)s?\b",
+    re.IGNORECASE,
+)
 UNKNOWN = re.compile(r"^\s*unknown\s*$", re.IGNORECASE)
 
 # Mandatory activity fields per role (Art. 30(1) for controller/joint, 30(2) for processor).
@@ -167,9 +173,13 @@ def validate(register_path):
             errors.append(
                 f"{where}: provenance must be stated | assumed | imported:SOURCE"
             )
-        for fname, fprov in (act.get("field_provenance") or {}).items():
-            if not (isinstance(fprov, str) and PROVENANCE.match(fprov)):
-                errors.append(f"{where}: field_provenance.{fname} invalid tag {fprov!r}")
+        fp = act.get("field_provenance")
+        if fp is not None and not isinstance(fp, dict):
+            errors.append(f"{where}: field_provenance must be a mapping of field → tag")
+        else:
+            for fname, fprov in (fp or {}).items():
+                if not (isinstance(fprov, str) and PROVENANCE.match(fprov)):
+                    errors.append(f"{where}: field_provenance.{fname} invalid tag {fprov!r}")
 
         required = CONTROLLER_FIELDS if role in ("controller", "joint") else PROCESSOR_FIELDS
         for field in required:
@@ -203,6 +213,7 @@ def validate(register_path):
             elif (
                 isinstance(limit, str)
                 and VAGUE_RETENTION.search(limit)
+                and not CONCRETE_PERIOD.search(limit)
                 and not _is_unknown(limit)
                 and _empty(criteria)
             ):
@@ -221,8 +232,18 @@ def validate(register_path):
             if isinstance(r, dict) and r.get("third_country") is True
         ]
         transfers = act.get("transfers", "none")
+        transfers_shape_ok = (
+            transfers in (None, "none")
+            or _is_unknown(transfers)
+            or isinstance(transfers, list)
+        )
+        if not transfers_shape_ok:
+            errors.append(
+                f"{where}: transfers must be 'none', 'unknown', or a list of "
+                f"mappings (got {type(transfers).__name__})"
+            )
         has_transfers = isinstance(transfers, list) and len(transfers) > 0
-        if third_country and not has_transfers:
+        if third_country and not has_transfers and transfers_shape_ok:
             contradictions.append(
                 f"{where}: recipients {third_country} are flagged third_country but "
                 f"transfers is {transfers!r} — add a transfers entry per destination"

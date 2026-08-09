@@ -133,11 +133,13 @@ modifying the scripts, and extend the regression suite with any new one.
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 22 named checks: exit-code assertions over mutations of the
-example register, a full build with OOXML validation, the not-legal-advice draft disclaimer pinned
-in both rendered records, render hygiene (DPIA trim, retired exclusion),
-the art49 counsel-side warning (present in `--json`, absent from the record), the size-cap refusal,
-and the strict-render refusal. Green suite before any delivery of a changed skill.
+`python3 scripts/run_regression.py` — 25 named checks: exit-code assertions over mutations of the
+example register (each also asserting a clean error, never a traceback), a full build with OOXML
+validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
+not-legal-advice draft disclaimer pinned in both rendered records, render hygiene (DPIA trim,
+retired exclusion), the art49 counsel-side warning (present in `--json`, absent from the record),
+the size-cap refusal, and the strict-render refusal. Green suite before any delivery of a changed
+skill.
 
 ## Step 5 — Delivery Summary
 
@@ -154,6 +156,14 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.4.1** — Robustness patch (review-driven); schema, rendered output and disclaimers
+  unchanged. Non-list `transfers` and non-mapping `field_provenance` now fail as clean exit-1
+  validation errors instead of crashing with tracebacks (the latter also broke `--json` output);
+  the vague-retention gate ignores vague wording when the limit states a concrete period
+  ("7 years … as necessary" validates; "as long as necessary" alone still exits 3); regression
+  suite treats an unlaunchable external docx validator as SKIPPED rather than failed and pins
+  the no-traceback invariant on every mutation case; adds `requirements.txt` + README quick
+  start. Suite to 25 checks.
 - **v0.4.0** — Disclaimer and robustness pass, altering rendered output: "not legal advice" added at
   all three record self-identification points (footer, cover line, adoption block — now "not adopted
   until a human reviews and signs it"), pinned by a new regression check; delivery summary closes

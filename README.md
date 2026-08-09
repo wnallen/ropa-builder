@@ -15,6 +15,24 @@ Outputs additionally self-identify in the rendered record itself (footer, cover 
 block) as AI-generated drafts that are not legal advice and are not adopted until a human reviews
 and signs them.
 
+## Quick start
+
+```bash
+pip install -r requirements.txt        # PyYAML + python-docx
+
+# validate a register (exit 0 = renderable; gaps listed as open questions)
+python3 scripts/validate_register.py register-acme.yaml
+
+# render the Word record(s)
+python3 scripts/build_ropa.py register-acme.yaml --outdir out/
+
+# self-test (run after modifying the skill)
+python3 scripts/run_regression.py
+```
+
+Start a new register by copying `references/example-register.yaml` and replacing every
+example value with your facts or the explicit value `unknown`.
+
 ## Layout
 
 - `SKILL.md` — workflow, gates, delivery format
@@ -22,7 +40,8 @@ and signs them.
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
-- `scripts/run_regression.py` — 22-check regression suite
+- `scripts/run_regression.py` — 25-check regression suite
+- `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
 
@@ -34,6 +53,23 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.4.1
+Robustness patch from a security/usability review; schema v1, rendered output, and disclaimer
+text unchanged. Malformed register shapes that previously crashed with a raw traceback now fail
+as clean validation errors: a non-list `transfers` value (e.g. a bare string or a single mapping
+not wrapped in a list) is rejected with exit 1 instead of crashing the renderer, and a
+non-mapping `field_provenance` is rejected with exit 1 instead of crashing the validator (which
+also broke `--json` consumers — a crash emitted no JSON at all). The vague-retention coherence
+gate no longer false-positives on concrete limits that merely contain a vague word: "7 years
+after contract end, as necessary to satisfy tax-law record duties" now validates, while "as long
+as necessary" alone still exits 3. The renderer's `_transfers` gained a defense-in-depth
+type check. The regression suite accepts the builder's deliberate skip-with-warning path when
+the external docx OOXML validator cannot launch in the environment (previously the suite
+hard-failed on a missing `defusedxml` in the *validator's* install, making a green suite
+unachievable through no fault of this skill; the check reports SKIPPED and still hard-fails on
+genuine rejections), and every mutation case now also asserts no traceback reached stderr. New
+`requirements.txt` and a README quick start. Suite to 25 named checks.
 
 ### v0.4.0
 Disclaimer and robustness release. Every rendered record now carries "not legal advice" at all
