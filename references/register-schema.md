@@ -34,7 +34,7 @@ the user's asset — the .docx is a rendered view of it.
 | `field_provenance` | no | per-field overrides, same vocabulary |
 | `dpia_ref` | no | `none` or `{file, date, screen, residual_summary, art36}` — the Art. 24 accountability link. The full structure lives in the YAML only; the rendered producible record cites file + date, never the screen conclusion, residual ratings or Art. 36 status — a record produced under Art. 30(4) does not volunteer risk conclusions that belong in the DPIA |
 | `recipients` | controller: yes | list of `{name, third_country: bool}`; `third_country: true` requires a matching `transfers` entry. Apply EDPB Guidelines 05/2021's three cumulative criteria when flagging: remote access from a third country or third-country cloud storage makes a recipient a third-country recipient even if no data is "sent"; purely internal same-controller access abroad is not a transfer (Art. 32 still applies). See `references/guidance.md` |
-| `transfers` | conditional | `none`, or list of `{destination, mechanism, docs}`; mechanism vocabulary: `adequacy`, `dpf`, `sccs`, `bcrs`, `art49-DEROGATION`, `idta`, `uk-addendum`, `unknown` |
+| `transfers` | conditional | `none`, `unknown`, or a **list** of `{destination, mechanism, docs}` (a single transfer still goes in a one-item list — any other shape fails validation); mechanism vocabulary: `adequacy`, `dpf`, `sccs`, `bcrs`, `art49-DEROGATION`, `idta`, `uk-addendum`, `unknown` |
 
 Any leaf may carry the explicit value `unknown` — it validates, renders as an
 open-question flag, and fails only under `--strict`. A missing mandatory field never
@@ -51,7 +51,7 @@ unknown beats a silent blank and beats an invented value.
 | `special_category_basis` | if any art9/art10 flag | conditional completeness; where `uk-gdpr` is declared, cite the DPA 2018 Schedule 1 condition alongside the Art. 9(2)/Art. 10 ground (ICO guidance) |
 | `recipients` | yes | (1)(d) |
 | `transfers` | if any third-country recipient | (1)(e) |
-| `retention` | yes | (1)(f) — `{limit, criteria}`; a limit that states no actual limit ("as long as necessary") with no criteria is a coherence contradiction (exit 3) |
+| `retention` | yes | (1)(f) — `{limit, criteria}`; a limit that states no actual limit ("as long as necessary") with no criteria is a coherence contradiction (exit 3). A concrete period anywhere in the limit ("7 years … as necessary for tax law") defeats the flag |
 | `toms` | yes | (1)(g) — a general description or a reference to the ISMS document that carries it |
 | `lawful_basis` | no | voluntary field — not an Art. 30(1) item, but ICO-recommended good practice (document the basis and the reasons for it); renders labelled "voluntary" |
 | `data_source` | no | voluntary field — ICO-recommended (source of the personal data, also needed for privacy notices); renders labelled "voluntary" |

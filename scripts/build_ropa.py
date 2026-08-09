@@ -87,7 +87,7 @@ def _retention(ret):
 def _transfers(transfers):
     if transfers in (None, "none", []):
         return "None — no transfers to third countries or international organisations"
-    if _is_unknown(transfers):
+    if _is_unknown(transfers) or not isinstance(transfers, list):
         return _fmt(transfers)
     rows = []
     for t in transfers:
