@@ -98,6 +98,18 @@ def m_concrete_limit_vague_wording(reg):
     }
 
 
+def m_mechanism_list(reg):
+    reg["activities"][0]["transfers"][0]["mechanism"] = ["sccs", "uk-addendum"]
+
+
+def m_mechanism_list_bad_element(reg):
+    reg["activities"][0]["transfers"][0]["mechanism"] = ["sccs", "handshake"]
+
+
+def m_transfer_recipient_bad_type(reg):
+    reg["activities"][0]["transfers"][0]["recipient"] = 42
+
+
 CASES = [
     # (name, mutation or None, extra validator args, expected exit)
     ("happy-path", None, [], 0),
@@ -119,6 +131,9 @@ CASES = [
     ("transfers-nonlist-rejected-cleanly", m_transfers_nonlist, [], 1),
     ("field-provenance-nonmapping-rejected-cleanly", m_field_provenance_nonmapping, [], 1),
     ("concrete-limit-with-vague-wording-passes", m_concrete_limit_vague_wording, [], 0),
+    ("mechanism-list-accepted", m_mechanism_list, [], 0),
+    ("mechanism-list-bad-element-rejected", m_mechanism_list_bad_element, [], 1),
+    ("transfer-recipient-bad-type-rejected", m_transfer_recipient_bad_type, [], 1),
 ]
 
 
@@ -251,12 +266,57 @@ def run_build(tmp):
         and "Guidelines 2/2018" in report["warnings"][0]
         and proc2.returncode == 0
         and "WARNING (counsel-side)" in proc2.stderr
-        and "2/2018" not in text49 and "derogation" not in text49.lower()
-        and "art49-contract" in text49  # the mechanism itself is a record fact
+        # the warning's counsel-side reasoning never reaches the record...
+        and "2/2018" not in text49
+        and "restrictively" not in text49.lower()
+        and "occasional" not in text49.lower()
+        # ...but the mechanism itself is a record fact, rendered humanized
+        and "Art. 49 derogation (contract)" in text49
+        and "art49-contract" not in text49  # raw slug stays in the YAML
     )
     print(f"{'PASS' if w49 else 'FAIL'}  art49-warning-json-and-never-rendered")
     if not w49:
         sys.stderr.write(proc.stdout + proc2.stderr + text49[:600])
+        ok = False
+
+    # Render polish: mechanism slugs humanize to instrument names (no raw slug
+    # in the record), a mechanism list joins with "+", the optional transfer
+    # recipient link renders inline, and an unknown-mechanism gap humanizes to
+    # its destination instead of a list index.
+    reg = base()
+    reg["activities"][0]["transfers"][0]["mechanism"] = ["sccs", "uk-addendum"]
+    reg["activities"][0]["transfers"][0]["recipient"] = "Applicant-tracking SaaS provider (processor)"
+    reg["activities"][0]["transfers"].append({"destination": "India", "mechanism": "unknown"})
+    path = tmp / "polish.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run(
+        [sys.executable, BUILD, str(path), "--outdir", str(tmp / "out5")],
+        capture_output=True, text=True,
+    )
+    rec = list((tmp / "out5").glob("*Controller*"))
+    textp = _docx_text(rec[0]) if rec else ""
+    polish = (
+        proc.returncode == 0
+        and "Standard Contractual Clauses (Art. 46(2)(c)) + UK Addendum to the EU SCCs" in textp
+        and "(covers: Applicant-tracking SaaS provider (processor))" in textp
+        and "mechanism: sccs" not in textp  # old raw-slug format gone
+        and "India — mechanism unknown — open question" in textp
+        and "transfer to India — mechanism" in textp  # humanized gap path
+    )
+    print(f"{'PASS' if polish else 'FAIL'}  render-polish-mechanism-labels-recipient-link-gap-paths (exit {proc.returncode})")
+    if not polish:
+        sys.stderr.write(proc.stdout + proc.stderr + "\n" + textp[:1200])
+        ok = False
+
+    # A same-target rebuild states the overwrite instead of silently replacing.
+    proc2 = subprocess.run(
+        [sys.executable, BUILD, str(path), "--outdir", str(tmp / "out5")],
+        capture_output=True, text=True,
+    )
+    over = proc2.returncode == 0 and "overwriting existing" in proc2.stdout
+    print(f"{'PASS' if over else 'FAIL'}  rebuild-notes-overwrite (exit {proc2.returncode})")
+    if not over:
+        sys.stderr.write(proc2.stdout + proc2.stderr)
         ok = False
 
     # A relative --outdir must not break OOXML validation: the validator
@@ -317,8 +377,8 @@ def main():
                 failures += 1
         if not run_build(tmp):
             failures += 1
-    total = len(CASES) + 7
-    # run_build prints seven named checks; a False return counts once here but
+    total = len(CASES) + 9
+    # run_build prints nine named checks; a False return counts once here but
     # each failed check is already reported PASS/FAIL by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")

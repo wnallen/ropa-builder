@@ -40,7 +40,7 @@ example value with your facts or the explicit value `unknown`.
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
-- `scripts/run_regression.py` — 26-check regression suite
+- `scripts/run_regression.py` — 31-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -53,6 +53,30 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.5.0
+Render-polish and transfer-expressiveness release, driven by end-to-end testing with realistic
+multinational registers (global HR/payroll with intra-group transfers, marketing/CRM with Art. 49
+reliance, shared-services processor with multi-country sub-processor chains). Schema v1 with
+additive changes only; validator exit codes and disclaimer text unchanged.
+
+The producible record now names the transfer instruments instead of printing vocabulary slugs:
+"mechanism: sccs" becomes "Standard Contractual Clauses (Art. 46(2)(c))", "dpf" becomes "EU–US
+Data Privacy Framework (Art. 45 adequacy)", "art49-*" becomes "Art. 49 derogation (…)" — the YAML
+keeps the slugs. For multinationals running one register across EU and UK GDPR, `mechanism` may
+now be a list where a single destination rests on several instruments (`[sccs, uk-addendum]`),
+rendered joined with "+". A new optional `recipient` key on each transfer entry names the
+`recipients[]` entries the safeguard covers, rendered inline as "covers: …", so registers with
+many third-country vendors stay unambiguous. Open-question paths for transfers humanize to the
+destination ("customer-support: transfer to India — mechanism") instead of a list index. The
+transfer-coherence contradiction now teaches the escape hatch (record the entry with
+`mechanism: unknown` — an open question, not a block) instead of only demanding an entry.
+Rendering onto an existing same-named file prints "note: overwriting existing …" instead of
+silently replacing it. SKILL.md's intake step warns about the YAML flow-list comma pitfall
+(`[Ingestion, storage and backup]` silently splits into two items). Regression suite to 31 named
+checks: mechanism lists (accepted / bad element rejected), recipient-key type enforcement, the
+humanized render (labels, "covers", gap paths, no raw slugs), and the overwrite note. Roadmap
+shifts by one: v0.6 `import_dpia.py`; v0.7 jurisdiction overlays + xlsx; v0.8 `ropaExport`.
 
 ### v0.4.1
 Robustness patch from a security/usability review; schema v1, rendered output, and disclaimer

@@ -246,7 +246,9 @@ def validate(register_path):
         if third_country and not has_transfers and transfers_shape_ok:
             contradictions.append(
                 f"{where}: recipients {third_country} are flagged third_country but "
-                f"transfers is {transfers!r} — add a transfers entry per destination"
+                f"transfers is {transfers!r} — add a transfers entry per destination "
+                f"(use mechanism: unknown when the safeguard is not yet confirmed; "
+                f"that renders as an open question instead of blocking)"
             )
         if has_transfers:
             for t_idx, transfer in enumerate(transfers):
@@ -255,20 +257,43 @@ def validate(register_path):
                     continue
                 if _empty(transfer.get("destination")):
                     errors.append(f"{where}: transfers[{t_idx}].destination is mandatory")
+                # mechanism: one vocabulary string, or a list of them for
+                # multi-jurisdiction safeguards (e.g. [sccs, uk-addendum]).
                 mech = transfer.get("mechanism")
-                if not (isinstance(mech, str) and TRANSFER_MECHANISMS.match(mech)):
-                    errors.append(
-                        f"{where}: transfers[{t_idx}].mechanism must match "
-                        f"adequacy|dpf|sccs|bcrs|art49-DEROGATION|idta|uk-addendum|unknown"
+                mech_list = mech if isinstance(mech, list) else [mech]
+                if not mech_list:
+                    mech_list = [None]
+                for m in mech_list:
+                    if not (isinstance(m, str) and TRANSFER_MECHANISMS.match(m)):
+                        errors.append(
+                            f"{where}: transfers[{t_idx}].mechanism must match "
+                            f"adequacy|dpf|sccs|bcrs|art49-DEROGATION|idta|uk-addendum|unknown "
+                            f"— or a non-empty list of these for multi-jurisdiction "
+                            f"safeguards (e.g. [sccs, uk-addendum])"
+                        )
+                    elif m.startswith("art49-"):
+                        warnings.append(
+                            f"{where}: transfers[{t_idx}] to {transfer.get('destination')!r} relies on "
+                            f"an Art. 49 derogation ({m}). Per EDPB Guidelines 2/2018 derogations are "
+                            f"interpreted restrictively and cover only occasional, non-repetitive "
+                            f"transfers — a stable ongoing relationship needs an Art. 45/46 mechanism. "
+                            f"Confirm occasionality or move to adequacy/SCCs/BCRs. "
+                            f"(Counsel-side flag: not rendered into the record.)"
+                        )
+                # recipient: optional link to the recipients[] entry/entries this
+                # transfer covers; renders inline so large registers stay readable.
+                rcp = transfer.get("recipient")
+                if rcp is not None and not (
+                    (isinstance(rcp, str) and rcp.strip())
+                    or (
+                        isinstance(rcp, list)
+                        and rcp
+                        and all(isinstance(x, str) and x.strip() for x in rcp)
                     )
-                elif mech.startswith("art49-"):
-                    warnings.append(
-                        f"{where}: transfers[{t_idx}] to {transfer.get('destination')!r} relies on "
-                        f"an Art. 49 derogation ({mech}). Per EDPB Guidelines 2/2018 derogations are "
-                        f"interpreted restrictively and cover only occasional, non-repetitive "
-                        f"transfers — a stable ongoing relationship needs an Art. 45/46 mechanism. "
-                        f"Confirm occasionality or move to adequacy/SCCs/BCRs. "
-                        f"(Counsel-side flag: not rendered into the record.)"
+                ):
+                    errors.append(
+                        f"{where}: transfers[{t_idx}].recipient must be a non-empty "
+                        f"string or list of strings naming the covered recipient(s)"
                     )
 
     _walk_gaps(reg, "register", gaps)
