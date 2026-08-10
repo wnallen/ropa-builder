@@ -69,7 +69,8 @@ message and only where missing: entity identity, contact, representative and DPO
 present even as `none` / `not_required`); and per activity the Art. 30(1)(b)–(g) or 30(2)(a)–(d) facts as
 the schema defines them. Flag Art. 9/10 data explicitly — a special-category flag without a basis note
 fails validation. Retention needs a period or criteria; "as long as necessary" alone is a contradiction
-the validator rejects.
+the validator rejects. When writing register YAML, prefer block lists over flow lists — a flow list
+splits on every comma, so `[Ingestion, storage and backup]` silently becomes two items.
 
 **Art. 30(5) screen (WP29 position paper, 19 Apr 2018 — see `references/guidance.md`):** note in the
 delivery summary, not the record, whether the small-enterprise derogation could apply. Its three
@@ -110,8 +111,11 @@ The builder re-validates, renders one .docx per role present (controller record 
 (`--include-retired` to override), `active` status renders no row, per-field provenance overrides render
 inline while entry-level assumed provenance is one Open Questions note, `dpia_ref` cites file + date only
 (risk conclusions stay in the DPIA and the YAML), and empty optional fields render no row. `unknown`
-values route to Open Questions keyed by activity id; `--strict` refuses to render while gaps remain (use
-for submission-ready output). Every rendered record self-identifies as an AI-generated draft that is not
+values route to Open Questions keyed by activity id (transfer gaps by destination, not list index);
+`--strict` refuses to render while gaps remain (use for submission-ready output). Transfer-mechanism
+slugs render humanized to instrument names (the YAML keeps the vocabulary; a mechanism list joins with
+"+"), the optional per-transfer `recipient` link renders as "covers: …", and rendering onto an existing
+same-named file prints an overwrite note. Every rendered record self-identifies as an AI-generated draft that is not
 legal advice at three points — page footer, cover line, and the closing DPO adoption block ("not adopted
 until a human reviews and signs it") — and the regression suite pins that text: never strip or soften it
 when modifying the renderer. The public docx OOXML
@@ -133,7 +137,7 @@ modifying the scripts, and extend the regression suite with any new one.
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 25 named checks: exit-code assertions over mutations of the
+`python3 scripts/run_regression.py` — 31 named checks: exit-code assertions over mutations of the
 example register (each also asserting a clean error, never a traceback), a full build with OOXML
 validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
 not-legal-advice draft disclaimer pinned in both rendered records, render hygiene (DPIA trim,
@@ -156,14 +160,28 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.5.0** — Render-polish and transfer-expressiveness pass, from end-to-end testing with
+  multinational registers; schema v1 (additive only), disclaimers unchanged. Rendered records
+  humanize mechanism slugs to instrument names ("Standard Contractual Clauses (Art. 46(2)(c))",
+  "EU–US Data Privacy Framework (Art. 45 adequacy)", "Art. 49 derogation (…)") — the YAML keeps
+  the slug vocabulary. `mechanism` may be a list where one destination rests on several
+  instruments (`[sccs, uk-addendum]` for EU+UK registers; renders joined with "+"). New optional
+  per-transfer `recipient` key links a transfer to the `recipients[]` entries it covers, rendered
+  "covers: …". Transfer gaps humanize to their destination ("transfer to India — mechanism"), the
+  transfer-coherence contradiction teaches the `mechanism: unknown` escape hatch, a rebuild onto
+  an existing file prints an overwrite note, and Step 1 warns about the YAML flow-list comma
+  pitfall. Suite to 31 checks. Roadmap shifts: v0.6 `import_dpia.py`; v0.7 jurisdiction overlays
+  + xlsx; v0.8 `ropaExport`.
 - **v0.4.1** — Robustness patch (review-driven); schema, rendered output and disclaimers
   unchanged. Non-list `transfers` and non-mapping `field_provenance` now fail as clean exit-1
   validation errors instead of crashing with tracebacks (the latter also broke `--json` output);
   the vague-retention gate ignores vague wording when the limit states a concrete period
-  ("7 years … as necessary" validates; "as long as necessary" alone still exits 3); regression
-  suite treats an unlaunchable external docx validator as SKIPPED rather than failed and pins
-  the no-traceback invariant on every mutation case; adds `requirements.txt` + README quick
-  start. Suite to 25 checks.
+  ("7 years … as necessary" validates; "as long as necessary" alone still exits 3); a relative
+  `--outdir` no longer breaks OOXML validation (paths resolved absolute before the validator
+  subprocess, which runs from the validator's directory); regression suite treats an
+  unlaunchable external docx validator as SKIPPED rather than failed and pins the no-traceback
+  invariant on every mutation case; adds `requirements.txt` + README quick start. Suite to
+  26 checks.
 - **v0.4.0** — Disclaimer and robustness pass, altering rendered output: "not legal advice" added at
   all three record self-identification points (footer, cover line, adoption block — now "not adopted
   until a human reviews and signs it"), pinned by a new regression check; delivery summary closes

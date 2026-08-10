@@ -36,6 +36,29 @@ from validate_register import validate, _is_unknown  # noqa: E402
 DRAFT_NOTICE = "AI-generated draft (ropa-builder) — for DPO review; not legal advice"
 DEFAULT_VALIDATOR = Path("/mnt/skills/public/docx/scripts/office/validate.py")
 
+# The register YAML keeps the slug vocabulary; the producible record — read by
+# a supervisory authority — gets the instrument's name.
+MECHANISM_LABELS = {
+    "adequacy": "Adequacy decision (Art. 45)",
+    "dpf": "EU–US Data Privacy Framework (Art. 45 adequacy)",
+    "sccs": "Standard Contractual Clauses (Art. 46(2)(c))",
+    "bcrs": "Binding Corporate Rules (Art. 46(2)(b))",
+    "idta": "UK International Data Transfer Agreement (IDTA)",
+    "uk-addendum": "UK Addendum to the EU SCCs",
+}
+
+
+def _mechanism_label(mech):
+    if isinstance(mech, list):
+        return " + ".join(_mechanism_label(m) for m in mech)
+    if not isinstance(mech, str):
+        return _fmt(mech)
+    if _is_unknown(mech):
+        return "mechanism unknown — open question"
+    if mech.startswith("art49-"):
+        return f"Art. 49 derogation ({mech[len('art49-'):]})"
+    return MECHANISM_LABELS.get(mech, mech)
+
 
 def _fmt(value, prov_tag=None):
     """Render a register value as record text, flagging unknowns and assumptions."""
@@ -91,7 +114,13 @@ def _transfers(transfers):
         return _fmt(transfers)
     rows = []
     for t in transfers:
-        row = f"{_fmt(t.get('destination'))} — mechanism: {_fmt(t.get('mechanism'))}"
+        row = _fmt(t.get("destination"))
+        rcp = t.get("recipient")
+        if isinstance(rcp, list):
+            rcp = ", ".join(str(r) for r in rcp)
+        if rcp and str(rcp).strip():
+            row += f" (covers: {rcp})"
+        row += f" — {_mechanism_label(t.get('mechanism'))}"
         if not _empty_str(t.get("docs")):
             row += f" ({_fmt(t['docs'])})"
         rows.append(row)
@@ -263,9 +292,20 @@ def _humanize_gap(gap, reg):
     m = re.match(r"register\.activities\[(\d+)\]\.(.+)", gap)
     if m:
         try:
-            aid = reg["activities"][int(m.group(1))].get("id")
-            return f"{aid}: {m.group(2)}"
-        except (KeyError, IndexError):
+            act = reg["activities"][int(m.group(1))]
+            rest = m.group(2)
+            # transfers[N].field → "transfer to <destination> — field": the DPO
+            # reading the record shouldn't have to count list indices.
+            tm = re.match(r"transfers\[(\d+)\]\.(.+)", rest)
+            if tm:
+                try:
+                    dest = (act.get("transfers") or [])[int(tm.group(1))].get("destination")
+                    if isinstance(dest, str) and dest.strip() and not _is_unknown(dest):
+                        rest = f"transfer to {dest} — {tm.group(2)}"
+                except (KeyError, IndexError, TypeError, AttributeError):
+                    pass
+            return f"{act.get('id')}: {rest}"
+        except (KeyError, IndexError, TypeError, AttributeError):
             pass
     return gap.replace("register.", "")
 
@@ -299,8 +339,10 @@ def run_docx_validator(files, validator, skip):
         print(f"WARNING: docx validator cannot run; skipping: {probe.stderr.strip()[:400]}", file=sys.stderr)
         return
     for f in files:
+        # Absolute path: the subprocess runs from the validator's directory, so
+        # a relative --outdir path would not resolve there.
         proc = subprocess.run(
-            [sys.executable, validator.name, str(f)],
+            [sys.executable, validator.name, str(Path(f).resolve())],
             cwd=validator.parent, capture_output=True, text=True,
         )
         if proc.returncode != 0:
@@ -358,10 +400,14 @@ def main():
     written = []
     if args.role in ("controller", "all") and controller_acts:
         path = outdir / f"RoPA_{entity_slug}_Controller_{today}.docx"
+        if path.exists():
+            print(f"note: overwriting existing {path.name}")
         render_record(reg, "Controller", controller_acts, gaps, path)
         written.append(path)
     if args.role in ("processor", "all") and processor_acts:
         path = outdir / f"RoPA_{entity_slug}_Processor_{today}.docx"
+        if path.exists():
+            print(f"note: overwriting existing {path.name}")
         render_record(reg, "Processor", processor_acts, gaps, path)
         written.append(path)
 
