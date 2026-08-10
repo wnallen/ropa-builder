@@ -38,9 +38,12 @@ example value with your facts or the explicit value `unknown`.
 - `SKILL.md` — workflow, gates, delivery format
 - `references/register-schema.md` — schema v1 field reference, exit codes, DPIA mapping table
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
+- `references/seed-library/` — 11 pre-built activity seeds harvested from published RoPAs
+  (`seeds.yaml`) plus the source catalog with grounding levels, the Reg. 2018/1725→GDPR basis
+  translation table, and per-seed caveats (`seed-catalog.md`)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
-- `scripts/run_regression.py` — 31-check regression suite
+- `scripts/run_regression.py` — 33-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -53,6 +56,28 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.6.0
+Seed-library release. New `references/seed-library/` holding 11 schema-v1 activity seeds
+harvested from published records of processing activities, so Init produces citation-backed
+drafts instead of blank scaffolds: EDPB website record EDPB-0009 (March 2024; Matomo-based
+analytics with masked IP, consent records, 13-month analytics / 6-month consent-cookie
+retention pattern) and EDPB stakeholder-events record EDPB-18 (February 2026), EDPS records
+57 (corporate credit cards → staff expenses) and 58 (Webex → videoconferencing), and
+ICO/CNIL template patterns plus university registers for payroll, recruitment, B2B CRM,
+CCTV, customer support, whistleblowing (Art. 10 flag with a Directive (EU) 2019/1937 basis),
+and a processor-side SaaS-hosting seed using the controllers-by-reference pattern. Every
+seed carries `source` and `citation`; the catalog records per-seed grounding (grounded
+values are the source organisation's published facts — defaults to confirm, never facts
+about the user's processing) and translates Regulation 2018/1725 bases to the GDPR spine.
+SKILL.md Step 0 gains the Init-from-seeds path with honesty rules pinned by two new
+regression checks: seeds keep `provenance: assumed`, entity-specific leaves (`toms`, most
+retention limits, vendor `third_country` flags) stay the explicit value `unknown`, and
+every seed used is named in the delivery summary. Catalog caveats flag the separate-
+controllership nuance in both EDPS sources (AirPlus and EDPS/EP split controllership) and
+the hr-recruitment id shared with the example register. Schema v1, validator gates, and
+rendered output unchanged. Suite to 33 named checks. Roadmap shifts by one: v0.7
+`import_dpia.py`; v0.8 jurisdiction overlays + xlsx; v0.9 `ropaExport`.
 
 ### v0.5.0
 Render-polish and transfer-expressiveness release, driven by end-to-end testing with realistic

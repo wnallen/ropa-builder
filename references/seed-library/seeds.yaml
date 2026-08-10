@@ -1,0 +1,331 @@
+# ropa-builder seed library — pre-built activity entries harvested from published
+# records of processing activities and regulator templates. NOT a register: a library.
+# Instantiation rules (see seed-catalog.md and SKILL.md Step 0):
+#   - every instantiated seed keeps provenance: assumed until the user confirms values
+#   - entity-specific leaves stay the explicit value `unknown` (open questions)
+#   - grounded values (marked in seed-catalog.md) are another organisation's published
+#     facts — defaults to confirm, never facts about the user's processing
+#   - lawful bases sourced from Reg. 2018/1725 records are pre-translated to GDPR
+#     articles per the table in seed-catalog.md
+seed_library_version: 1
+
+seeds:
+  - seed_id: website-analytics
+    source: "EDPB record EDPB-0009 (EDPB website), March 2024"
+    citation: "https://www.edpb.europa.eu/system/files/2024-03/edpb_website_record.pdf"
+    grounded: [purposes, data_subjects, data_categories, retention, lawful_basis]
+    activity:
+      id: website-analytics
+      name: Corporate website operation and visitor analytics
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Technically enabling access to website content (connection handling)
+        - Website content and technical administration by authorised staff
+        - Website and service security, abuse prevention, service continuity
+        - Aggregated visitor statistics to improve content (consent-based)
+      lawful_basis: "Art. 6(1)(f) legitimate interests (operation, security); Art. 6(1)(a) consent (analytics cookies)"
+      data_subjects: [Website visitors, Staff administering the website]
+      data_categories:
+        - name: Technical connection data (IP address, HTTP headers, requested content)
+        - name: Analytics data via cookies (masked IP, pages viewed, referrer, device/browser, visit history), where consented
+        - name: Consent records (choice and timestamp)
+        - name: Administrator account data (credentials, permissions, activity logs)
+      recipients:
+        - name: Web hosting / cloud infrastructure provider (processor)
+          third_country: unknown
+        - name: Analytics provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: "Session data ~30 minutes; security logs 12 months; analytics logs 13 months; consent cookie 6 months"
+        criteria: "Shortest period serving each purpose; logs aggregated or erased at period end"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: stakeholder-events
+    source: "EDPB record EDPB-18 (Events with stakeholders), February 2026"
+    citation: "https://www.edpb.europa.eu/system/files/2026-02/edpb_dpo_record_stakeholders-events_february_2026_en.pdf"
+    grounded: [purposes, data_subjects, data_categories, retention]
+    activity:
+      id: events-webinars
+      name: Events, webinars and stakeholder meetings (incl. registration and follow-up)
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Organising, running and following up events, meetings and surveys
+        - Maintaining an opt-in contact list for future events and initiatives
+        - Publishing event photos/recordings for communication purposes (consent-based)
+      lawful_basis: "Art. 6(1)(f) legitimate interests (event administration); Art. 6(1)(a) consent (contact list, photos/recordings, name sharing among participants)"
+      data_subjects: [Event participants, Speakers]
+      data_categories:
+        - name: Name, email, professional affiliation, role, contact details
+        - name: Banking data where reimbursement applies
+        - name: Videoconference participation data; chat contributions
+        - name: Photos, audio-video recordings, speaker biographies
+      recipients:
+        - name: Event platform / videoconferencing provider (processor)
+          third_country: unknown
+        - name: Other participants (names, where consented or necessary)
+        - name: Social media platforms, for published photos/recordings (separate controllers)
+      transfers: none
+      retention:
+        limit: "Event records 5 years; contact list until opt-out; published media while published"
+        criteria: "Event administration life-cycle; consent duration for list and media"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: staff-expenses
+    source: "EDPS record no. 57 (corporate credit card / mission expenses), public register"
+    citation: "https://www.edps.europa.eu/system/files/2022-01/57-record_of_processing_activity-corporate_credit-card-public_en.pdf"
+    grounded: [purposes, data_categories]
+    activity:
+      id: staff-expenses
+      name: Staff travel and expense reimbursement
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Processing staff expense claims and reimbursements
+        - Meeting accounting and audit obligations on business expenditure
+      lawful_basis: "Art. 6(1)(b) employment contract performance; Art. 6(1)(c) accounting/tax obligations"
+      data_subjects: [Employees, Contractors claiming expenses]
+      data_categories:
+        - name: Name, contact details, bank account for reimbursement
+        - name: Expense amounts and supporting documents (invoices, tickets, reservations)
+      recipients:
+        - name: Expense management / corporate card provider (processor)
+          third_country: unknown
+        - name: Finance and audit staff (internal)
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Statutory accounting and tax record-keeping periods in the entity's jurisdiction (commonly 6-10 years)"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: videoconferencing
+    source: "EDPS record no. 58 (videoconferencing via Webex), public register; joint/separate controller split noted in catalog"
+    citation: "https://www.edps.europa.eu/system/files/2022-02/58_-_record_of_processing_activity_-_webex_-_public_en.pdf"
+    grounded: [purposes]
+    activity:
+      id: videoconferencing
+      name: Videoconferencing and online meetings (internal and external)
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Holding internal and external meetings remotely, incl. optional recording
+      lawful_basis: "Art. 6(1)(f) legitimate interests (business communication); Art. 6(1)(a) consent (recordings, where used)"
+      data_subjects: [Employees, External meeting participants]
+      data_categories:
+        - name: Account and connection data (name, email, device/log data)
+        - name: Meeting content incl. chat and, where activated, recordings
+      recipients:
+        - name: Videoconferencing platform provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Platform log retention per contract; recordings per business need with defined deletion"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: hr-payroll
+    source: "Typical activity per CNIL template examples and published university/council registers"
+    citation: "https://www.cnil.fr/en/gdpr-toolkit/record-processing-activities"
+    grounded: []
+    activity:
+      id: hr-payroll
+      name: Payroll and employee administration
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Paying salaries and managing employment records
+        - Meeting tax, social-security and employment-law obligations
+      lawful_basis: "Art. 6(1)(b) employment contract; Art. 6(1)(c) statutory obligations"
+      data_subjects: [Employees, Former employees]
+      data_categories:
+        - name: Identification, contact and bank details
+        - name: Salary, benefits, tax and social-security data
+        - name: Absence records (dates only; sickness certificates held separately)
+      recipients:
+        - name: Payroll provider (processor)
+          third_country: unknown
+        - name: Tax and social-security authorities (legal obligation)
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Statutory payroll, tax and social-insurance retention periods in the employing jurisdiction"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: hr-recruitment
+    source: "Typical activity per CNIL template examples and published university registers; sibling of the example-register entry"
+    citation: "https://www.cnil.fr/en/gdpr-toolkit/record-processing-activities"
+    grounded: []
+    activity:
+      id: hr-recruitment
+      name: Recruitment and candidate management
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Assessing candidate suitability for open roles
+        - Meeting employment-law record-keeping obligations
+      lawful_basis: "Art. 6(1)(b) pre-contract steps; Art. 6(1)(f) talent pool with opt-out, or Art. 6(1)(a) where consent used"
+      data_subjects: [Job candidates, Referees]
+      data_categories:
+        - name: Identification and contact data
+        - name: CV, employment history, interview notes and assessments
+      recipients:
+        - name: Applicant-tracking system provider (processor)
+          third_country: unknown
+        - name: Hiring managers and HR (internal)
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Discrimination/employment-claim limitation periods for unsuccessful candidates; longer only for consented talent pool"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: crm-b2b
+    source: "Typical activity per CNIL template examples (customer/prospect management)"
+    citation: "https://www.cnil.fr/en/gdpr-toolkit/record-processing-activities"
+    grounded: []
+    activity:
+      id: crm-b2b
+      name: B2B customer and prospect relationship management (CRM and marketing)
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Managing customer accounts, contracts and business contacts
+        - Direct marketing to business contacts and prospect management
+      lawful_basis: "Art. 6(1)(b) contract (customers); Art. 6(1)(f) legitimate interests (B2B marketing, subject to ePrivacy consent rules for the channel used)"
+      data_subjects: [Customer and prospect contact persons]
+      data_categories:
+        - name: Business contact details, role, employer
+        - name: Interaction, contract and marketing-preference history
+      recipients:
+        - name: CRM platform provider (processor)
+          third_country: unknown
+        - name: Marketing automation provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Duration of the business relationship plus limitation periods; prospect data deleted after a defined period without positive contact"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: cctv-premises
+    source: "Typical activity per EDPB Guidelines 3/2019 context and published university/council registers"
+    citation: "https://www.sussex.ac.uk/ogs/policies/information/dpa/ropa"
+    grounded: []
+    activity:
+      id: cctv-premises
+      name: CCTV monitoring of premises
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Security of premises, staff and visitors; prevention and detection of crime
+      lawful_basis: "Art. 6(1)(f) legitimate interests (premises security)"
+      data_subjects: [Staff, Visitors, Members of the public entering monitored areas]
+      data_categories:
+        - name: Visual images of identifiable individuals
+      recipients:
+        - name: Security service provider (processor)
+          third_country: unknown
+        - name: Law enforcement, on lawful request
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Short rolling deletion period (commonly days to weeks) unless footage is preserved for a specific incident"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: customer-support
+    source: "Typical SaaS activity; structure per ICO controller template"
+    citation: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/documentation/how-do-we-document-our-processing-activities/"
+    grounded: []
+    activity:
+      id: customer-support
+      name: Customer support and ticket handling
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Handling support requests, incidents and complaints
+        - Improving products and services from support insights
+      lawful_basis: "Art. 6(1)(b) contract performance; Art. 6(1)(f) legitimate interests (service improvement)"
+      data_subjects: [Customer contact persons, End users raising tickets]
+      data_categories:
+        - name: Contact details and account identifiers
+        - name: Ticket content, correspondence, diagnostic data supplied by the user
+      recipients:
+        - name: Helpdesk platform provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Duration of the customer relationship plus limitation periods; diagnostic data minimised after resolution"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: whistleblowing
+    source: "Typical activity under Directive (EU) 2019/1937 national implementing laws; CNIL sensitive-processing example"
+    citation: "https://www.cnil.fr/en/gdpr-toolkit/record-processing-activities"
+    grounded: []
+    activity:
+      id: whistleblowing
+      name: Whistleblowing reporting channel
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Receiving, assessing and investigating reports of breaches under whistleblowing law
+      lawful_basis: "Art. 6(1)(c) legal obligation (Directive (EU) 2019/1937 implementing law)"
+      data_subjects: [Reporting persons, Persons concerned by reports, Witnesses]
+      data_categories:
+        - name: Identity and contact details of reporter (where not anonymous)
+        - name: Report content and investigation records
+        - name: Data on suspected offences arising from reports
+          special_category: art10
+      special_category_basis: "Art. 10 processing under the national law implementing Directive (EU) 2019/1937; access restricted to authorised case handlers"
+      recipients:
+        - name: Whistleblowing platform provider (processor)
+          third_country: unknown
+        - name: Authorised internal case handlers; external counsel where engaged
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Periods set by the implementing law; unfounded-report data deleted promptly; investigation records per limitation periods"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: saas-hosting-processor
+    source: "Processor-record structure per ICO processor template and Art. 30(2); controllers-by-reference pattern per register-schema.md"
+    citation: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/documentation/how-do-we-document-our-processing-activities/"
+    grounded: []
+    activity:
+      id: saas-hosting-processor
+      name: Hosting and processing of customer data (SaaS platform, processor role)
+      role: processor
+      status: active
+      provenance: assumed
+      controllers:
+        - "Customers under executed DPAs; authoritative customer list maintained in the billing system, available on request"
+      processing_categories:
+        - Hosting, storage and backup of customer-submitted records
+        - Access management, audit logging and support access on customer instances
+      recipients:
+        - name: Cloud infrastructure sub-processor
+          third_country: unknown
+      transfers: none
+      toms: unknown
+      dpia_ref: none

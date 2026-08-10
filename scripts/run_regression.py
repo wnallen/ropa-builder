@@ -16,6 +16,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "references" / "example-register.yaml"
+SEEDS = ROOT / "references" / "seed-library" / "seeds.yaml"
 VALIDATE = ROOT / "scripts" / "validate_register.py"
 BUILD = ROOT / "scripts" / "build_ropa.py"
 
@@ -368,6 +369,62 @@ def run_build(tmp):
     return ok
 
 
+def run_seed_checks(tmp):
+    """Seed library: every seed instantiates into a valid register (exit 0), and
+    the library holds its honesty invariants (assumed provenance, unknown TOMs,
+    unique ids, source + citation present)."""
+    ok = True
+    lib = yaml.safe_load(SEEDS.read_text())
+    seeds = lib.get("seeds", [])
+
+    # Check 1 — static lint of the library's invariants.
+    problems = []
+    seen = set()
+    for s in seeds:
+        sid = s.get("seed_id", "?")
+        act = s.get("activity", {})
+        if not s.get("source") or not s.get("citation"):
+            problems.append(f"{sid}: missing source/citation")
+        if act.get("id") in seen:
+            problems.append(f"{sid}: duplicate activity id {act.get('id')!r}")
+        seen.add(act.get("id"))
+        if act.get("provenance") != "assumed":
+            problems.append(f"{sid}: seed provenance must be 'assumed'")
+        if "stated" in (act.get("field_provenance") or {}).values():
+            problems.append(f"{sid}: seeds must not carry 'stated' field provenance")
+        if act.get("toms") != "unknown":
+            problems.append(f"{sid}: seed toms must be the explicit value 'unknown'")
+    lint = not problems
+    print(f"{'PASS' if lint else 'FAIL'}  seed-library-honesty-invariants ({len(seeds)} seeds)")
+    if not lint:
+        sys.stderr.write("\n".join(problems) + "\n")
+        ok = False
+
+    # Check 2 — each seed wrapped in a synthetic entity validates at exit 0.
+    reg = {
+        "schema_version": 1,
+        "jurisdictions": ["eu-gdpr"],
+        "entity": {
+            "name": "Seed Instantiation Test Entity",
+            "contact": "1 Test Way, Dublin, IE — privacy@test.example",
+            "representative": "not_required",
+            "dpo": "none",
+        },
+        "activities": [copy.deepcopy(s["activity"]) for s in seeds],
+    }
+    path = tmp / "seed-instantiation.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run(
+        [sys.executable, VALIDATE, str(path)], capture_output=True, text=True
+    )
+    inst = proc.returncode == 0 and "Traceback" not in proc.stderr
+    print(f"{'PASS' if inst else 'FAIL'}  seed-library-instantiates-valid (exit {proc.returncode}, want 0)")
+    if not inst:
+        sys.stderr.write(proc.stderr)
+        ok = False
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -377,9 +434,12 @@ def main():
                 failures += 1
         if not run_build(tmp):
             failures += 1
-    total = len(CASES) + 9
-    # run_build prints nine named checks; a False return counts once here but
-    # each failed check is already reported PASS/FAIL by name above.
+        if not run_seed_checks(tmp):
+            failures += 1
+    total = len(CASES) + 9 + 2
+    # run_build prints nine named checks and run_seed_checks two; a False
+    # return counts once here but each failed check is already reported
+    # PASS/FAIL by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")
     else:
