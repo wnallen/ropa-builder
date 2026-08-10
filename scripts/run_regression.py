@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "references" / "example-register.yaml"
 VALIDATE = ROOT / "scripts" / "validate_register.py"
 BUILD = ROOT / "scripts" / "build_ropa.py"
+IMPORT = ROOT / "scripts" / "import_dpia.py"
 
 
 def base():
@@ -72,7 +73,11 @@ def m_joint_without_joint_controllers(reg):
 
 
 def m_uncovered_jurisdiction(reg):
-    reg["jurisdictions"] = ["eu-gdpr", "br-lgpd"]
+    reg["jurisdictions"] = ["eu-gdpr", "us-co"]  # no RoPA module for us-co
+
+
+def m_overlay_jurisdictions(reg):
+    reg["jurisdictions"] = ["eu-gdpr", "br-lgpd", "ch-fadp"]
 
 
 def m_art49_mechanism(reg):
@@ -126,6 +131,7 @@ CASES = [
     ("dpo-key-must-be-present", m_missing_dpo_key, [], 1),
     ("joint-without-joint-controllers", m_joint_without_joint_controllers, [], 1),
     ("uncovered-jurisdiction-rejected", m_uncovered_jurisdiction, [], 1),
+    ("overlay-jurisdictions-accepted", m_overlay_jurisdictions, [], 0),
     ("art49-derogation-warns-not-errors", m_art49_mechanism, [], 0),
     ("nonstring-entity-name-rejected", m_nonstring_entity_name, [], 1),
     ("transfers-nonlist-rejected-cleanly", m_transfers_nonlist, [], 1),
@@ -368,6 +374,207 @@ def run_build(tmp):
     return ok
 
 
+def _manifest(**over):
+    """Minimal dpia-generator builder manifest with one High residual."""
+    m = {
+        "systemName": "BioTime Pro T&A",
+        "date": "2026-07-25",
+        "jurisdictions": ["eu-gdpr", "uk-gdpr"],
+        "art36": True,
+        "blocks": [
+            {"type": "riskRegister", "rows": [
+                {"id": "R1", "risk": "Template exfiltration",
+                 "likelihood": "Medium", "severity": "High",
+                 "residualLikelihood": "Medium", "residualSeverity": "High"},
+                {"id": "R2", "risk": "Function creep",
+                 "likelihood": "Medium", "severity": "Medium",
+                 "residualLikelihood": "Low", "residualSeverity": "Medium"},
+            ]},
+        ],
+    }
+    m.update(over)
+    return m
+
+
+def run_import(tmp):
+    """Checks for import_dpia.py: derivation, both gates, refusals."""
+    import json as _json
+    ok = True
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(s)
+            ok = False
+
+    def run(manifest, register_path, *extra):
+        mpath = tmp / "manifest.json"
+        mpath.write_text(_json.dumps(manifest))
+        return subprocess.run(
+            [sys.executable, IMPORT, str(mpath), str(register_path), *extra],
+            capture_output=True, text=True,
+        )
+
+    # Scaffold: derived filename convention, derived art36, computed residual
+    # summary; the merged register still validates (unknowns are gaps, not errors).
+    out = tmp / "imp-scaffold.yaml"
+    proc = run(_manifest(), EXAMPLE, "--activity", "biotime-ta",
+               "--role", "controller", "--screen", "mandatory", "--out", str(out))
+    entry = {}
+    if out.exists():
+        entry = next((a for a in yaml.safe_load(out.read_text())["activities"]
+                      if a.get("id") == "biotime-ta"), {})
+    ref = entry.get("dpia_ref") or {}
+    val = subprocess.run([sys.executable, VALIDATE, str(out)],
+                         capture_output=True, text=True)
+    check("import-scaffold-derives-dpia-ref",
+          proc.returncode == 0
+          and ref.get("file") == "DPIA_BioTime_Pro_T_A_2026-07-25.docx"
+          and ref.get("art36") is True
+          and "1 High (R1)" in ref.get("residual_summary", "")
+          and entry.get("provenance") == "imported:dpia"
+          and entry.get("purposes") == "unknown"
+          and val.returncode == 0
+          and "Traceback" not in proc.stderr,
+          proc.stdout, proc.stderr, val.stderr)
+
+    # Post-mitigation scores below High on every High residual derive the
+    # tri-state "conditional" answer, mirroring the DPIA builder.
+    m = _manifest(art36="conditional")
+    m["blocks"][0]["rows"][0]["mitigatedLikelihood"] = "Low"
+    m["blocks"][0]["rows"][0]["mitigatedSeverity"] = "Medium"
+    out = tmp / "imp-cond.yaml"
+    proc = run(m, EXAMPLE, "--activity", "biotime-ta",
+               "--role", "controller", "--out", str(out))
+    ref = {}
+    if out.exists():
+        ref = next((a for a in yaml.safe_load(out.read_text())["activities"]
+                    if a.get("id") == "biotime-ta"), {}).get("dpia_ref") or {}
+    check("import-conditional-art36-derived",
+          proc.returncode == 0 and ref.get("art36") == "conditional"
+          and "conditional Art. 36 pathway" in ref.get("residual_summary", ""),
+          proc.stdout, proc.stderr)
+
+    # A register whose existing entry disagrees stops the import (exit 3,
+    # nothing written) unless --prefer names the governing source.
+    drift = yaml.safe_load(EXAMPLE.read_text())
+    drift["activities"][0]["dpia_ref"] = {"date": "2026-01-01", "art36": False}
+    dpath = tmp / "imp-drift.yaml"
+    dpath.write_text(yaml.safe_dump(drift, sort_keys=False))
+    out = tmp / "imp-conflict.yaml"
+    proc = run(_manifest(), dpath, "--activity", "hr-recruitment", "--out", str(out))
+    check("import-conflict-gate-stops-exit-3",
+          proc.returncode == 3 and not out.exists()
+          and "CONFLICT" in proc.stderr and "Traceback" not in proc.stderr,
+          proc.stdout, proc.stderr)
+
+    proc = run(_manifest(), dpath, "--activity", "hr-recruitment",
+               "--out", str(out), "--prefer", "manifest")
+    ref = {}
+    if out.exists():
+        ref = next((a for a in yaml.safe_load(out.read_text())["activities"]
+                    if a.get("id") == "hr-recruitment"), {}).get("dpia_ref") or {}
+    check("import-prefer-manifest-resolves",
+          proc.returncode == 0 and ref.get("art36") is True
+          and ref.get("date") == "2026-07-25" and "resolved:" in proc.stdout,
+          proc.stdout, proc.stderr)
+
+    # --check is the read-only coherence gate: the register contradicting the
+    # DPIA on the same activity is exit 3, matching values exit 0.
+    proc = run(_manifest(), dpath, "--activity", "hr-recruitment", "--check")
+    proc2 = run(_manifest(), out, "--activity", "hr-recruitment", "--check")
+    check("import-check-contradiction-exit-3-coherent-exit-0",
+          proc.returncode == 3 and "CONTRADICTION" in proc.stderr
+          and proc2.returncode == 0,
+          proc.stderr, proc2.stdout, proc2.stderr)
+
+    # A manifest declaring a conclusion its own risk register contradicts is
+    # internally incoherent — refuse to import from it.
+    proc = run(_manifest(art36=False), EXAMPLE, "--activity", "x",
+               "--role", "controller", "--out", str(tmp / "imp-bad.yaml"))
+    check("import-incoherent-manifest-declaration-rejected",
+          proc.returncode == 3 and "contradicts" in proc.stderr
+          and not (tmp / "imp-bad.yaml").exists(),
+          proc.stdout, proc.stderr)
+
+    # Never mutate the user's register in place.
+    reg_copy = tmp / "imp-inplace.yaml"
+    reg_copy.write_text(EXAMPLE.read_text())
+    before = reg_copy.read_text()
+    proc = run(_manifest(), reg_copy, "--activity", "x",
+               "--role", "controller", "--out", str(reg_copy))
+    check("import-refuses-in-place-write",
+          proc.returncode == 1 and reg_copy.read_text() == before,
+          proc.stdout, proc.stderr)
+
+    # DPIA regimes the register does not declare surface as a counsel-side
+    # warning in the --json report.
+    proc = run(_manifest(jurisdictions=["eu-gdpr", "us-co"]), EXAMPLE,
+               "--activity", "biotime-ta", "--role", "controller",
+               "--out", str(tmp / "imp-juris.yaml"), "--json")
+    try:
+        report = _json.loads(proc.stdout)
+    except ValueError:
+        report = {}
+    check("import-undeclared-regime-warns-in-json",
+          proc.returncode == 0
+          and any("us-co" in w for w in report.get("warnings", [])),
+          proc.stdout, proc.stderr)
+    return ok
+
+
+def run_overlay(tmp):
+    """Overlay regimes: module-routing warning is counsel-side; the record
+    carries humanized regime labels, never raw codes or module text."""
+    import json as _json
+    ok = True
+    reg = base()
+    reg["jurisdictions"] = ["eu-gdpr", "br-lgpd", "ch-fadp"]
+    path = tmp / "overlay.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False))
+
+    proc = subprocess.run(
+        [sys.executable, VALIDATE, str(path), "--json"], capture_output=True, text=True
+    )
+    try:
+        report = _json.loads(proc.stdout)
+    except ValueError:
+        report = {"warnings": []}
+    modules = ROOT / "references" / "jurisdictions"
+    routed = (
+        proc.returncode == 0
+        and any("references/jurisdictions/br-lgpd.md" in w for w in report["warnings"])
+        and any("references/jurisdictions/ch-fadp.md" in w for w in report["warnings"])
+        and (modules / "br-lgpd.md").is_file()
+        and (modules / "ch-fadp.md").is_file()
+    )
+    print(f"{'PASS' if routed else 'FAIL'}  overlay-warning-routes-to-existing-module (exit {proc.returncode})")
+    if not routed:
+        sys.stderr.write(proc.stdout + proc.stderr)
+        ok = False
+
+    proc = subprocess.run(
+        [sys.executable, BUILD, str(path), "--outdir", str(tmp / "outov")],
+        capture_output=True, text=True,
+    )
+    rec = list((tmp / "outov").glob("*Controller*"))
+    text = _docx_text(rec[0]) if rec else ""
+    rendered = (
+        proc.returncode == 0
+        and "Brazil LGPD (Art. 37)" in text
+        and "Switzerland revFADP (Art. 12)" in text
+        and "br-lgpd" not in text and "ch-fadp" not in text  # raw codes stay in the YAML
+        and "references/jurisdictions" not in text           # module routing never renders
+    )
+    print(f"{'PASS' if rendered else 'FAIL'}  overlay-regimes-render-humanized (exit {proc.returncode})")
+    if not rendered:
+        sys.stderr.write(proc.stdout + proc.stderr + "\n" + text[:600])
+        ok = False
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -377,9 +584,14 @@ def main():
                 failures += 1
         if not run_build(tmp):
             failures += 1
-    total = len(CASES) + 9
-    # run_build prints nine named checks; a False return counts once here but
-    # each failed check is already reported PASS/FAIL by name above.
+        if not run_import(tmp):
+            failures += 1
+        if not run_overlay(tmp):
+            failures += 1
+    total = len(CASES) + 9 + 8 + 2
+    # run_build prints nine named checks, run_import eight, run_overlay two; a
+    # False return counts once here but each failed check is already reported
+    # by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")
     else:

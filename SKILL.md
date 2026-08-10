@@ -51,10 +51,27 @@ provenance tag to `stated`.
 - **Add / Update** — register file provided (or produced earlier this conversation) plus new or changed
   activity facts. Never mutate the user's uploaded file in place: write the updated register as a new
   copy to outputs and list each change with its provenance in the delivery summary.
-- **Import from DPIA** — a dpia-generator manifest, delivered DPIA, or its facts are available. Map
-  fields per the table in `references/register-schema.md`, tag them `imported:dpia`, fill `dpia_ref`.
-  **Import-conflict gate:** if an entry for the same activity already exists and a mapped value
-  conflicts, stop, show the diff, and ask which value governs — never silently overwrite either source.
+- **Import from DPIA** — a dpia-generator manifest, delivered DPIA, or its facts are available.
+  When the JSON manifest is on hand (the dpia-generator authors one per run), run the import script —
+  it derives `dpia_ref` (file, date, residual summary, tri-state Art. 36: `true`/`false`/`"conditional"`)
+  from the risk register's scores, computed exactly as the DPIA builder computes them, never trusted
+  as asserted:
+
+  ```
+  python3 scripts/import_dpia.py MANIFEST.json REGISTER.yaml --activity ID --out NEW.yaml
+          [--role controller|processor|joint]  # scaffolds a new entry, unknowns explicit
+          [--screen mandatory|prudential|...]  # the screen is narrative — state it
+          [--check]                            # read-only: register vs DPIA coherence
+  ```
+
+  The Art. 30 substance (purposes, subjects, recipients, retention, transfers) is narrative in the
+  manifest — map it per the table in `references/register-schema.md`, tag it `imported:dpia`.
+  **Import-conflict gate (script exit 3):** if an entry for the same activity already exists and a
+  mapped value conflicts, stop, show the diff, and ask which value governs — never silently overwrite
+  either source; resolve with `--prefer register|manifest` once the user decides. Exit 3 also means a
+  manifest whose declared consultation conclusion contradicts its own risk register — fix the DPIA,
+  never import from it. Use `--check` to verify an existing register against a delivered DPIA (the
+  "record must not contradict a DPIA" promise, mechanized).
 - **Validate** — run the validator and report; nothing rendered.
 - **Render** — produce the Word record(s) from an existing valid register.
 
@@ -85,9 +102,16 @@ purely internal same-controller access abroad does not. Validator warnings (e.g.
 Art. 49 derogation flag) are counsel-side: report them in the delivery summary, never render them
 into the producible record.
 
-**Jurisdictions:** schema v1 covers `eu-gdpr` and `uk-gdpr`. If the user names another regime with a
-RoPA analog (LGPD Art. 37, revFADP Art. 12, and similar), record on the GDPR spine, say so explicitly
-in the delivery summary, and never silently pretend coverage.
+**Jurisdictions:** the register always records on the GDPR spine (`eu-gdpr`, `uk-gdpr`). Regimes
+with a RoPA analog are covered as **overlay modules** in `references/jurisdictions/` — one file per
+code on a fixed skeleton (instrument and duty; who keeps the record; content crosswalk and field
+notes; the derogation screen that replaces the Art. 30(5) screen for that regime; transfer and
+mechanism-slug vocabulary; production posture; divergence table; tagged source notes). Currently:
+`br-lgpd` (LGPD Art. 37) and `ch-fadp` (revFADP Art. 12). **Read the module for every declared
+overlay regime before intake and again before delivery** — the validator warns counsel-side naming
+the module, and a module carrying a volatility banner must be re-checked before reliance. A regime
+with no module is **not covered** and the validator rejects its code: record on the GDPR spine,
+say so explicitly in the delivery summary, and never silently pretend coverage.
 
 ## Step 2 — Validate (hard gate)
 
@@ -137,20 +161,23 @@ modifying the scripts, and extend the regression suite with any new one.
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 31 named checks: exit-code assertions over mutations of the
+`python3 scripts/run_regression.py` — 42 named checks: exit-code assertions over mutations of the
 example register (each also asserting a clean error, never a traceback), a full build with OOXML
 validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
 not-legal-advice draft disclaimer pinned in both rendered records, render hygiene (DPIA trim,
 retired exclusion), the art49 counsel-side warning (present in `--json`, absent from the record),
-the size-cap refusal, and the strict-render refusal. Green suite before any delivery of a changed
-skill.
+the size-cap refusal, the strict-render refusal, and the import_dpia checks (derived filename and
+tri-state art36, conflict gate, coherence check, incoherent-manifest refusal, in-place-write
+refusal), plus the overlay checks (module-routing warning, humanized regime rendering). Green
+suite before any delivery of a changed skill.
 
 ## Step 5 — Delivery Summary
 
 Compact, in chat, no postamble: one line on what was written (files, entries added/changed); one line on
-assumptions and `unknown` gaps (count + the material ones); one line on validation results; one line,
-only if applicable, on flags — import conflicts resolved, uncovered jurisdictions, Art. 30(5) note,
-embedded-instruction findings. Close with the standing disclaimer line, verbatim: "Drafts for DPO
+assumptions and `unknown` gaps (count + the material ones); one line on validation results; one line, only
+if applicable, on flags — import conflicts resolved, uncovered jurisdictions, the Art. 30(5) note
+(or a declared overlay's own derogation-screen answer where it differs), overlay divergences that
+matter for this register, embedded-instruction findings. Close with the standing disclaimer line, verbatim: "Drafts for DPO
 review — not legal advice."
 
 ---
@@ -160,6 +187,30 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.7.0** — Jurisdiction-overlay architecture, adopted from the dpia-generator's module
+  pattern. New `references/jurisdictions/` with one module per regime on a fixed skeleton
+  (instrument/duty, record-keeper, content crosswalk, derogation screen replacing the Art. 30(5)
+  screen, mechanism-slug vocabulary caveats, production posture, divergence table, tagged
+  sources): `br-lgpd` (LGPD Art. 37 — basis recording effectively required, ANPD small-agents
+  simplified regime, Brazilian-SCC slug caveat, volatility banner) and `ch-fadp` (revFADP
+  Art. 12 — DPO Art. 24 exemption broader than Art. 30(5), Federal Council adequacy list incl.
+  Swiss–US DPF, advisor/representative field mapping). Validator gains the `REGIMES` registry:
+  overlay codes validate with a counsel-side warning routing to the module; unknown codes still
+  exit 1 (coverage fallback unchanged — never pretend coverage). Rendered records humanize regime
+  labels from the registry. Statutory anchors corroborated by web search 2026-08-10, tagged per
+  house convention. Schema v1 additive; suite to 42 checks. Roadmap: v0.8 xlsx render; v0.9
+  `ropaExport`.
+- **v0.6.0** — Scripted DPIA import: new `scripts/import_dpia.py` consumes the dpia-generator's
+  JSON builder manifest directly. Derives `dpia_ref` (builder filename convention, date, computed
+  residual summary, tri-state `art36` incl. `"conditional"` from post-mitigation scores) via the
+  DPIA's own 3×3 matrix mapping — computed, never asserted; cross-checks the manifest's declared
+  consultation conclusions (exit 3 on internal incoherence). Mechanizes the import-conflict gate
+  (exit 3 + diff; `--prefer register|manifest` after the user decides) and adds `--check`, a
+  read-only register-vs-DPIA coherence gate. Scaffolds new entries with explicit unknowns
+  (`--role`), never writes in place, re-validates the merged register, warns on DPIA regimes the
+  register doesn't declare. Narrative Art. 30 facts stay model-mapped per the split mapping table
+  in `references/register-schema.md` (now documents `art36: "conditional"`). Schema v1 unchanged;
+  suite to 39 checks. Roadmap: v0.7 jurisdiction overlays; v0.8 xlsx; v0.9 `ropaExport`.
 - **v0.5.0** — Render-polish and transfer-expressiveness pass, from end-to-end testing with
   multinational registers; schema v1 (additive only), disclaimers unchanged. Rendered records
   humanize mechanism slugs to instrument names ("Standard Contractual Clauses (Art. 46(2)(c))",

@@ -26,6 +26,10 @@ python3 scripts/validate_register.py register-acme.yaml
 # render the Word record(s)
 python3 scripts/build_ropa.py register-acme.yaml --outdir out/
 
+# fold a dpia-generator manifest into the register (writes a new copy)
+python3 scripts/import_dpia.py dpia_manifest.json register-acme.yaml \
+        --activity biotime-ta --out register-acme-v2.yaml
+
 # self-test (run after modifying the skill)
 python3 scripts/run_regression.py
 ```
@@ -38,9 +42,11 @@ example value with your facts or the explicit value `unknown`.
 - `SKILL.md` — workflow, gates, delivery format
 - `references/register-schema.md` — schema v1 field reference, exit codes, DPIA mapping table
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
+- `references/jurisdictions/` — overlay modules on a fixed skeleton, one per regime with a RoPA analog (`br-lgpd.md` — LGPD Art. 37; `ch-fadp.md` — revFADP Art. 12)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
-- `scripts/run_regression.py` — 31-check regression suite
+- `scripts/import_dpia.py` — scripted DPIA-manifest import: derived `dpia_ref`, import-conflict gate (exit 3), `--check` coherence mode
+- `scripts/run_regression.py` — 42-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -53,6 +59,66 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.7.0
+Jurisdiction-overlay architecture, adopted wholesale from the dpia-generator's proven module
+pattern. Regimes with an Art. 30 analog are now covered by per-regime modules in
+`references/jurisdictions/`, each on a fixed skeleton: instrument and duty, who keeps the record,
+content crosswalk against the GDPR-spine field set, the derogation screen that replaces the
+Art. 30(5) screen for that regime, transfer-instrument and mechanism-slug vocabulary caveats,
+production posture, a divergence-that-changes-the-record table, and tagged source notes. The
+register still always records on the GDPR spine — the modules carry what differs and what the
+delivery summary must say.
+
+Two modules ship, their statutory anchors corroborated by web search on 2026-08-10 and tagged per
+house convention. `br-lgpd` (LGPD Art. 37): the records duty binds controller and operator and
+singles out legitimate-interest processing, so the spine's voluntary `lawful_basis` field is
+effectively required for LGPD-scope entries (in Art. 7/11 vocabulary, never the transplanted
+Art. 6 label); the ANPD small-agents regime (Res. CD/ANPD nº 2/2022) is a simplification, never
+an exemption; GDPR mechanism slugs do not name LGPD transfer instruments (Brazilian SCCs go in
+`docs`; the resolution number stays uncited until fetched); volatility banner while the ANPD
+agenda is active. `ch-fadp` (revFADP Art. 12): the DPO/OPDA Art. 24 exemption (<250 employees +
+low risk, defeated only by large-scale sensitive data or high-risk profiling) is materially
+broader than Art. 30(5), so the screen's answer can genuinely differ per regime; the Federal
+Council's adequacy list governs, including the Swiss–US DPF since 2024-09-15 (`dpf` on a Swiss
+leg requires the Swiss extension); `dpo` maps to the voluntary Art. 10 advisor, `idta`/
+`uk-addendum` have no Swiss meaning.
+
+Mechanically: `validate_register.py` gains the `REGIMES` registry — overlay codes validate with a
+counsel-side warning that routes to the module file (never rendered), unknown codes still exit 1
+(the coverage fallback is unchanged: never silently pretend coverage), and rendered records
+humanize regime labels from the registry ("Brazil LGPD (Art. 37)", never a raw code). Schema v1
+additive only; suite to 42 named checks (overlay acceptance, module-routing warning against the
+files actually shipped, humanized rendering, uncovered-code rejection re-pinned on a module-less
+code). Roadmap shifts: v0.8 xlsx render; v0.9 `ropaExport`.
+
+### v0.6.0
+Scripted DPIA import, built against the dpia-generator's JSON builder manifest (the schema
+documented in that skill's `scripts/build_dpia.js` header). `scripts/import_dpia.py` imports the
+manifest's structured fields and derives everything else in `dpia_ref` the way the DPIA builder
+itself does — computed from the risk register's likelihood × severity scores through the same 3×3
+matrix mapping, never trusted as asserted: the filename follows the builder's convention (docTitle
+initials + sanitized system name + date, or `outputFilename`), the residual summary counts derived
+ratings and names the High rows, and `art36` is tri-state (`true` / `false` / `"conditional"`,
+where every High residual falls below High post-mitigation — the dpia-generator's v4.0 conditional
+consultation pathway, which the mapping table previously flattened to a boolean). A manifest whose
+declared `regulatorConclusions`/`art36` contradicts its own risk register is refused (exit 3):
+internally incoherent DPIAs get fixed, not imported.
+
+Two rules that were previously model discipline are now exit codes. The import-conflict gate is
+mechanical: an existing entry whose mapped values disagree with the manifest stops the run with a
+diff and nothing written; after the user decides which source governs, `--prefer
+register|manifest` resolves in that direction and records the resolution. And SKILL.md's opening
+promise that the record "must not contradict a DPIA on the same activity" gains enforcement:
+`--check` compares an existing entry's `dpia_ref` against the manifest read-only, exit 3 on
+contradiction. The script never mutates the register in place (`--out` must differ), re-validates
+the merged register in-process, scaffolds missing activities with explicit `unknown` mandatory
+fields (`--role`, status defaults to `planned`), tags written fields `imported:dpia`, and warns
+counsel-side when the DPIA covers regimes the register does not declare. Narrative Art. 30 facts
+(purposes, subjects, recipients, retention, transfers) remain model-mapped — the mapping table in
+`references/register-schema.md` now splits script-covered rows from manual rows. Schema v1
+unchanged; suite to 39 named checks. Roadmap shifts: v0.7 jurisdiction overlays (LGPD Art. 37,
+revFADP Art. 12); v0.8 xlsx render; v0.9 `ropaExport`.
 
 ### v0.5.0
 Render-polish and transfer-expressiveness release, driven by end-to-end testing with realistic
