@@ -48,6 +48,15 @@ provenance tag to `stated`.
 
 - **Init** — no register exists for the entity. Scaffold from `references/example-register.yaml`, replace
   every example value with stated facts or explicit `unknown`, then Validate + Render.
+  **Init from seeds:** where the entity's activities match common patterns (website analytics, events,
+  payroll, recruitment, CRM, CCTV, support, expenses, videoconferencing, whistleblowing, SaaS hosting),
+  instantiate matching entries from `references/seed-library/seeds.yaml` instead of drafting from scratch —
+  read `references/seed-library/seed-catalog.md` first for source grounding, the 2018/1725→GDPR basis
+  translation, and per-seed caveats. Seed honesty rules (regression-pinned): instantiated seeds keep
+  `provenance: assumed` until the user confirms values; entity-specific leaves (`toms`, most retention
+  limits, vendor `third_country` flags) stay `unknown`; grounded values are another organisation's
+  published facts — defaults to confirm, never facts about the user's processing; name every seed used
+  in the delivery summary.
 - **Add / Update** — register file provided (or produced earlier this conversation) plus new or changed
   activity facts. Never mutate the user's uploaded file in place: write the updated register as a new
   copy to outputs and list each change with its provenance in the delivery summary.
@@ -161,14 +170,15 @@ modifying the scripts, and extend the regression suite with any new one.
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 42 named checks: exit-code assertions over mutations of the
+`python3 scripts/run_regression.py` — 44 named checks: exit-code assertions over mutations of the
 example register (each also asserting a clean error, never a traceback), a full build with OOXML
 validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
 not-legal-advice draft disclaimer pinned in both rendered records, render hygiene (DPIA trim,
 retired exclusion), the art49 counsel-side warning (present in `--json`, absent from the record),
-the size-cap refusal, the strict-render refusal, and the import_dpia checks (derived filename and
+the size-cap refusal, the strict-render refusal, the import_dpia checks (derived filename and
 tri-state art36, conflict gate, coherence check, incoherent-manifest refusal, in-place-write
-refusal), plus the overlay checks (module-routing warning, humanized regime rendering). Green
+refusal), the overlay checks (module-routing warning, humanized regime rendering), and the
+seed-library checks (honesty invariants; all seeds instantiate to a valid register). Green
 suite before any delivery of a changed skill.
 
 ## Step 5 — Delivery Summary
@@ -187,6 +197,20 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.8.0** — Seed library. New `references/seed-library/` (seeds.yaml + seed-catalog.md): 11
+  schema-v1 activity seeds harvested from published RoPAs — EDPB website record EDPB-0009 (March
+  2024) and stakeholder-events record EDPB-18 (February 2026) with grounded purpose/category/
+  retention values, EDPS records 57 (corporate credit cards) and 58 (Webex), plus ICO/CNIL
+  template patterns and university registers for payroll, recruitment, CRM, CCTV, support,
+  whistleblowing (art10 + Directive 2019/1937 basis), and a processor-side SaaS seed with
+  controllers-by-reference. Init gains an Init-from-seeds path with regression-pinned honesty
+  rules: instantiated seeds keep `provenance: assumed`, entity-specific leaves stay `unknown`,
+  grounded values are defaults to confirm, seeds used are named in the delivery summary; the
+  catalog carries the 2018/1725→GDPR basis translation table and per-seed caveats (separate-
+  controllership probes for the card provider and videoconferencing seeds; the hr-recruitment
+  seed shares its id with the example-register entry — never instantiate both). Suite to 44
+  checks; schema, validator gates, and rendered output unchanged. Roadmap shifts by one: v0.9
+  xlsx render; v0.10 `ropaExport`.
 - **v0.7.0** — Jurisdiction-overlay architecture, adopted from the dpia-generator's module
   pattern. New `references/jurisdictions/` with one module per regime on a fixed skeleton
   (instrument/duty, record-keeper, content crosswalk, derogation screen replacing the Art. 30(5)
