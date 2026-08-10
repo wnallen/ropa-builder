@@ -26,6 +26,10 @@ python3 scripts/validate_register.py register-acme.yaml
 # render the Word record(s)
 python3 scripts/build_ropa.py register-acme.yaml --outdir out/
 
+# fold a dpia-generator manifest into the register (writes a new copy)
+python3 scripts/import_dpia.py dpia_manifest.json register-acme.yaml \
+        --activity biotime-ta --out register-acme-v2.yaml
+
 # self-test (run after modifying the skill)
 python3 scripts/run_regression.py
 ```
@@ -40,7 +44,8 @@ example value with your facts or the explicit value `unknown`.
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
-- `scripts/run_regression.py` — 31-check regression suite
+- `scripts/import_dpia.py` — scripted DPIA-manifest import: derived `dpia_ref`, import-conflict gate (exit 3), `--check` coherence mode
+- `scripts/run_regression.py` — 39-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -53,6 +58,34 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.6.0
+Scripted DPIA import, built against the dpia-generator's JSON builder manifest (the schema
+documented in that skill's `scripts/build_dpia.js` header). `scripts/import_dpia.py` imports the
+manifest's structured fields and derives everything else in `dpia_ref` the way the DPIA builder
+itself does — computed from the risk register's likelihood × severity scores through the same 3×3
+matrix mapping, never trusted as asserted: the filename follows the builder's convention (docTitle
+initials + sanitized system name + date, or `outputFilename`), the residual summary counts derived
+ratings and names the High rows, and `art36` is tri-state (`true` / `false` / `"conditional"`,
+where every High residual falls below High post-mitigation — the dpia-generator's v4.0 conditional
+consultation pathway, which the mapping table previously flattened to a boolean). A manifest whose
+declared `regulatorConclusions`/`art36` contradicts its own risk register is refused (exit 3):
+internally incoherent DPIAs get fixed, not imported.
+
+Two rules that were previously model discipline are now exit codes. The import-conflict gate is
+mechanical: an existing entry whose mapped values disagree with the manifest stops the run with a
+diff and nothing written; after the user decides which source governs, `--prefer
+register|manifest` resolves in that direction and records the resolution. And SKILL.md's opening
+promise that the record "must not contradict a DPIA on the same activity" gains enforcement:
+`--check` compares an existing entry's `dpia_ref` against the manifest read-only, exit 3 on
+contradiction. The script never mutates the register in place (`--out` must differ), re-validates
+the merged register in-process, scaffolds missing activities with explicit `unknown` mandatory
+fields (`--role`, status defaults to `planned`), tags written fields `imported:dpia`, and warns
+counsel-side when the DPIA covers regimes the register does not declare. Narrative Art. 30 facts
+(purposes, subjects, recipients, retention, transfers) remain model-mapped — the mapping table in
+`references/register-schema.md` now splits script-covered rows from manual rows. Schema v1
+unchanged; suite to 39 named checks. Roadmap shifts: v0.7 jurisdiction overlays (LGPD Art. 37,
+revFADP Art. 12); v0.8 xlsx render; v0.9 `ropaExport`.
 
 ### v0.5.0
 Render-polish and transfer-expressiveness release, driven by end-to-end testing with realistic
