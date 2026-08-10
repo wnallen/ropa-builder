@@ -31,7 +31,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_register import validate, _is_unknown  # noqa: E402
+from validate_register import validate, _is_unknown, REGIMES  # noqa: E402
 
 DRAFT_NOTICE = "AI-generated draft (ropa-builder) — for DPO review; not legal advice"
 DEFAULT_VALIDATOR = Path("/mnt/skills/public/docx/scripts/office/validate.py")
@@ -235,7 +235,10 @@ def _activity_rows(act, role_label):
 
 def render_record(reg, role_label, activities, gaps, out_path):
     entity = reg["entity"]
-    juris = ", ".join(reg.get("jurisdictions", ["eu-gdpr"])).replace("eu-gdpr", "EU GDPR").replace("uk-gdpr", "UK GDPR")
+    juris = ", ".join(
+        REGIMES[c]["label"] if c in REGIMES else str(c)
+        for c in reg.get("jurisdictions", ["eu-gdpr"])
+    )
     doc = Document()
     _style(doc)
 

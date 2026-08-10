@@ -34,6 +34,33 @@ except ImportError:  # pragma: no cover
     sys.exit(1)
 
 SCHEMA_VERSIONS = {1}
+# Jurisdiction registry (dpia-generator pattern). The register always records
+# on the GDPR spine (the Art. 30 field set); overlay regimes with a RoPA
+# analog are accepted and routed to their references/jurisdictions/<code>.md
+# module via a counsel-side warning, so the divergences get read instead of
+# silently absorbed. A code not in this registry is NOT covered — hard error:
+# record on the GDPR spine and flag the coverage gap in the delivery summary;
+# never silently pretend coverage.
+REGIMES = {
+    "eu-gdpr": {"label": "EU GDPR", "overlay": False},
+    "uk-gdpr": {"label": "UK GDPR", "overlay": False},
+    "br-lgpd": {
+        "label": "Brazil LGPD (Art. 37)", "overlay": True,
+        "note": "records duty binds controller AND operator, 'especially' for "
+                "legitimate-interest processing (record the Art. 7/11 basis); "
+                "ANPD small-agents simplified regime replaces the Art. 30(5) "
+                "screen; GDPR mechanism slugs do not name LGPD transfer "
+                "instruments — record the Brazil-leg instrument in docs",
+    },
+    "ch-fadp": {
+        "label": "Switzerland revFADP (Art. 12)", "overlay": True,
+        "note": "exemption is <250 employees + low-risk processing (DPO "
+                "Art. 24) — broader than Art. 30(5); Federal Council adequacy "
+                "list governs (incl. Swiss–US DPF since 2024-09-15), not "
+                "the EU list; dpo maps to the Art. 10 advisor (voluntary — "
+                "'none' is lawful)",
+    },
+}
 ROLES = {"controller", "processor", "joint"}
 STATUSES = {"active", "planned", "retired"}
 PROVENANCE = re.compile(r"^(stated|assumed|imported:[a-z0-9-]+)$")
@@ -132,10 +159,18 @@ def validate(register_path):
         errors.append("jurisdictions must be a non-empty list")
         juris = []
     for code in juris:
-        if code not in ("eu-gdpr", "uk-gdpr"):
+        if code not in REGIMES:
             errors.append(
-                f"jurisdiction {code!r} not covered in schema v1 (eu-gdpr, uk-gdpr) — "
-                f"record it on the GDPR spine and flag coverage in the delivery summary"
+                f"jurisdiction {code!r} not covered (registry: "
+                f"{', '.join(REGIMES)}) — record it on the GDPR spine and flag "
+                f"the coverage gap in the delivery summary; never pretend coverage"
+            )
+        elif REGIMES[code]["overlay"]:
+            warnings.append(
+                f"regime {code} declared: the register records on the GDPR spine — "
+                f"read references/jurisdictions/{code}.md before intake and delivery. "
+                f"{REGIMES[code]['note']}. (Counsel-side flag: not rendered into "
+                f"the record.)"
             )
 
     # --- activities --------------------------------------------------------

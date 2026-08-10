@@ -9,7 +9,7 @@ the user's asset — the .docx is a rendered view of it.
 | Key | Required | Notes |
 |---|---|---|
 | `schema_version` | yes | integer, currently `1` |
-| `jurisdictions` | no (default `[eu-gdpr]`) | schema v1 covers `eu-gdpr`, `uk-gdpr` only; any other code fails validation — record on the GDPR spine and flag coverage in the delivery summary |
+| `jurisdictions` | no (default `[eu-gdpr]`) | spine: `eu-gdpr`, `uk-gdpr`. Overlay regimes with a module in `references/jurisdictions/` also validate (currently `br-lgpd`, `ch-fadp`) — the validator warns counsel-side naming the module; read it before intake and delivery. Any other code fails validation — record on the GDPR spine and flag the coverage gap in the delivery summary |
 | `entity` | yes | see below |
 | `activities` | yes, non-empty | see below |
 
@@ -78,25 +78,43 @@ unknown beats a silent blank and beats an invented value.
 while open gaps remain, and exits `2` when the public docx OOXML validator rejects an
 output it wrote.
 
-## DPIA manifest → register mapping (manual in v0.1; `import_dpia.py` planned v0.2)
+## DPIA manifest → register mapping (`import_dpia.py` for structured fields; narrative facts manual)
 
-When folding a dpia-generator assessment into the register, map its manifest /
-intake facts as follows, tag every mapped field `imported:dpia` in
-`field_provenance` (or set entry `provenance: imported:dpia` when the whole entry
-derives from the DPIA), and fill `dpia_ref` from the delivered document:
+The dpia-generator's builder manifest (documented in that skill's
+`scripts/build_dpia.js` header) is the machine-readable source for a DPIA's
+structured facts. `scripts/import_dpia.py` consumes it directly and derives
+`dpia_ref` the same way the DPIA builder does — computed from the risk
+register's likelihood × severity scores, never trusted as asserted prose:
 
-| DPIA intake / manifest | Register field |
+| DPIA manifest (structured) | Register field | How |
+|---|---|---|
+| `systemName` | `name` | script (scaffold only) |
+| `date` + `docTitle` initials (or `outputFilename`) | `dpia_ref.file`, `dpia_ref.date` | script — mirrors the builder's filename convention |
+| `riskRegister` rows | `dpia_ref.residual_summary` | script — ratings derived via the DPIA's 3×3 matrix mapping |
+| `riskRegister` rows (+ post-mitigation scores) | `dpia_ref.art36`: `true` \| `false` \| `"conditional"` | script — any High residual → `true`, unless every High falls below High post-mitigation → `"conditional"` |
+| `regulatorConclusions` / legacy `art36` | cross-check only | script exits 3 if the declaration contradicts the derived answer |
+| Art. 35 triggering screen | `dpia_ref.screen` | narrative in the manifest — pass `--screen`, or map manually |
+
+The Art. 30 substance lives in the manifest's **narrative blocks** and is not
+machine-extractable — map it manually and tag every mapped field
+`imported:dpia` in `field_provenance` (or set entry `provenance: imported:dpia`
+when the whole entry derives from the DPIA):
+
+| DPIA intake / narrative | Register field |
 |---|---|
-| system name + purpose (item 1) | `name`, `purposes` |
+| purpose (intake item 1) | `purposes` |
 | data categories (item 2) | `data_categories` (+ art9/art10 flags) |
 | data subject categories (item 3) | `data_subjects` |
 | recipients / processors / sub-processors (item 4) | `recipients` |
 | retention (item 5) | `retention` |
 | cross-border transfers + mechanism (item 6) | `transfers` |
 | existing controls + Section 4/5 technical-organisational mitigations | `toms` (seed only — record what exists, not what is merely recommended; a recommended-but-unimplemented mitigation is not a TOM) |
-| DPIA file, date, screen conclusion, residual summary, Art. 36 status | `dpia_ref` |
 
-Import gate (applies to the manual path too): if a register entry already exists
-for the same activity and a mapped value conflicts with it, stop and show the diff
-— never silently overwrite. The register and the DPIA disagreeing about the same
-processing is the contradiction a reviewing DPO sees first.
+Import-conflict gate (mechanical in the script; applies to the manual path
+too): if a register entry already exists for the same activity and a mapped
+value conflicts with it, stop and show the diff — never silently overwrite;
+ask which value governs, then re-run with `--prefer register|manifest`. The
+register and the DPIA disagreeing about the same processing is the
+contradiction a reviewing DPO sees first. `--check` runs the comparison
+read-only (exit 3 on contradiction) — use it to verify an existing register
+against a delivered DPIA without writing anything.
