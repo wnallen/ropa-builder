@@ -73,7 +73,11 @@ def m_joint_without_joint_controllers(reg):
 
 
 def m_uncovered_jurisdiction(reg):
-    reg["jurisdictions"] = ["eu-gdpr", "br-lgpd"]
+    reg["jurisdictions"] = ["eu-gdpr", "us-co"]  # no RoPA module for us-co
+
+
+def m_overlay_jurisdictions(reg):
+    reg["jurisdictions"] = ["eu-gdpr", "br-lgpd", "ch-fadp"]
 
 
 def m_art49_mechanism(reg):
@@ -127,6 +131,7 @@ CASES = [
     ("dpo-key-must-be-present", m_missing_dpo_key, [], 1),
     ("joint-without-joint-controllers", m_joint_without_joint_controllers, [], 1),
     ("uncovered-jurisdiction-rejected", m_uncovered_jurisdiction, [], 1),
+    ("overlay-jurisdictions-accepted", m_overlay_jurisdictions, [], 0),
     ("art49-derogation-warns-not-errors", m_art49_mechanism, [], 0),
     ("nonstring-entity-name-rejected", m_nonstring_entity_name, [], 1),
     ("transfers-nonlist-rejected-cleanly", m_transfers_nonlist, [], 1),
@@ -520,6 +525,56 @@ def run_import(tmp):
     return ok
 
 
+def run_overlay(tmp):
+    """Overlay regimes: module-routing warning is counsel-side; the record
+    carries humanized regime labels, never raw codes or module text."""
+    import json as _json
+    ok = True
+    reg = base()
+    reg["jurisdictions"] = ["eu-gdpr", "br-lgpd", "ch-fadp"]
+    path = tmp / "overlay.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False))
+
+    proc = subprocess.run(
+        [sys.executable, VALIDATE, str(path), "--json"], capture_output=True, text=True
+    )
+    try:
+        report = _json.loads(proc.stdout)
+    except ValueError:
+        report = {"warnings": []}
+    modules = ROOT / "references" / "jurisdictions"
+    routed = (
+        proc.returncode == 0
+        and any("references/jurisdictions/br-lgpd.md" in w for w in report["warnings"])
+        and any("references/jurisdictions/ch-fadp.md" in w for w in report["warnings"])
+        and (modules / "br-lgpd.md").is_file()
+        and (modules / "ch-fadp.md").is_file()
+    )
+    print(f"{'PASS' if routed else 'FAIL'}  overlay-warning-routes-to-existing-module (exit {proc.returncode})")
+    if not routed:
+        sys.stderr.write(proc.stdout + proc.stderr)
+        ok = False
+
+    proc = subprocess.run(
+        [sys.executable, BUILD, str(path), "--outdir", str(tmp / "outov")],
+        capture_output=True, text=True,
+    )
+    rec = list((tmp / "outov").glob("*Controller*"))
+    text = _docx_text(rec[0]) if rec else ""
+    rendered = (
+        proc.returncode == 0
+        and "Brazil LGPD (Art. 37)" in text
+        and "Switzerland revFADP (Art. 12)" in text
+        and "br-lgpd" not in text and "ch-fadp" not in text  # raw codes stay in the YAML
+        and "references/jurisdictions" not in text           # module routing never renders
+    )
+    print(f"{'PASS' if rendered else 'FAIL'}  overlay-regimes-render-humanized (exit {proc.returncode})")
+    if not rendered:
+        sys.stderr.write(proc.stdout + proc.stderr + "\n" + text[:600])
+        ok = False
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -531,9 +586,12 @@ def main():
             failures += 1
         if not run_import(tmp):
             failures += 1
-    total = len(CASES) + 9 + 8
-    # run_build prints nine named checks and run_import eight; a False return
-    # counts once here but each failed check is already reported by name above.
+        if not run_overlay(tmp):
+            failures += 1
+    total = len(CASES) + 9 + 8 + 2
+    # run_build prints nine named checks, run_import eight, run_overlay two; a
+    # False return counts once here but each failed check is already reported
+    # by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")
     else:

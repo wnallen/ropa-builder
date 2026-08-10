@@ -42,10 +42,11 @@ example value with your facts or the explicit value `unknown`.
 - `SKILL.md` — workflow, gates, delivery format
 - `references/register-schema.md` — schema v1 field reference, exit codes, DPIA mapping table
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
+- `references/jurisdictions/` — overlay modules on a fixed skeleton, one per regime with a RoPA analog (`br-lgpd.md` — LGPD Art. 37; `ch-fadp.md` — revFADP Art. 12)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
 - `scripts/import_dpia.py` — scripted DPIA-manifest import: derived `dpia_ref`, import-conflict gate (exit 3), `--check` coherence mode
-- `scripts/run_regression.py` — 39-check regression suite
+- `scripts/run_regression.py` — 42-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -58,6 +59,38 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.7.0
+Jurisdiction-overlay architecture, adopted wholesale from the dpia-generator's proven module
+pattern. Regimes with an Art. 30 analog are now covered by per-regime modules in
+`references/jurisdictions/`, each on a fixed skeleton: instrument and duty, who keeps the record,
+content crosswalk against the GDPR-spine field set, the derogation screen that replaces the
+Art. 30(5) screen for that regime, transfer-instrument and mechanism-slug vocabulary caveats,
+production posture, a divergence-that-changes-the-record table, and tagged source notes. The
+register still always records on the GDPR spine — the modules carry what differs and what the
+delivery summary must say.
+
+Two modules ship, their statutory anchors corroborated by web search on 2026-08-10 and tagged per
+house convention. `br-lgpd` (LGPD Art. 37): the records duty binds controller and operator and
+singles out legitimate-interest processing, so the spine's voluntary `lawful_basis` field is
+effectively required for LGPD-scope entries (in Art. 7/11 vocabulary, never the transplanted
+Art. 6 label); the ANPD small-agents regime (Res. CD/ANPD nº 2/2022) is a simplification, never
+an exemption; GDPR mechanism slugs do not name LGPD transfer instruments (Brazilian SCCs go in
+`docs`; the resolution number stays uncited until fetched); volatility banner while the ANPD
+agenda is active. `ch-fadp` (revFADP Art. 12): the DPO/OPDA Art. 24 exemption (<250 employees +
+low risk, defeated only by large-scale sensitive data or high-risk profiling) is materially
+broader than Art. 30(5), so the screen's answer can genuinely differ per regime; the Federal
+Council's adequacy list governs, including the Swiss–US DPF since 2024-09-15 (`dpf` on a Swiss
+leg requires the Swiss extension); `dpo` maps to the voluntary Art. 10 advisor, `idta`/
+`uk-addendum` have no Swiss meaning.
+
+Mechanically: `validate_register.py` gains the `REGIMES` registry — overlay codes validate with a
+counsel-side warning that routes to the module file (never rendered), unknown codes still exit 1
+(the coverage fallback is unchanged: never silently pretend coverage), and rendered records
+humanize regime labels from the registry ("Brazil LGPD (Art. 37)", never a raw code). Schema v1
+additive only; suite to 42 named checks (overlay acceptance, module-routing warning against the
+files actually shipped, humanized rendering, uncovered-code rejection re-pinned on a module-less
+code). Roadmap shifts: v0.8 xlsx render; v0.9 `ropaExport`.
 
 ### v0.6.0
 Scripted DPIA import, built against the dpia-generator's JSON builder manifest (the schema

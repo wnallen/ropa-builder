@@ -9,7 +9,7 @@ the user's asset — the .docx is a rendered view of it.
 | Key | Required | Notes |
 |---|---|---|
 | `schema_version` | yes | integer, currently `1` |
-| `jurisdictions` | no (default `[eu-gdpr]`) | schema v1 covers `eu-gdpr`, `uk-gdpr` only; any other code fails validation — record on the GDPR spine and flag coverage in the delivery summary |
+| `jurisdictions` | no (default `[eu-gdpr]`) | spine: `eu-gdpr`, `uk-gdpr`. Overlay regimes with a module in `references/jurisdictions/` also validate (currently `br-lgpd`, `ch-fadp`) — the validator warns counsel-side naming the module; read it before intake and delivery. Any other code fails validation — record on the GDPR spine and flag the coverage gap in the delivery summary |
 | `entity` | yes | see below |
 | `activities` | yes, non-empty | see below |
 
