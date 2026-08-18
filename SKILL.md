@@ -144,8 +144,9 @@ The builder re-validates, renders one .docx per role present (controller record 
 (`--include-retired` to override), `active` status renders no row, per-field provenance overrides render
 inline while entry-level assumed provenance is one Open Questions note, `dpia_ref` cites file + date only
 (risk conclusions stay in the DPIA and the YAML), and empty optional fields render no row. `unknown`
-values route to Open Questions keyed by activity id (transfer gaps by destination, not list index;
-entity gaps by the record's own row labels, not raw YAML paths);
+values route to Open Questions keyed by activity id (transfer gaps by destination, recipient gaps
+by recipient name, entity gaps by the record's own row labels — never list indices or raw YAML
+paths);
 `--strict` refuses to render while gaps remain (use for submission-ready output). Transfer-mechanism
 slugs render humanized to instrument names (the YAML keeps the vocabulary; a mechanism list joins with
 "+"), the optional per-transfer `recipient` link renders as "covers: …", and rendering onto an existing
@@ -198,6 +199,12 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.8.2** — Recipient-gap humanization, from the v0.8.1 end-to-end test (UK accounting-firm
+  register): recipient-level gaps in Open Questions render "recipient <name> — third-country
+  status" instead of `recipients[0].third_country`, matching the transfer-gap and entity-gap
+  treatment — the common case for seeded registers, whose vendor `third_country` flags ship
+  `unknown`. Schema, validator gates, exit codes and disclaimers unchanged; suite stays at 45
+  checks (the render-polish check gains the recipient-gap assertions).
 - **v0.8.1** — Render-polish patch (review-driven); schema, validator gates, exit codes and
   disclaimers unchanged. Entity-level gaps humanize to the record's own row labels ("entity:
   Data Protection Officer", never `entity.dpo`); an unknown retention limit beside stated

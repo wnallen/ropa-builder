@@ -330,6 +330,19 @@ def _humanize_gap(gap, reg):
                         rest = f"transfer to {dest} — {tm.group(2)}"
                 except (KeyError, IndexError, TypeError, AttributeError):
                     pass
+            # recipients[N].field → "recipient <name> — field", with the common
+            # third_country leaf spelled out rather than left as a YAML key.
+            rm = re.match(r"recipients\[(\d+)\]\.(.+)", rest)
+            if rm:
+                try:
+                    name = (act.get("recipients") or [])[int(rm.group(1))].get("name")
+                    if isinstance(name, str) and name.strip() and not _is_unknown(name):
+                        field = rm.group(2)
+                        if field == "third_country":
+                            field = "third-country status"
+                        rest = f"recipient {name} — {field}"
+                except (KeyError, IndexError, TypeError, AttributeError):
+                    pass
             return f"{act.get('id')}: {rest}"
         except (KeyError, IndexError, TypeError, AttributeError):
             pass

@@ -63,6 +63,17 @@ PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
 
+### v0.8.2
+Recipient-gap humanization, prompted by an end-to-end test of v0.8.1 on a hypothetical UK
+accounting-firm register. Recipient-level gaps in the Open Questions section now render
+"recipient <name> — third-country status" (or "recipient <name> — <field>" for other leaves)
+instead of the index-based `recipients[0].third_country`, completing the humanization family:
+transfer gaps by destination, recipient gaps by name, entity gaps by row label. This is the
+most common gap shape for seeded registers, whose vendor `third_country` flags ship as the
+explicit value `unknown`. Schema v1, validator gates, exit codes and disclaimers unchanged;
+suite stays at 45 named checks — the render-polish check (now
+`render-polish-humanized-gaps-retention-status`) gains the recipient-gap assertions.
+
 ### v0.8.1
 Render-polish patch from an end-to-end review of the report pipeline; schema v1, validator gates,
 exit codes and disclaimers unchanged. Three readability fixes to the rendered record, all in the

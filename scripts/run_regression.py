@@ -315,16 +315,18 @@ def run_build(tmp):
         sys.stderr.write(proc.stdout + proc.stderr + "\n" + textp[:1200])
         ok = False
 
-    # Render polish (v0.8.1): entity-level gaps humanize to the record's own
-    # row labels (never raw YAML paths), an unknown retention limit with
-    # stated criteria renders labelled with a ";" separator (no em-dash
-    # chain), and a non-active status renders capitalized.
+    # Render polish (v0.8.1/v0.8.2): entity-level gaps humanize to the record's
+    # own row labels and recipient gaps to the recipient's name (never raw
+    # YAML paths or list indices), an unknown retention limit with stated
+    # criteria renders labelled with a ";" separator (no em-dash chain), and
+    # a non-active status renders capitalized.
     reg = base()
     reg["entity"]["dpo"] = "unknown"
     reg["activities"][0]["status"] = "planned"
     reg["activities"][0]["retention"] = {
         "limit": "unknown", "criteria": "Employment-claim limitation periods",
     }
+    reg["activities"][0]["recipients"][1]["third_country"] = "unknown"
     path = tmp / "polish2.yaml"
     path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
     proc = subprocess.run(
@@ -337,11 +339,13 @@ def run_build(tmp):
         proc.returncode == 0
         and "entity: Data Protection Officer" in texte
         and "entity.dpo" not in texte               # raw path stays in the YAML
+        and "recipient Hiring managers and HR (internal) — third-country status" in texte
+        and "recipients[1]" not in texte            # no list indices in the record
         and "Limit unknown — open question; Criteria: Employment-claim limitation periods" in texte
         and "Planned" in texte
         and "planned" not in texte                  # lowercase raw status gone
     )
-    print(f"{'PASS' if entity_polish else 'FAIL'}  render-polish-entity-gaps-retention-status (exit {proc.returncode})")
+    print(f"{'PASS' if entity_polish else 'FAIL'}  render-polish-humanized-gaps-retention-status (exit {proc.returncode})")
     if not entity_polish:
         sys.stderr.write(proc.stdout + proc.stderr + "\n" + texte[:1200])
         ok = False
