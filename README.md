@@ -49,7 +49,7 @@ example value with your facts or the explicit value `unknown`.
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer + docx OOXML validation (exit 2 on rejection)
 - `scripts/import_dpia.py` — scripted DPIA-manifest import: derived `dpia_ref`, import-conflict gate (exit 3), `--check` coherence mode
-- `scripts/run_regression.py` — 44-check regression suite
+- `scripts/run_regression.py` — 45-check regression suite
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx)
 
 ## Security posture
@@ -62,6 +62,17 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.8.1
+Render-polish patch from an end-to-end review of the report pipeline; schema v1, validator gates,
+exit codes and disclaimers unchanged. Three readability fixes to the rendered record, all in the
+open-questions and per-activity tables: entity-level gaps now humanize to the record's own row
+labels ("entity: Data Protection Officer" instead of the raw YAML path `entity.dpo`), matching
+the destination-based humanization activity transfer gaps already had; an unknown retention limit
+alongside stated criteria renders "Limit unknown — open question; Criteria: …" instead of chaining
+three em-dashes; and a non-active status renders capitalized ("Planned", "Retired"). Suite to 45
+named checks: one new render-polish check pins all three fixes, and the render-hygiene check's
+status assertion follows the capitalization.
 
 ### v0.8.0
 Seed-library release. New `references/seed-library/` holding 11 schema-v1 activity seeds

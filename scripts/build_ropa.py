@@ -99,12 +99,20 @@ def _retention(ret):
         return _fmt(ret)
     if not isinstance(ret, dict):
         return _fmt(ret)
-    parts = []
-    if not _empty_str(ret.get("limit")):
-        parts.append(_fmt(ret["limit"]))
+    # An unknown limit next to stated criteria would chain em-dashes
+    # ("Unknown — open question — Criteria: …"): label the limit part and
+    # switch to a ";" separator instead.
+    parts, sep = [], " — "
+    limit = ret.get("limit")
+    if not _empty_str(limit):
+        if _is_unknown(limit):
+            parts.append("Limit unknown — open question")
+            sep = "; "
+        else:
+            parts.append(_fmt(limit))
     if not _empty_str(ret.get("criteria")):
         parts.append(f"Criteria: {_fmt(ret['criteria'])}")
-    return " — ".join(parts)
+    return sep.join(parts)
 
 
 def _transfers(transfers):
@@ -203,7 +211,7 @@ def _activity_rows(act, role_label):
 
     rows = []
     if act.get("status") != "active":
-        rows.append(("Status", _fmt(act.get("status"))))
+        rows.append(("Status", _fmt(act.get("status")).capitalize()))
     if role_label == "Controller":
         rows += [
             row("Purposes of processing — Art. 30(1)(b)", "purposes", _fmt(act.get("purposes"))),
@@ -291,7 +299,22 @@ def render_record(reg, role_label, activities, gaps, out_path):
     doc.save(out_path)
 
 
+# Entity-level gaps point at the record's own row labels (see _entity_rows),
+# not raw YAML paths — the DPO reads "Data Protection Officer", not "entity.dpo".
+ENTITY_GAP_LABELS = {
+    "name": "Entity name",
+    "contact": "Contact details",
+    "representative": "Representative (Art. 27)",
+    "dpo": "Data Protection Officer",
+}
+
+
 def _humanize_gap(gap, reg):
+    em = re.match(r"register\.entity\.(\w+)(.*)", gap)
+    if em:
+        label = ENTITY_GAP_LABELS.get(em.group(1), em.group(1))
+        rest = em.group(2).lstrip(".")
+        return f"entity: {label}" + (f" — {rest}" if rest else "")
     m = re.match(r"register\.activities\[(\d+)\]\.(.+)", gap)
     if m:
         try:

@@ -243,7 +243,7 @@ def run_build(tmp):
         and "residual" not in text.lower()        # no risk conclusions leak
         and "mandatory" not in text.lower()
         and "Art. 36" not in text
-        and "planned" in text                     # non-active status still shown
+        and "Planned" in text                     # non-active status still shown
     )
     print(f"{'PASS' if hygiene else 'FAIL'}  render-hygiene-dpia-trim-and-retired-excluded (exit {proc.returncode})")
     if not hygiene:
@@ -313,6 +313,37 @@ def run_build(tmp):
     print(f"{'PASS' if polish else 'FAIL'}  render-polish-mechanism-labels-recipient-link-gap-paths (exit {proc.returncode})")
     if not polish:
         sys.stderr.write(proc.stdout + proc.stderr + "\n" + textp[:1200])
+        ok = False
+
+    # Render polish (v0.8.1): entity-level gaps humanize to the record's own
+    # row labels (never raw YAML paths), an unknown retention limit with
+    # stated criteria renders labelled with a ";" separator (no em-dash
+    # chain), and a non-active status renders capitalized.
+    reg = base()
+    reg["entity"]["dpo"] = "unknown"
+    reg["activities"][0]["status"] = "planned"
+    reg["activities"][0]["retention"] = {
+        "limit": "unknown", "criteria": "Employment-claim limitation periods",
+    }
+    path = tmp / "polish2.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run(
+        [sys.executable, BUILD, str(path), "--outdir", str(tmp / "out6")],
+        capture_output=True, text=True,
+    )
+    rec = list((tmp / "out6").glob("*Controller*"))
+    texte = _docx_text(rec[0]) if rec else ""
+    entity_polish = (
+        proc.returncode == 0
+        and "entity: Data Protection Officer" in texte
+        and "entity.dpo" not in texte               # raw path stays in the YAML
+        and "Limit unknown — open question; Criteria: Employment-claim limitation periods" in texte
+        and "Planned" in texte
+        and "planned" not in texte                  # lowercase raw status gone
+    )
+    print(f"{'PASS' if entity_polish else 'FAIL'}  render-polish-entity-gaps-retention-status (exit {proc.returncode})")
+    if not entity_polish:
+        sys.stderr.write(proc.stdout + proc.stderr + "\n" + texte[:1200])
         ok = False
 
     # A same-target rebuild states the overwrite instead of silently replacing.
@@ -647,8 +678,8 @@ def main():
             failures += 1
         if not run_seed_checks(tmp):
             failures += 1
-    total = len(CASES) + 9 + 8 + 2 + 2
-    # run_build prints nine named checks, run_import eight, run_overlay two,
+    total = len(CASES) + 10 + 8 + 2 + 2
+    # run_build prints ten named checks, run_import eight, run_overlay two,
     # run_seed_checks two; a False return counts once here but each failed
     # check is already reported by name above.
     if failures:

@@ -144,7 +144,8 @@ The builder re-validates, renders one .docx per role present (controller record 
 (`--include-retired` to override), `active` status renders no row, per-field provenance overrides render
 inline while entry-level assumed provenance is one Open Questions note, `dpia_ref` cites file + date only
 (risk conclusions stay in the DPIA and the YAML), and empty optional fields render no row. `unknown`
-values route to Open Questions keyed by activity id (transfer gaps by destination, not list index);
+values route to Open Questions keyed by activity id (transfer gaps by destination, not list index;
+entity gaps by the record's own row labels, not raw YAML paths);
 `--strict` refuses to render while gaps remain (use for submission-ready output). Transfer-mechanism
 slugs render humanized to instrument names (the YAML keeps the vocabulary; a mechanism list joins with
 "+"), the optional per-transfer `recipient` link renders as "covers: …", and rendering onto an existing
@@ -197,6 +198,12 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.8.1** — Render-polish patch (review-driven); schema, validator gates, exit codes and
+  disclaimers unchanged. Entity-level gaps humanize to the record's own row labels ("entity:
+  Data Protection Officer", never `entity.dpo`); an unknown retention limit beside stated
+  criteria renders "Limit unknown — open question; Criteria: …" instead of an em-dash chain;
+  non-active status renders capitalized ("Planned"). Suite to 45 checks (one new render-polish
+  check pinning all three).
 - **v0.8.0** — Seed library. New `references/seed-library/` (seeds.yaml + seed-catalog.md): 11
   schema-v1 activity seeds harvested from published RoPAs — EDPB website record EDPB-0009 (March
   2024) and stakeholder-events record EDPB-18 (February 2026) with grounded purpose/category/
