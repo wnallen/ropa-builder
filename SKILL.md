@@ -49,7 +49,9 @@ provenance tag to `stated`.
 - **Init** — no register exists for the entity. Scaffold from `references/example-register.yaml`, replace
   every example value with stated facts or explicit `unknown`, then Validate + Render.
   **Init from seeds:** where the entity's activities match common patterns (website analytics, events,
-  payroll, recruitment, CRM, CCTV, support, expenses, videoconferencing, whistleblowing, SaaS hosting),
+  payroll, recruitment, CRM, CCTV, support, expenses, videoconferencing, whistleblowing, newsletters,
+  visitor access, infosec incidents, social-media pages, DSR handling, accounting, sickness absence,
+  training, SaaS hosting, managed IT services),
   instantiate matching entries from `references/seed-library/seeds.yaml` instead of drafting from scratch —
   read `references/seed-library/seed-catalog.md` first for source grounding, the 2018/1725→GDPR basis
   translation, and per-seed caveats. Seed honesty rules (regression-pinned): instantiated seeds keep
@@ -199,6 +201,15 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.9.0** — Seed library expanded 11 → 20 from the catalog's source pools. Four seeds shaped on
+  EDPS register records surfaced this harvest — newsletter-communications (record 47, grounded
+  purposes/subjects/categories), visitor-access (record 38, grounded 1-year visit-record retention),
+  infosec-incidents (record 50, grounded purposes; recital-49 basis to confirm), social-media-pages
+  (records 54/71, with the C-210/16 joint-controllership probe) — plus pattern seeds dsr-handling,
+  finance-accounting, sickness-absence (art9 with Art. 9(2)(b) + DPA 2018 Sch. 1 note),
+  hr-training, and it-msp-processor (client-systems sibling of saas-hosting-processor). Honesty
+  rules, schema, validator gates, rendered output and suite size unchanged (the two seed checks
+  cover the library dynamically). Roadmap shifts by one: v0.10 xlsx render; v0.11 `ropaExport`.
 - **v0.8.2** — Recipient-gap humanization, from the v0.8.1 end-to-end test (UK accounting-firm
   register): recipient-level gaps in Open Questions render "recipient <name> — third-country
   status" instead of `recipients[0].third_country`, matching the transfer-gap and entity-gap

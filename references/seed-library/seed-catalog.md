@@ -49,6 +49,15 @@ which the user must confirm:
 | cctv-premises | controller | Pattern only; where UK, note ICO surveillance guidance; a DPIA screen is commonly triggered — suggest dpia-generator | University registers; EDPB Guidelines 3/2019 context |
 | customer-support | controller | Pattern only | ICO controller template structure |
 | whistleblowing | controller | Pattern only; art10 flag with Directive 2019/1937 basis — confirm the national implementing law and cite it specifically | CNIL sensitive-processing example |
+| newsletter-communications | controller | Medium — purposes, subjects and categories from EDPS record no. 47 (Quick News for DPOs: email addresses of subscribers who requested it); retention not in the harvested extract, ships `unknown` | edps.europa.eu record PDF |
+| visitor-access | controller | Medium — purposes and the 1-year visit-record retention (extendable for investigations) from EDPS record/notice no. 38; identity-document capture is site-policy-dependent — confirm before keeping that category | edps.europa.eu record PDF |
+| infosec-incidents | controller | Medium — purposes (incident investigation, security awareness) from EDPS record no. 50; the source uses CERT-EU as processor — the seed generalises to a security-operations provider. Recital 49 legitimate-interest basis to confirm; where NIS2 implementing law applies, Art. 6(1)(c) may govern | edps.europa.eu record PDF |
+| social-media-pages | controller | Pattern only — shaped on EDPS records no. 54 (use of social media) and no. 71 (Spotify): platforms treated as *separate controllers* for their own processing. NB CJEU C-210/16 (Wirtschaftsakademie) makes page operators *joint* controllers for page-insights data on some platforms — probe which posture applies and record any Art. 26 arrangement | edps.europa.eu record PDF |
+| dsr-handling | controller | Pattern only; identity-verification copies must be minimised after verification — the seed's retention criteria say so, keep that language | ICO controller template structure |
+| finance-accounting | controller | Pattern only; sole traders make supplier data personal data — do not scope the entry to companies only | CNIL template examples |
+| sickness-absence | controller | Pattern only; art9 flag with Art. 9(2)(b) basis (+ DPA 2018 Sch. 1 Part 1 para 1 where UK); probe whether the occupational-health provider acts as controller or processor — the answer changes the recipients row | ICO special-category guidance; university registers |
+| hr-training | controller | Pattern only | University registers (staff development) |
+| it-msp-processor | processor | Pattern only; controllers-by-reference pattern per register-schema.md — sibling of saas-hosting-processor: use this one where the entity administers *client-owned* systems, the SaaS seed where it hosts its *own* platform; both may apply to one entity | ICO processor template structure |
 | saas-hosting-processor | processor | Pattern only; controllers-by-reference pattern per register-schema.md | ICO processor template structure |
 
 ## Further source pools (for expanding this library)
