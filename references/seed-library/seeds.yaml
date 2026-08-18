@@ -308,6 +308,264 @@ seeds:
       toms: unknown
       dpia_ref: none
 
+  - seed_id: newsletter-communications
+    source: "EDPS record no. 47 (newsletter 'Quick News for DPOs'), public register"
+    citation: "https://edps.europa.eu/sites/default/files/publication/47_-_record_of_processing_activity_newsletter_quick_news_for_dpos_public_en.pdf"
+    grounded: [purposes, data_subjects, data_categories]
+    activity:
+      id: newsletter-communications
+      name: Newsletter and mailing-list distribution
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Maintaining a list of email addresses of subscribers who requested the newsletter
+        - Sending periodic updates on the organisation's activities and relevant developments
+      lawful_basis: "Art. 6(1)(a) consent (subscription); ePrivacy rules govern the email channel"
+      data_subjects: [Subscribers who requested the newsletter]
+      data_categories:
+        - name: Email address; name where provided; subscription and unsubscribe records
+      recipients:
+        - name: Email distribution / newsletter platform provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Until unsubscribe or list closure; suppression entry kept to honour the opt-out"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: visitor-access
+    source: "EDPS record/notice no. 38 (access to EDPS building by visitors), public register"
+    citation: "https://edps.europa.eu/sites/default/files/publication/38_-_record_of_processing_activity_-access_to_building_policy_for_visitors_-_public_en.pdf"
+    grounded: [purposes, retention]
+    activity:
+      id: visitor-access
+      name: Visitor registration and physical access control
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Controlling and recording visitor access to premises (incl. entry and exit times)
+        - Security of premises, staff and visitors; incident follow-up
+      lawful_basis: "Art. 6(1)(f) legitimate interests (premises security); Art. 6(1)(c) where a statutory duty applies to the site"
+      data_subjects: [Visitors, Staff hosting visitors]
+      data_categories:
+        - name: Name, organisation, host, entry/exit times
+        - name: Identity-document details where site policy requires verification
+      recipients:
+        - name: Reception / security service provider (processor)
+          third_country: unknown
+        - name: Law enforcement, on lawful request
+      transfers: none
+      retention:
+        limit: "Visit records 1 year (extendable where an incident or investigation requires)"
+        criteria: "Access-control life-cycle; incident records per the investigation's needs"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: infosec-incidents
+    source: "EDPS record no. 50 (information security activities), public register"
+    citation: "https://edps.europa.eu/system/files/2021-02/50_-_record_of_processing_activity_infosec_activities_public_en.pdf"
+    grounded: [purposes]
+    activity:
+      id: infosec-incidents
+      name: Information-security incident management, logging and awareness
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Investigating and handling information-security incidents
+        - Security monitoring and logging of IT systems and accounts
+        - Information-security and cybersecurity awareness activities for staff
+      lawful_basis: "Art. 6(1)(f) legitimate interests (network and information security, GDPR recital 49); Art. 6(1)(c) where security duties are statutory (e.g. NIS2 implementing law)"
+      data_subjects: [Employees and other system users, Third parties appearing in security logs or incidents]
+      data_categories:
+        - name: Account identifiers, system and network logs, device data
+        - name: Incident reports and investigation records
+      recipients:
+        - name: Security operations / incident-response provider (processor)
+          third_country: unknown
+        - name: CERT or competent authority, where notification applies
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Log retention per security policy; incident records per limitation periods and any statutory notification duties"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: social-media-pages
+    source: "EDPS records no. 54 (use of social media) and no. 71 (Spotify corporate account); platform-controllership caveat in catalog"
+    citation: "https://edps.europa.eu/system/files/2023-12/71_Record_of_processing_activity_Spotify_EN.pdf"
+    grounded: []
+    activity:
+      id: social-media-pages
+      name: Corporate social-media pages and accounts
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Communicating the organisation's activities and engaging with followers on platform pages
+        - Publishing event photos and recordings on corporate accounts (consent-based where identifiable individuals appear)
+      lawful_basis: "Art. 6(1)(f) legitimate interests (external communication); Art. 6(1)(a) consent (publishing identifiable photos/recordings)"
+      data_subjects: [Followers and users interacting with the pages, Individuals appearing in published content]
+      data_categories:
+        - name: Public profile data of interacting users; comments and messages to the page
+        - name: Photos and recordings published on the accounts
+        - name: Aggregated page-analytics data provided by the platform
+      recipients:
+        - name: Social media platform (separate controller for its own processing; joint controller for page insights where CJEU C-210/16 applies)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Published content while the account operates; messages per correspondence practice; platform-side retention governed by the platform"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: dsr-handling
+    source: "Typical activity per ICO right-of-access guidance and controller template structure"
+    citation: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/documentation/how-do-we-document-our-processing-activities/"
+    grounded: []
+    activity:
+      id: dsr-handling
+      name: Data subject rights request handling (Arts. 12-22)
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Receiving, verifying, and responding to data subject rights requests
+        - Demonstrating compliance with response duties (accountability)
+      lawful_basis: "Art. 6(1)(c) legal obligation (Arts. 12-22 GDPR / UK GDPR)"
+      data_subjects: [Requesters (data subjects and authorised agents)]
+      data_categories:
+        - name: Request content and correspondence
+        - name: Identity-verification data, proportionate to the request and minimised after verification
+        - name: Response records and decision log
+      recipients:
+        - name: Case-management / ticketing platform provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Request file kept per limitation periods for demonstrating compliance; verification copies deleted once verification concludes"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: finance-accounting
+    source: "Typical activity per CNIL template examples (accounting / supplier and customer management)"
+    citation: "https://www.cnil.fr/en/gdpr-toolkit/record-processing-activities"
+    grounded: []
+    activity:
+      id: finance-accounting
+      name: Accounting, invoicing and payments (accounts payable and receivable)
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Issuing and paying invoices; managing supplier and customer accounts
+        - Meeting statutory accounting, tax and audit obligations
+      lawful_basis: "Art. 6(1)(b) contract performance; Art. 6(1)(c) accounting/tax obligations"
+      data_subjects: [Supplier and customer contact persons, Sole traders as suppliers or customers]
+      data_categories:
+        - name: Business contact details and role
+        - name: Bank account details, invoice and payment data
+      recipients:
+        - name: Accounting / ERP platform provider (processor)
+          third_country: unknown
+        - name: External accountants and auditors
+        - name: Tax authorities (legal obligation)
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Statutory accounting and tax record-keeping periods in the entity's jurisdiction (commonly 6-10 years)"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: sickness-absence
+    source: "Typical activity per ICO special-category guidance (employment) and published university registers"
+    citation: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/special-category-data/"
+    grounded: []
+    activity:
+      id: sickness-absence
+      name: Sickness absence and occupational-health administration
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Recording and managing sickness absence, statutory sick pay and return-to-work steps
+        - Meeting employment-law and social-security obligations; workplace adjustments
+      lawful_basis: "Art. 6(1)(c) employment/social-security obligations; Art. 6(1)(b) employment contract"
+      data_subjects: [Employees]
+      data_categories:
+        - name: Absence dates and administrative records
+        - name: Fit notes, medical certificates and occupational-health reports
+          special_category: art9
+      special_category_basis: "Art. 9(2)(b) employment and social-security law; where uk-gdpr is declared, cite the DPA 2018 Schedule 1 Part 1 para 1 employment condition"
+      recipients:
+        - name: HR system / absence-management provider (processor)
+          third_country: unknown
+        - name: Occupational-health provider (controller or processor per engagement — confirm)
+        - name: Social-security authorities (legal obligation)
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Statutory sick-pay and employment-record periods; occupational-health reports held separately with restricted access"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: hr-training
+    source: "Typical activity per published university registers (staff development)"
+    citation: "https://www.sussex.ac.uk/ogs/policies/information/dpa/ropa"
+    grounded: []
+    activity:
+      id: hr-training
+      name: Staff training and development records
+      role: controller
+      status: active
+      provenance: assumed
+      purposes:
+        - Planning, delivering and recording staff training and professional development
+        - Demonstrating mandatory-training compliance (e.g. health and safety, data protection)
+      lawful_basis: "Art. 6(1)(b) employment contract; Art. 6(1)(c) where the training is statutory; Art. 6(1)(f) development programmes"
+      data_subjects: [Employees, Contractors completing mandatory training]
+      data_categories:
+        - name: Identification and role data
+        - name: Courses attended, completion status, certificates, assessment results
+      recipients:
+        - name: Learning-management platform provider (processor)
+          third_country: unknown
+      transfers: none
+      retention:
+        limit: unknown
+        criteria: "Employment-record life-cycle; mandatory-training evidence per the underlying statutory duty"
+      toms: unknown
+      dpia_ref: none
+
+  - seed_id: it-msp-processor
+    source: "Processor-record structure per ICO processor template and Art. 30(2); managed-services pattern"
+    citation: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/documentation/how-do-we-document-our-processing-activities/"
+    grounded: []
+    activity:
+      id: it-msp-processor
+      name: Managed IT services on client systems (processor role)
+      role: processor
+      status: active
+      provenance: assumed
+      controllers:
+        - "Clients under executed DPAs; authoritative client list maintained in the service-management system, available on request"
+      processing_categories:
+        - Remote administration, maintenance and support access to client systems holding personal data
+        - Monitoring, backup and incident response on client infrastructure
+      recipients:
+        - name: Cloud infrastructure sub-processor
+          third_country: unknown
+        - name: Specialist support sub-contractors, per client DPA terms
+          third_country: unknown
+      transfers: none
+      toms: unknown
+      dpia_ref: none
+
   - seed_id: saas-hosting-processor
     source: "Processor-record structure per ICO processor template and Art. 30(2); controllers-by-reference pattern per register-schema.md"
     citation: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/documentation/how-do-we-document-our-processing-activities/"

@@ -43,7 +43,7 @@ example value with your facts or the explicit value `unknown`.
 - `references/register-schema.md` — schema v1 field reference, exit codes, DPIA mapping table
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
 - `references/jurisdictions/` — overlay modules on a fixed skeleton, one per regime with a RoPA analog (`br-lgpd.md` — LGPD Art. 37; `ch-fadp.md` — revFADP Art. 12)
-- `references/seed-library/` — 11 pre-built activity seeds harvested from published RoPAs
+- `references/seed-library/` — 20 pre-built activity seeds harvested from published RoPAs
   (`seeds.yaml`) plus the source catalog with grounding levels, the Reg. 2018/1725→GDPR basis
   translation table, and per-seed caveats (`seed-catalog.md`)
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, `--strict`, `--json`
@@ -62,6 +62,30 @@ validator path are operator-set, never register-derived; no network access at ru
 PyYAML and python-docx from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.9.0
+Seed-library expansion, 11 → 20 seeds, harvested from the source pools the catalog already named.
+Four new seeds are shaped on EDPS public-register records surfaced during this harvest:
+`newsletter-communications` (record no. 47, "Quick News for DPOs" — grounded purposes, subjects and
+categories: email addresses of subscribers who requested the list; retention ships `unknown`),
+`visitor-access` (record/notice no. 38 — grounded purposes and the 1-year visit-record retention,
+extendable for investigations; identity-document capture flagged as site-policy-dependent),
+`infosec-incidents` (record no. 50 — grounded purposes: incident investigation and security
+awareness; the source's CERT-EU processor generalised to a security-operations provider, with a
+recital-49 legitimate-interest basis to confirm and an Art. 6(1)(c) note where NIS2 implementing
+law applies), and `social-media-pages` (records no. 54 and no. 71 — the EDPS treats platforms as
+separate controllers for their own processing; the catalog carries the CJEU C-210/16
+(Wirtschaftsakademie) probe for page-insights joint controllership and any Art. 26 arrangement).
+Five pattern seeds round out coverage gaps: `dsr-handling` (Arts. 12-22 case handling with
+verification-data minimisation baked into the retention criteria), `finance-accounting` (AP/AR
+with the sole-trader caveat), `sickness-absence` (the library's first art9 seed — Art. 9(2)(b)
+basis with the DPA 2018 Sch. 1 Part 1 para 1 note where UK, and an occupational-health
+controller-or-processor probe), `hr-training`, and `it-msp-processor` (processor-side sibling of
+`saas-hosting-processor`: client-owned systems vs own-platform hosting, both may apply to one
+entity). All honesty rules unchanged and automatically enforced — the regression suite's two seed
+checks lint and instantiate the whole library dynamically, so the suite stays at 45 named checks.
+Schema v1, validator gates, and rendered output unchanged. Roadmap shifts by one: v0.10 xlsx
+render; v0.11 `ropaExport`.
 
 ### v0.8.2
 Recipient-gap humanization, prompted by an end-to-end test of v0.8.1 on a hypothetical UK
