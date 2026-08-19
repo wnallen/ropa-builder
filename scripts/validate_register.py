@@ -20,6 +20,7 @@ transfer mechanism, per EDPB Guidelines 2/2018's restrictive/occasional reading)
 """
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -60,6 +61,58 @@ REGIMES = {
                 "the EU list; dpo maps to the Art. 10 advisor (voluntary — "
                 "'none' is lawful)",
     },
+    "cn-pipl": {
+        "label": "China PIPL (event-driven records)", "overlay": True,
+        "note": "NO general Art. 30-style register duty — records are "
+                "event-driven (PIPIA reports + handling records kept ≥3 years, "
+                "Arts. 55/56; sharing/entrustment records ≥3 years, Network "
+                "Data Regs Art. 12); thresholds run on data-subject volume, "
+                "never headcount; transfer mechanisms are CAC "
+                "assessment/standard contract/certification with volume bands",
+    },
+    "tr-kvkk": {
+        "label": "Türkiye KVKK (Art. 16 VERBIS)", "overlay": True,
+        "note": "VERBIS is a PUBLIC registration duty (filed before "
+                "processing, changes within 7 days), fed by an internal "
+                "processing inventory — per-purpose retention maxima and "
+                "security measures are declared publicly; exemption thresholds "
+                "are Board-set and move (re-check the module's banner); GDPR "
+                "mechanism slugs do not name the Art. 9 instruments",
+    },
+    "sa-pdpl": {
+        "label": "Saudi Arabia PDPL (Art. 31)", "overlay": True,
+        "note": "records duty is statutory (Art. 31 + Implementing Regulation "
+                "Art. 33), record kept for processing duration + 5 years and "
+                "produced to SDAIA on request; no small-entity derogation; "
+                "qualified National Register filing for some controllers; "
+                "KSA transfer vocabulary (SCCs, Binding Common Rules, "
+                "accreditation) — volatility banner active",
+    },
+    "th-pdpa": {
+        "label": "Thailand PDPA (ss. 39-40)", "overlay": True,
+        "note": "record must also log REJECTED data-subject requests with "
+                "reasons and is inspectable by data subjects, not only the "
+                "regulator; SME exemption is employee- or revenue-based but "
+                "fails for non-occasional, risky or sensitive processing "
+                "(and never lifts the rejection log)",
+    },
+    "za-popia": {
+        "label": "South Africa POPIA (s. 17 / PAIA manual)", "overlay": True,
+        "note": "the s. 17 documentation lives in the PAIA s. 51 manual — a "
+                "PUBLIC document (website + on request), the opposite "
+                "production posture from Art. 30(4); no size exemption since "
+                "2022-01-01; s. 72 transfer grounds are their own vocabulary "
+                "(no adequacy list, no SCC regime); juristic persons are "
+                "data subjects",
+    },
+    "ca-qc-law25": {
+        "label": "Québec Law 25 (P-39.1)", "overlay": True,
+        "note": "NO register-of-processing mandate — never present the "
+                "record as a Québec legal requirement; the mandatory register "
+                "is the s. 3.8 confidentiality-incident log (5-year entries); "
+                "every out-of-Québec communication needs a s. 17 assessment "
+                "+ written agreement, not a GDPR instrument slug",
+    },
 }
 ROLES = {"controller", "processor", "joint"}
 STATUSES = {"active", "planned", "retired"}
@@ -79,6 +132,13 @@ CONCRETE_PERIOD = re.compile(
     re.IGNORECASE,
 )
 UNKNOWN = re.compile(r"^\s*unknown\s*$", re.IGNORECASE)
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+VENDOR_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+# Keys a vendor-referencing recipient entry may carry. The registry is
+# authoritative for name and third-country status — a local override would
+# reintroduce the per-activity drift the registry exists to remove.
+VENDOR_REF_KEYS = {"vendor", "note"}
+VENDOR_KEYS = {"name", "third_country", "contact", "docs"}
 
 # Mandatory activity fields per role (Art. 30(1) for controller/joint, 30(2) for processor).
 CONTROLLER_FIELDS = [
@@ -110,6 +170,26 @@ def _empty(value):
     if isinstance(value, (list, dict)) and len(value) == 0:
         return True
     return False
+
+
+def resolve_recipient(recipient, vendors):
+    """Resolve a recipients[] entry against the vendors registry.
+
+    A `{vendor: slug}` reference resolves to the registry entry (with any
+    `note` appended to the rendered name); anything else passes through
+    unchanged. Returns the entry as recorded — dangling references resolve to
+    None and are reported as errors by validate(), so callers after a clean
+    validation never see None.
+    """
+    if isinstance(recipient, dict) and "vendor" in recipient:
+        entry = (vendors or {}).get(recipient["vendor"])
+        if not isinstance(entry, dict):
+            return None
+        resolved = dict(entry)
+        if isinstance(recipient.get("note"), str) and recipient["note"].strip():
+            resolved["name"] = f"{entry.get('name')} ({recipient['note']})"
+        return resolved
+    return recipient
 
 
 def validate(register_path):
@@ -172,6 +252,34 @@ def validate(register_path):
                 f"{REGIMES[code]['note']}. (Counsel-side flag: not rendered into "
                 f"the record.)"
             )
+
+    # --- vendors registry (optional, shared recipients) --------------------
+    # One entry per vendor, referenced from activities as {vendor: slug} —
+    # the registry is the single source of truth for the vendor's name and
+    # third-country status, so a large register cannot drift copy by copy.
+    vendors = reg.get("vendors")
+    if vendors is not None and not isinstance(vendors, dict):
+        errors.append("vendors must be a mapping of slug → {name, third_country, ...}")
+        vendors = {}
+    vendors = vendors or {}
+    for slug, v in vendors.items():
+        if not (isinstance(slug, str) and VENDOR_SLUG.match(slug)):
+            errors.append(f"vendors: slug {slug!r} must be a lowercase-alphanumeric-hyphen slug")
+        if not isinstance(v, dict):
+            errors.append(f"vendors.{slug}: must be a mapping with name and third_country")
+            continue
+        if _empty(v.get("name")) or not isinstance(v.get("name"), str):
+            errors.append(f"vendors.{slug}: name is mandatory (non-empty string)")
+        tc = v.get("third_country")
+        if not (tc is True or tc is False or _is_unknown(tc)):
+            errors.append(
+                f"vendors.{slug}: third_country must be true, false, or the "
+                f"explicit value 'unknown' — the registry entry states it once "
+                f"for every referencing activity"
+            )
+        unknown_keys = set(v) - VENDOR_KEYS
+        if unknown_keys:
+            errors.append(f"vendors.{slug}: unknown key(s) {sorted(unknown_keys)}")
 
     # --- activities --------------------------------------------------------
     activities = reg.get("activities")
@@ -260,10 +368,58 @@ def validate(register_path):
         elif role in ("controller", "joint") and not _empty(retention) and not _is_unknown(retention):
             errors.append(f"{where}: retention must be a mapping with limit/criteria")
 
+        # Review-cadence fields (voluntary; ICO documentation guidance: records
+        # are kept up to date via assigned owners and a review cadence). They
+        # live in the YAML only — the renderer never puts them in the
+        # producible record.
+        if "owner" in act and not (isinstance(act.get("owner"), str) and act["owner"].strip()):
+            errors.append(f"{where}: owner must be a non-empty string")
+        for dfield in ("last_reviewed", "review_due"):
+            dval = act.get(dfield)
+            if dval is None or _is_unknown(dval):
+                continue
+            if not (isinstance(dval, str) and ISO_DATE.match(dval)):
+                errors.append(
+                    f"{where}: {dfield} must be an ISO date YYYY-MM-DD "
+                    f"(got {dval!r}) — quote it in the YAML so it stays a string"
+                )
+        due = act.get("review_due")
+        if isinstance(due, str) and ISO_DATE.match(due) \
+                and due < datetime.date.today().isoformat():
+            warnings.append(
+                f"{where}: review_due {due} is in the past — the entry is "
+                f"stale; re-confirm its facts with the owner"
+                f"{' (' + act['owner'] + ')' if isinstance(act.get('owner'), str) else ''} "
+                f"and move the date. (Counsel-side flag: not rendered into the record.)"
+            )
+
+        # Recipients: a {vendor: slug} entry must resolve against the registry
+        # and may carry nothing but the reference (plus a note) — the registry
+        # is authoritative for name and third-country status.
+        resolved_recipients = []
+        for r_idx, r in enumerate(act.get("recipients") or []):
+            if isinstance(r, dict) and "vendor" in r:
+                extra_keys = set(r) - VENDOR_REF_KEYS
+                if extra_keys:
+                    errors.append(
+                        f"{where}: recipients[{r_idx}] vendor reference must not "
+                        f"carry {sorted(extra_keys)} — set those once in "
+                        f"vendors.{r.get('vendor')}"
+                    )
+                if r.get("vendor") not in vendors:
+                    errors.append(
+                        f"{where}: recipients[{r_idx}] references vendor "
+                        f"{r.get('vendor')!r} which is not in the vendors registry"
+                    )
+                    continue
+            resolved = resolve_recipient(r, vendors)
+            if resolved is not None:
+                resolved_recipients.append(resolved)
+
         # Transfer coherence: any third-country recipient needs a transfer entry.
         third_country = [
             r.get("name", "?")
-            for r in act.get("recipients") or []
+            for r in resolved_recipients
             if isinstance(r, dict) and r.get("third_country") is True
         ]
         transfers = act.get("transfers", "none")
@@ -310,9 +466,10 @@ def validate(register_path):
                         warnings.append(
                             f"{where}: transfers[{t_idx}] to {transfer.get('destination')!r} relies on "
                             f"an Art. 49 derogation ({m}). Per EDPB Guidelines 2/2018 derogations are "
-                            f"interpreted restrictively and cover only occasional, non-repetitive "
-                            f"transfers — a stable ongoing relationship needs an Art. 45/46 mechanism. "
-                            f"Confirm occasionality or move to adequacy/SCCs/BCRs. "
+                            f"interpreted restrictively (the Recital 111 'occasional' limit binds the "
+                            f"contract and legal-claims derogations), and a transfer occurring "
+                            f"regularly within a stable relationship is systematic, not occasional — "
+                            f"frame it on an Art. 45/46 mechanism instead. "
                             f"(Counsel-side flag: not rendered into the record.)"
                         )
                 # recipient: optional link to the recipients[] entry/entries this
@@ -330,6 +487,39 @@ def validate(register_path):
                         f"{where}: transfers[{t_idx}].recipient must be a non-empty "
                         f"string or list of strings naming the covered recipient(s)"
                     )
+                elif rcp is not None:
+                    # The link must land: a typo'd name would render a
+                    # "covers: …" line pointing at nothing.
+                    known = set()
+                    for raw in act.get("recipients") or []:
+                        if isinstance(raw, str):
+                            known.add(raw)
+                        elif isinstance(raw, dict):
+                            if isinstance(raw.get("name"), str):
+                                known.add(raw["name"])
+                            if isinstance(raw.get("vendor"), str):
+                                known.add(raw["vendor"])
+                    for res in resolved_recipients:
+                        if isinstance(res, dict) and isinstance(res.get("name"), str):
+                            known.add(res["name"])
+                    for x in (rcp if isinstance(rcp, list) else [rcp]):
+                        if x not in known:
+                            errors.append(
+                                f"{where}: transfers[{t_idx}].recipient {x!r} names "
+                                f"no recipients[] entry of this activity (by name "
+                                f"or vendor slug) — fix the link or the list"
+                            )
+        # Mirror of the third-country coherence gate, counsel-side: a transfer
+        # entry with no recipient flagged third_country: true usually means a
+        # recipient flag was missed (EDPB 05/2021: remote access and
+        # third-country cloud storage count) — or the transfer is stale.
+        if has_transfers and not third_country:
+            warnings.append(
+                f"{where}: transfers are recorded but no recipient is flagged "
+                f"third_country: true — confirm the recipient flags (unknown "
+                f"flags count as unconfirmed) or remove the stale transfer "
+                f"entry. (Counsel-side flag: not rendered into the record.)"
+            )
 
     _walk_gaps(reg, "register", gaps)
     return errors, contradictions, gaps, warnings, reg

@@ -31,7 +31,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_register import validate, _is_unknown, REGIMES  # noqa: E402
+from validate_register import validate, _is_unknown, REGIMES, resolve_recipient  # noqa: E402
 
 DRAFT_NOTICE = "AI-generated draft (ropa-builder) — for DPO review; not legal advice"
 DEFAULT_VALIDATOR = Path("/mnt/skills/public/docx/scripts/office/validate.py")
@@ -197,7 +197,16 @@ def _entity_rows(entity, role_label):
     ]
 
 
-def _activity_rows(act, role_label):
+def _recipients(act, vendors):
+    """Render the recipients list with {vendor: slug} references resolved
+    against the registry (validation guarantees they resolve)."""
+    recips = act.get("recipients")
+    if not isinstance(recips, list):
+        return _fmt(recips)
+    return _fmt([resolve_recipient(r, vendors) for r in recips])
+
+
+def _activity_rows(act, role_label, vendors=None):
     fp = act.get("field_provenance") or {}
 
     def tag(field):
@@ -220,7 +229,7 @@ def _activity_rows(act, role_label):
             row("Source of the data (voluntary)", "data_source", _fmt(act.get("data_source"))),
             row("Categories of personal data — Art. 30(1)(c)", "data_categories", _fmt(act.get("data_categories"))),
             row("Special-category basis", "special_category_basis", _fmt(act.get("special_category_basis"))),
-            row("Categories of recipients — Art. 30(1)(d)", "recipients", _fmt(act.get("recipients"))),
+            row("Categories of recipients — Art. 30(1)(d)", "recipients", _recipients(act, vendors)),
             row("Third-country transfers and safeguards — Art. 30(1)(e)", "transfers", _transfers(act.get("transfers", "none"))),
             row("Envisaged retention — Art. 30(1)(f)", "retention", _retention(act.get("retention"))),
             row("Technical and organisational measures — Art. 30(1)(g)", "toms", _fmt(act.get("toms"))),
@@ -231,7 +240,7 @@ def _activity_rows(act, role_label):
         rows += [
             row("Controllers served — Art. 30(2)(a)", "controllers", _fmt(act.get("controllers"))),
             row("Categories of processing — Art. 30(2)(b)", "processing_categories", _fmt(act.get("processing_categories"))),
-            row("Recipients / sub-processors", "recipients", _fmt(act.get("recipients"))),
+            row("Recipients / sub-processors", "recipients", _recipients(act, vendors)),
             row("Third-country transfers and safeguards — Art. 30(2)(c)", "transfers", _transfers(act.get("transfers", "none"))),
             row("Technical and organisational measures — Art. 30(2)(d)", "toms", _fmt(act.get("toms"))),
         ]
@@ -262,10 +271,28 @@ def render_record(reg, role_label, activities, gaps, out_path):
     doc.add_heading("1. Identity and contacts", level=1)
     _kv_table(doc, _entity_rows(entity, role_label))
 
+    vendors = reg.get("vendors") or {}
     doc.add_heading("2. Processing activities", level=1)
+    if len(activities) > 1:
+        # Navigation index: a large record is read by activity, so give the
+        # reader one table to find theirs before the per-activity sections.
+        index = doc.add_table(rows=1, cols=4)
+        index.style = "Table Grid"
+        index.alignment = WD_TABLE_ALIGNMENT.LEFT
+        for cell, head in zip(index.rows[0].cells, ("Section", "Activity", "Role", "Status")):
+            cell.text = head
+            for run in cell.paragraphs[0].runs:
+                run.bold = True
+        for i, act in enumerate(activities, 1):
+            cells = index.add_row().cells
+            cells[0].text = f"2.{i}"
+            cells[1].text = f"{_fmt(act.get('name'))} ({act.get('id')})"
+            cells[2].text = str(act.get("role", ""))
+            cells[3].text = _fmt(act.get("status")).capitalize()
+        doc.add_paragraph()
     for i, act in enumerate(activities, 1):
         doc.add_heading(f"2.{i} {_fmt(act.get('name'))} ({act.get('id')})", level=2)
-        _kv_table(doc, _activity_rows(act, role_label))
+        _kv_table(doc, _activity_rows(act, role_label, vendors))
 
     doc.add_heading("3. Open questions", level=1)
     act_ids = {a.get("id") for a in activities}
@@ -310,6 +337,15 @@ ENTITY_GAP_LABELS = {
 
 
 def _humanize_gap(gap, reg):
+    vm = re.match(r"register\.vendors\.([A-Za-z0-9-]+)\.(.+)", gap)
+    if vm:
+        slug, field = vm.group(1), vm.group(2)
+        entry = (reg.get("vendors") or {}).get(slug) or {}
+        name = entry.get("name") if isinstance(entry, dict) else None
+        label = name if isinstance(name, str) and name.strip() else slug
+        if field == "third_country":
+            field = "third-country status"
+        return f"vendor {label} — {field}"
     em = re.match(r"register\.entity\.(\w+)(.*)", gap)
     if em:
         label = ENTITY_GAP_LABELS.get(em.group(1), em.group(1))
@@ -350,6 +386,16 @@ def _humanize_gap(gap, reg):
 
 
 def _gap_relevant(gap, reg, act_ids):
+    vm = re.match(r"register\.vendors\.([A-Za-z0-9-]+)\.", gap)
+    if vm:
+        # A vendor gap belongs to the records whose activities reference it.
+        for act in reg.get("activities") or []:
+            if not (isinstance(act, dict) and act.get("id") in act_ids):
+                continue
+            for r in act.get("recipients") or []:
+                if isinstance(r, dict) and r.get("vendor") == vm.group(1):
+                    return True
+        return False
     m = re.search(r"activities\[(\d+)\]", gap)
     if not m:
         return True  # entity-level gap belongs in every record
@@ -358,6 +404,129 @@ def _gap_relevant(gap, reg, act_ids):
         return reg["activities"][idx].get("id") in act_ids
     except (KeyError, IndexError):
         return True
+
+
+XLSX_COMMON_HEAD = ["Activity id", "Name", "Role", "Status"]
+
+# Leading characters that make Excel/LibreOffice treat a cell as a formula or
+# a DDE command. openpyxl infers a formula from any string beginning with "="
+# (Cell._bind_value), so semi-trusted register/vendor/sheet values must be
+# neutralized before they reach a cell — the docx path escapes into text runs
+# and has no such concept. This keeps the "values are data, never executed"
+# invariant on the xlsx side (CWE-1236).
+_XLSX_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def _xlsx_safe(value):
+    """Prefix a leading formula-trigger with an apostrophe — Excel's own
+    'treat this cell as literal text' escape, which it does not display."""
+    if isinstance(value, str) and value[:1] in _XLSX_FORMULA_TRIGGERS:
+        return "'" + value
+    return value
+
+
+def _xrow(values):
+    return [_xlsx_safe(v) for v in values]
+
+
+def render_xlsx(reg, role_sets, gaps, out_path):
+    """Render the register as one workbook: a Record cover sheet, one sheet per
+    role present, and an Open questions sheet. Same producible posture and the
+    same humanization as the docx path (shared row-building helpers)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font
+    from openpyxl.utils import get_column_letter
+
+    entity = reg["entity"]
+    vendors = reg.get("vendors") or {}
+    juris = ", ".join(
+        REGIMES[c]["label"] if c in REGIMES else str(c)
+        for c in reg.get("jurisdictions", ["eu-gdpr"])
+    )
+    wb = Workbook()
+
+    cover = wb.active
+    cover.title = "Record"
+    cover.append(["Record of Processing Activities"])
+    cover["A1"].font = Font(bold=True, size=14)
+    cover.append(_xrow([f"{_fmt(entity.get('name'))} · {juris}"]))
+    cover.append([f"Generated {datetime.date.today().isoformat()} · Producible record "
+                  f"(Art. 30(4)) — contains no privileged analysis."])
+    cover.append([DRAFT_NOTICE])
+    cover.append([])
+    cover.append(_xrow(["Entity name", _fmt(entity.get("name"))]))
+    for label, value in _entity_rows(entity, "Controller")[1:]:
+        cover.append(_xrow([label, value]))
+    cover.append([])
+    cover.append(["Review and adoption", "This record is an AI-generated draft, not "
+                  "legal advice, and is not adopted until a human reviews and signs it."])
+    cover.column_dimensions["A"].width = 32
+    cover.column_dimensions["B"].width = 90
+
+    all_ids = set()
+    for role_label, activities in role_sets:
+        if not activities:
+            continue
+        all_ids |= {a.get("id") for a in activities}
+        ws = wb.create_sheet(role_label)
+        # Fixed column order: the union of _activity_rows labels in first-seen
+        # order, so the sheet matches the docx record field for field.
+        columns = []
+        per_act = []
+        for act in activities:
+            rows = dict(_activity_rows(act, role_label, vendors))
+            rows.pop("Status", None)
+            per_act.append((act, rows))
+            for label in rows:
+                if label not in columns:
+                    columns.append(label)
+        head = XLSX_COMMON_HEAD + columns
+        ws.append(_xrow(head))
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+            cell.alignment = Alignment(wrap_text=True, vertical="top")
+        for act, rows in per_act:
+            ws.append(_xrow([
+                str(act.get("id", "")), _fmt(act.get("name")),
+                str(act.get("role", "")), _fmt(act.get("status")).capitalize(),
+            ] + [rows.get(label, "") for label in columns]))
+        for col_idx in range(1, len(head) + 1):
+            ws.column_dimensions[get_column_letter(col_idx)].width = \
+                14 if col_idx <= 4 else 40
+        for row in ws.iter_rows(min_row=2):
+            for cell in row:
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.freeze_panes = "C2"
+        ws.append([])
+        ws.append([DRAFT_NOTICE])
+
+    qs = wb.create_sheet("Open questions")
+    qs.append(["Open question"])
+    qs["A1"].font = Font(bold=True)
+    relevant = [_humanize_gap(g, reg) for g in gaps if _gap_relevant(g, reg, all_ids)]
+    for g in relevant:
+        qs.append(_xrow([g]))
+    if not relevant:
+        qs.append(["None — all fields are recorded."])
+    assumed = [a.get("id") for _, acts in role_sets for a in acts
+               if a.get("provenance") == "assumed"
+               or "assumed" in (a.get("field_provenance") or {}).values()]
+    if assumed:
+        qs.append(_xrow([f"Entries with assumed (unconfirmed) fields: {', '.join(assumed)}. "
+                   f"Confirm with the business owner and update provenance to stated."]))
+    qs.append([DRAFT_NOTICE])
+    qs.column_dimensions["A"].width = 110
+
+    wb.save(out_path)
+    # Mechanical check, mirroring the docx OOXML gate: the written workbook
+    # must reopen cleanly; a file openpyxl cannot parse exits 2.
+    from openpyxl import load_workbook
+    try:
+        load_workbook(out_path)
+    except Exception as exc:  # noqa: BLE001 — any parse failure is a rejection
+        print(f"xlsx validation FAILED for {out_path.name}: {exc}", file=sys.stderr)
+        sys.exit(2)
+    print(f"xlsx validation passed: {out_path.name}")
 
 
 def run_docx_validator(files, validator, skip):
@@ -395,6 +564,10 @@ def main():
     ap.add_argument("register")
     ap.add_argument("--outdir", required=True)
     ap.add_argument("--role", choices=["controller", "processor", "all"], default="all")
+    ap.add_argument("--format", choices=["docx", "xlsx", "both"], default="docx",
+                    help="output format: Word record(s), spreadsheet workbook, or both")
+    ap.add_argument("--activity",
+                    help="comma-separated activity id(s) — render only these")
     ap.add_argument("--include-retired", action="store_true",
                     help="render retired activities too (default: current processing only)")
     ap.add_argument("--strict", action="store_true",
@@ -427,6 +600,17 @@ def main():
     today = datetime.date.today().isoformat()
 
     acts = reg["activities"]
+    if args.activity:
+        wanted = [x.strip() for x in args.activity.split(",") if x.strip()]
+        known = {a.get("id") for a in acts}
+        missing = [x for x in wanted if x not in known]
+        if missing:
+            print(f"ERROR: --activity id(s) not in register: {', '.join(missing)}",
+                  file=sys.stderr)
+            sys.exit(1)
+        acts = [a for a in acts if a.get("id") in wanted]
+        print(f"note: partial record — {len(acts)} of {len(known)} activities "
+              f"rendered ({', '.join(wanted)})")
     if not args.include_retired:
         retired = [a.get("id") for a in acts if a.get("status") == "retired"]
         acts = [a for a in acts if a.get("status") != "retired"]
@@ -435,26 +619,31 @@ def main():
                   f"kept in register, excluded from record: {', '.join(map(str, retired))}")
     controller_acts = [a for a in acts if a.get("role") in ("controller", "joint")]
     processor_acts = [a for a in acts if a.get("role") == "processor"]
-
-    written = []
+    role_sets = []
     if args.role in ("controller", "all") and controller_acts:
-        path = outdir / f"RoPA_{entity_slug}_Controller_{today}.docx"
-        if path.exists():
-            print(f"note: overwriting existing {path.name}")
-        render_record(reg, "Controller", controller_acts, gaps, path)
-        written.append(path)
+        role_sets.append(("Controller", controller_acts))
     if args.role in ("processor", "all") and processor_acts:
-        path = outdir / f"RoPA_{entity_slug}_Processor_{today}.docx"
-        if path.exists():
-            print(f"note: overwriting existing {path.name}")
-        render_record(reg, "Processor", processor_acts, gaps, path)
-        written.append(path)
+        role_sets.append(("Processor", processor_acts))
 
-    if not written:
+    if not role_sets:
         print(f"ERROR: no activities with role {args.role!r} in register", file=sys.stderr)
         sys.exit(1)
 
-    run_docx_validator(written, args.validator, args.no_validate)
+    written = []
+    if args.format in ("docx", "both"):
+        for role_label, role_acts in role_sets:
+            path = outdir / f"RoPA_{entity_slug}_{role_label}_{today}.docx"
+            if path.exists():
+                print(f"note: overwriting existing {path.name}")
+            render_record(reg, role_label, role_acts, gaps, path)
+            written.append(path)
+        run_docx_validator(written, args.validator, args.no_validate)
+    if args.format in ("xlsx", "both"):
+        path = outdir / f"RoPA_{entity_slug}_{today}.xlsx"
+        if path.exists():
+            print(f"note: overwriting existing {path.name}")
+        render_xlsx(reg, role_sets, gaps, path)
+        written.append(path)
     for f in written:
         print(f"wrote {f}")
 

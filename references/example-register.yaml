@@ -2,6 +2,18 @@
 schema_version: 1
 jurisdictions: [eu-gdpr, uk-gdpr]
 
+# Optional shared-recipient registry for large registers — state each vendor once,
+# reference from activities as `- vendor: <slug>` (see references/register-schema.md):
+# vendors:
+#   cloud-iaas:
+#     name: Cloud infrastructure provider (sub-processor)
+#     third_country: true
+#
+# Activities may also carry voluntary review-cadence fields (YAML-only, never rendered):
+#   owner: Head of HR
+#   last_reviewed: "2026-01-15"
+#   review_due: "2027-01-15"
+
 entity:
   name: Example GRC Software Ltd
   contact: "1 Compliance Way, Dublin, IE — privacy@example-grc.example"
