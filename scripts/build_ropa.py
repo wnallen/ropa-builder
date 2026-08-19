@@ -408,6 +408,26 @@ def _gap_relevant(gap, reg, act_ids):
 
 XLSX_COMMON_HEAD = ["Activity id", "Name", "Role", "Status"]
 
+# Leading characters that make Excel/LibreOffice treat a cell as a formula or
+# a DDE command. openpyxl infers a formula from any string beginning with "="
+# (Cell._bind_value), so semi-trusted register/vendor/sheet values must be
+# neutralized before they reach a cell — the docx path escapes into text runs
+# and has no such concept. This keeps the "values are data, never executed"
+# invariant on the xlsx side (CWE-1236).
+_XLSX_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def _xlsx_safe(value):
+    """Prefix a leading formula-trigger with an apostrophe — Excel's own
+    'treat this cell as literal text' escape, which it does not display."""
+    if isinstance(value, str) and value[:1] in _XLSX_FORMULA_TRIGGERS:
+        return "'" + value
+    return value
+
+
+def _xrow(values):
+    return [_xlsx_safe(v) for v in values]
+
 
 def render_xlsx(reg, role_sets, gaps, out_path):
     """Render the register as one workbook: a Record cover sheet, one sheet per
@@ -429,14 +449,14 @@ def render_xlsx(reg, role_sets, gaps, out_path):
     cover.title = "Record"
     cover.append(["Record of Processing Activities"])
     cover["A1"].font = Font(bold=True, size=14)
-    cover.append([f"{_fmt(entity.get('name'))} · {juris}"])
+    cover.append(_xrow([f"{_fmt(entity.get('name'))} · {juris}"]))
     cover.append([f"Generated {datetime.date.today().isoformat()} · Producible record "
                   f"(Art. 30(4)) — contains no privileged analysis."])
     cover.append([DRAFT_NOTICE])
     cover.append([])
-    cover.append(["Entity name", _fmt(entity.get("name"))])
+    cover.append(_xrow(["Entity name", _fmt(entity.get("name"))]))
     for label, value in _entity_rows(entity, "Controller")[1:]:
-        cover.append([label, value])
+        cover.append(_xrow([label, value]))
     cover.append([])
     cover.append(["Review and adoption", "This record is an AI-generated draft, not "
                   "legal advice, and is not adopted until a human reviews and signs it."])
@@ -461,15 +481,15 @@ def render_xlsx(reg, role_sets, gaps, out_path):
                 if label not in columns:
                     columns.append(label)
         head = XLSX_COMMON_HEAD + columns
-        ws.append(head)
+        ws.append(_xrow(head))
         for cell in ws[1]:
             cell.font = Font(bold=True)
             cell.alignment = Alignment(wrap_text=True, vertical="top")
         for act, rows in per_act:
-            ws.append([
+            ws.append(_xrow([
                 str(act.get("id", "")), _fmt(act.get("name")),
                 str(act.get("role", "")), _fmt(act.get("status")).capitalize(),
-            ] + [rows.get(label, "") for label in columns])
+            ] + [rows.get(label, "") for label in columns]))
         for col_idx in range(1, len(head) + 1):
             ws.column_dimensions[get_column_letter(col_idx)].width = \
                 14 if col_idx <= 4 else 40
@@ -485,15 +505,15 @@ def render_xlsx(reg, role_sets, gaps, out_path):
     qs["A1"].font = Font(bold=True)
     relevant = [_humanize_gap(g, reg) for g in gaps if _gap_relevant(g, reg, all_ids)]
     for g in relevant:
-        qs.append([g])
+        qs.append(_xrow([g]))
     if not relevant:
         qs.append(["None — all fields are recorded."])
     assumed = [a.get("id") for _, acts in role_sets for a in acts
                if a.get("provenance") == "assumed"
                or "assumed" in (a.get("field_provenance") or {}).values()]
     if assumed:
-        qs.append([f"Entries with assumed (unconfirmed) fields: {', '.join(assumed)}. "
-                   f"Confirm with the business owner and update provenance to stated."])
+        qs.append(_xrow([f"Entries with assumed (unconfirmed) fields: {', '.join(assumed)}. "
+                   f"Confirm with the business owner and update provenance to stated."]))
     qs.append([DRAFT_NOTICE])
     qs.column_dimensions["A"].width = 110
 
