@@ -438,6 +438,41 @@ def run_build(tmp):
         sys.stderr.write(proc.stderr)
         ok = False
 
+    # Input hardening: three classes of hostile/malformed semi-trusted input
+    # that the byte-size cap cannot catch must each fail as a clean exit-1
+    # error with NO traceback reaching stderr (the alias case previously hung
+    # the process; the other two previously crashed with a raw traceback).
+    hard_ok = True
+    # (a) YAML alias-expansion bomb — a sub-kilobyte file whose nested aliases
+    #     fan out exponentially the moment the tree is walked.
+    alias = tmp / "alias_bomb.yaml"
+    lines = ["schema: 1", "a0: &a0 [x, x, x, x, x, x, x, x]"]
+    for i in range(1, 9):
+        r = ", ".join([f"*a{i-1}"] * 8)
+        lines.append(f"a{i}: &a{i} [{r}]")
+    lines.append("top: *a8")
+    alias.write_text("\n".join(lines))
+    # (b) Pathologically deep nesting — RecursionError territory in the parser.
+    deep = tmp / "deep.yaml"
+    deep.write_text("schema: 1\nactivities: " + "[" * 4000 + "]" * 4000)
+    # (c) Non-UTF-8 register (e.g. a Latin-1 / Windows-1252 export).
+    non_utf8 = tmp / "latin1.yaml"
+    non_utf8.write_bytes(b"schema: 1\nentity:\n  name: Caf\xe9 Ltd\n")
+    for label, path in (("alias-bomb", alias), ("deep-nest", deep),
+                        ("non-utf8", non_utf8)):
+        proc = subprocess.run(
+            [sys.executable, VALIDATE, str(path)], capture_output=True, text=True,
+            timeout=20,
+        )
+        clean = proc.returncode == 1 and "Traceback" not in proc.stderr
+        if not clean:
+            hard_ok = False
+            sys.stderr.write(f"[{label}] exit {proc.returncode}\n{proc.stderr}")
+    print(f"{'PASS' if hard_ok else 'FAIL'}  "
+          "input-hardening-alias-bomb-deep-nest-non-utf8-refused-cleanly")
+    if not hard_ok:
+        ok = False
+
     # --strict render refuses open gaps
     reg = base()
     reg["activities"][0]["toms"] = "unknown"
@@ -979,8 +1014,8 @@ def main():
             failures += 1
         if not run_seed_checks(tmp):
             failures += 1
-    total = len(CASES) + 10 + 8 + 11 + 2 + 2
-    # run_build prints ten named checks, run_import eight, run_v10 eleven,
+    total = len(CASES) + 11 + 8 + 11 + 2 + 2
+    # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_overlay two, run_seed_checks two; a False return counts once here
     # but each failed check is already reported by name above.
     if failures:

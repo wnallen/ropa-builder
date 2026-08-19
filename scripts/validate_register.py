@@ -26,13 +26,118 @@ import os
 import re
 import sys
 
-MAX_REGISTER_BYTES = 5 * 1024 * 1024  # size cap before parse (YAML alias-expansion DoS)
+MAX_REGISTER_BYTES = 5 * 1024 * 1024  # size cap before parse (large-file guard)
 
 try:
     import yaml
 except ImportError:  # pragma: no cover
     print("Error: PyYAML is required (pip install pyyaml)", file=sys.stderr)
     sys.exit(1)
+
+
+class RegisterInputError(Exception):
+    """A clean, user-facing input error — carries a message, never a traceback.
+
+    Every semi-trusted load raises this instead of letting a raw exception
+    reach stderr, so the tools keep their "fail clean, never a Traceback"
+    contract (and --json consumers still get parseable output) on malformed
+    or hostile input.
+    """
+
+
+class _HardenedLoader(yaml.SafeLoader):
+    """SafeLoader that additionally refuses YAML anchors/aliases.
+
+    yaml.safe_load blocks arbitrary object construction but NOT resource
+    exhaustion. A few hundred bytes of nested aliases —
+    ``a0: &a0 [x,x]``, ``a1: &a1 [*a0,*a0]``, … — share objects cheaply at
+    parse time, so the byte-size cap (which runs before the parser) never
+    sees a problem; but the moment anything walks the tree (validation,
+    rendering, diff) the structure fans out exponentially and hangs or
+    OOMs the process. Registers have no legitimate need for anchors, so we
+    refuse them outright rather than try to bound the fan-out after the
+    fact.
+    """
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.events.AliasEvent):
+            raise RegisterInputError(
+                "YAML anchors/aliases (& / *) are not permitted in a register "
+                "— they let a sub-kilobyte file expand to exhaust memory; "
+                "write the value inline"
+            )
+        return super().compose_node(parent, index)
+
+
+class _NoAliasDumper(yaml.SafeDumper):
+    """SafeDumper that never emits anchors/aliases, so the tool's own output
+    always re-loads under _HardenedLoader (shared object references in a
+    register dict would otherwise round-trip as aliases)."""
+
+    def ignore_aliases(self, data):
+        return True
+
+
+def _read_capped_text(path, kind, max_bytes):
+    """Return the UTF-8 text of `path` under the size cap, or raise
+    RegisterInputError (missing file, oversized, or non-UTF-8)."""
+    try:
+        if os.path.getsize(path) > max_bytes:
+            raise RegisterInputError(
+                f"{kind} exceeds {max_bytes} bytes — refusing to parse"
+            )
+        raw = open(path, "rb").read()
+    except FileNotFoundError:
+        raise RegisterInputError(f"file not found: {path}")
+    except OSError as exc:
+        raise RegisterInputError(f"cannot read {kind}: {exc}")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise RegisterInputError(
+            f"{kind} is not UTF-8 — re-save it as UTF-8 and retry"
+        )
+
+
+def load_capped_yaml(path, kind="register", max_bytes=MAX_REGISTER_BYTES):
+    """Load YAML from `path` with every semi-trusted-input guard applied:
+    size cap, UTF-8 decode, anchor/alias refusal (alias-expansion DoS), and
+    a bounded-nesting guard. Returns the parsed object (callers check its
+    shape) or raises RegisterInputError with a clean message."""
+    text = _read_capped_text(path, kind, max_bytes)
+    try:
+        return yaml.load(text, Loader=_HardenedLoader)
+    except RegisterInputError:
+        raise
+    except RecursionError:
+        raise RegisterInputError(
+            f"{kind} nests too deeply — refusing to parse (possible "
+            "denial-of-service input)"
+        )
+    except yaml.YAMLError as exc:
+        raise RegisterInputError(f"YAML parse error: {exc}")
+
+
+def load_capped_json(path, kind, max_bytes):
+    """Load JSON from `path` with the same size / UTF-8 / bounded-nesting
+    guards. Returns the parsed object or raises RegisterInputError."""
+    text = _read_capped_text(path, kind, max_bytes)
+    try:
+        return json.loads(text)
+    except RecursionError:
+        raise RegisterInputError(
+            f"{kind} nests too deeply — refusing to parse (possible "
+            "denial-of-service input)"
+        )
+    except json.JSONDecodeError as exc:
+        raise RegisterInputError(f"{kind} parse error: {exc}")
+
+
+def dump_yaml(obj):
+    """Serialize a register-shaped object to YAML text that always re-loads
+    under _HardenedLoader (no anchors/aliases)."""
+    return yaml.dump(obj, Dumper=_NoAliasDumper, sort_keys=False,
+                     allow_unicode=True)
 
 SCHEMA_VERSIONS = {1}
 # Jurisdiction registry (dpia-generator pattern). The register always records
@@ -196,16 +301,9 @@ def validate(register_path):
     """Return (errors, contradictions, gaps, warnings, register_dict_or_None)."""
     errors, contradictions, gaps, warnings = [], [], [], []
     try:
-        if os.path.getsize(register_path) > MAX_REGISTER_BYTES:
-            return [f"register exceeds {MAX_REGISTER_BYTES} bytes — refusing to parse"], [], [], [], None
-        with open(register_path, "r", encoding="utf-8") as fh:
-            reg = yaml.safe_load(fh)
-    except FileNotFoundError:
-        return [f"file not found: {register_path}"], [], [], [], None
-    except OSError as exc:
-        return [f"cannot read register: {exc}"], [], [], [], None
-    except yaml.YAMLError as exc:
-        return [f"YAML parse error: {exc}"], [], [], [], None
+        reg = load_capped_yaml(register_path, "register")
+    except RegisterInputError as exc:
+        return [str(exc)], [], [], [], None
     if not isinstance(reg, dict):
         return ["register root must be a mapping"], [], [], [], None
 

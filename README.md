@@ -71,13 +71,48 @@ example value with your facts or the explicit value `unknown`.
 ## Security posture
 
 Registers are semi-trusted input. The scripts hold these invariants (regression-pinned where
-testable): `yaml.safe_load` only behind a 5 MB pre-parse size cap; register values treated strictly
-as data (python-docx escaping, no eval/exec, no shell string interpolation — subprocess uses list
-args); output filenames pass an alphanumeric sanitizer with a safe fallback; output directory and
-validator path are operator-set, never register-derived; no network access at runtime. Dependencies:
-PyYAML and python-docx from the standard index, stdlib otherwise.
+testable): every semi-trusted load (YAML register, xlsx/csv sheet, JSON DPIA manifest) goes through
+one hardened loader — `yaml.safe_load`-based behind a 5 MB pre-parse size cap, refusing YAML
+anchors/aliases (so a sub-kilobyte alias-expansion bomb cannot fan out to exhaust memory) and
+converting non-UTF-8 and pathologically deep nesting into clean exit-1 errors rather than
+tracebacks; register values treated strictly as data (python-docx escaping, xlsx formula-injection
+neutralization, no eval/exec, no shell string interpolation — subprocess uses list args); output
+filenames pass an alphanumeric sanitizer with a safe fallback; output directory and validator path
+are operator-set, never register-derived; no network access at runtime. Dependencies: PyYAML,
+python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.10.3
+Security/robustness patch from a full audit pass (functionality, security, speed). One real
+vulnerability closed and two latent traceback classes swept up, all on the semi-trusted-input
+boundary.
+
+**YAML alias-expansion DoS (closed).** `yaml.safe_load` blocks arbitrary object construction but
+not resource exhaustion. A register of only a few hundred bytes with nested anchors —
+`a0: &a0 [x,x]`, `a1: &a1 [*a0,*a0]`, … eight levels deep — parses in milliseconds (PyYAML stores
+aliases as shared references) yet expands to billions of nodes the instant anything walks the tree,
+so `validate_register.py`, `build_ropa.py` and `import_xlsx.py --into` each hung until killed. The
+5 MB byte-size cap runs *before* the parser and never sees it; the old code comment claiming the
+cap defended against "YAML alias-expansion DoS" was mistaken. Fix: a shared `load_capped_yaml`
+loader whose `_HardenedLoader` refuses YAML anchors/aliases outright (registers have no legitimate
+use for them) with a clean exit-1 message, now the single load path for every register read across
+all scripts; the tool's own YAML writes go through a no-alias dumper so output always re-loads.
+Confirmed by exploit before and clean refusal after.
+
+**Uncaught tracebacks on malformed input (swept up).** The same audit found that a non-UTF-8
+YAML/JSON file and a pathologically deep-nested document each escaped the `except` clauses
+(`UnicodeDecodeError` and `RecursionError` are neither `OSError` nor `YAMLError`), printing a raw
+traceback — a violation of the suite's own no-Traceback contract that the v0.10.2 note had only
+half-fixed (csv branch only). The hardened loader now converts both to clean exit-1 errors on every
+YAML and JSON path (`validate_register`, `build_ropa`, `diff_register`, `import_xlsx --into`,
+`import_dpia` manifest and register).
+
+Pinned by the new `input-hardening-alias-bomb-deep-nest-non-utf8-refused-cleanly` check. Suite to
+64 named checks. No functional regressions found: all prior checks pass, the documented
+formula-injection and path-traversal defenses were re-verified holding, and the renderer scales
+linearly (~11 ms/activity, no quadratic behavior; an 800-activity register renders in ~9 s). Schema
+v1, validator gates, exit codes, rendered output and disclaimers unchanged.
 
 ### v0.10.2
 Robustness patch from an adversarial test pass over the v0.10 surface. A csv sheet that is not

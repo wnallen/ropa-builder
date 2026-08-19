@@ -58,6 +58,7 @@ except ImportError:  # pragma: no cover
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
     validate, MAX_REGISTER_BYTES, ROLES, STATUSES, TRANSFER_MECHANISMS, ISO_DATE,
+    RegisterInputError, load_capped_yaml, dump_yaml,
 )
 
 MAX_SHEET_BYTES = MAX_REGISTER_BYTES  # same 5 MB pre-parse cap, same reason
@@ -354,13 +355,9 @@ def main():
     report = {"imported": [], "merged": [], "conflicts": [], "resolutions": []}
     if args.into:
         try:
-            if os.path.getsize(args.into) > MAX_REGISTER_BYTES:
-                _fail(1, "register exceeds size cap — refusing to parse")
-            reg = yaml.safe_load(Path(args.into).read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            _fail(1, f"file not found: {args.into}")
-        except yaml.YAMLError as exc:
-            _fail(1, f"register parse error: {exc}")
+            reg = load_capped_yaml(args.into, "register")
+        except RegisterInputError as exc:
+            _fail(1, str(exc))
         if not isinstance(reg, dict) or not isinstance(reg.get("activities"), list):
             _fail(1, "--into register must be a mapping with an activities list")
     else:
@@ -424,8 +421,7 @@ def main():
         report["resolutions"].append({**c, "kept": args.prefer})
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True),
-                        encoding="utf-8")
+    out_path.write_text(dump_yaml(reg), encoding="utf-8")
     report["wrote"] = str(out_path)
 
     errors, contradictions, gaps, warnings, _ = validate(str(out_path))

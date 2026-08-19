@@ -31,7 +31,9 @@ except ImportError:  # pragma: no cover
     sys.exit(1)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_register import MAX_REGISTER_BYTES  # noqa: E402
+from validate_register import (  # noqa: E402
+    RegisterInputError, load_capped_yaml,
+)
 
 
 def _fail(msg):
@@ -41,15 +43,9 @@ def _fail(msg):
 
 def _load(path):
     try:
-        if os.path.getsize(path) > MAX_REGISTER_BYTES:
-            _fail(f"{path} exceeds {MAX_REGISTER_BYTES} bytes — refusing to parse")
-        reg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        _fail(f"file not found: {path}")
-    except OSError as exc:
-        _fail(f"cannot read {path}: {exc}")
-    except yaml.YAMLError as exc:
-        _fail(f"YAML parse error in {path}: {exc}")
+        reg = load_capped_yaml(path, path)
+    except RegisterInputError as exc:
+        _fail(str(exc))
     if not isinstance(reg, dict):
         _fail(f"{path}: register root must be a mapping")
     return reg
