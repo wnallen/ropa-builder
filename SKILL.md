@@ -244,6 +244,16 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.10.2** — Robustness patch from adversarial testing: a non-UTF-8 csv import fails as a
+  clean exit-1 error with a re-save hint instead of an uncaught UnicodeDecodeError traceback
+  (the clean-error invariant now covers every semi-trusted input path). Suite to 63 checks;
+  schema, validator gates, rendered output and disclaimers unchanged.
+- **v0.10.1** — Security fix (CWE-1236, from the branch security review): the xlsx render
+  neutralized against spreadsheet formula injection — a register value beginning with `=`, `+`,
+  `-`, `@` or a control char previously became a live formula in the workbook (openpyxl infers
+  formulas from a leading `=`; the docx path escapes into text runs and was never affected).
+  Central `_xlsx_safe` apostrophe-guard on every cell write; pinned by a regression check.
+  Suite to 62 checks; rendered text content otherwise unchanged.
 - **v0.10.0** — Scale-and-coverage release. xlsx render (`--format docx|xlsx|both`: one workbook —
   Record cover, per-role sheets one activity per row, Open questions — reopen-validated, exit 2 on
   failure) and xlsx/csv **import** (`scripts/import_xlsx.py`: `--template`, explicit-unknown

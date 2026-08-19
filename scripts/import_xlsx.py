@@ -147,8 +147,14 @@ def read_rows(path, sheet_name):
     if os.path.getsize(path) > MAX_SHEET_BYTES:
         _fail(1, f"sheet exceeds {MAX_SHEET_BYTES} bytes — refusing to parse")
     if str(path).lower().endswith(".csv"):
-        with open(path, newline="", encoding="utf-8-sig") as fh:
-            reader = list(csv.reader(fh))
+        try:
+            with open(path, newline="", encoding="utf-8-sig") as fh:
+                reader = list(csv.reader(fh))
+        except UnicodeDecodeError as exc:
+            _fail(1, f"csv is not UTF-8 ({exc}) — re-save the sheet as UTF-8 "
+                     f"(Excel: 'CSV UTF-8'); never guess at an encoding")
+        except csv.Error as exc:
+            _fail(1, f"csv parse error: {exc}")
         if not reader:
             _fail(1, "sheet is empty")
         return reader[0], reader[1:]

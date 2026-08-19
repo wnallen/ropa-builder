@@ -833,6 +833,20 @@ def run_v10(tmp):
           and "Traceback" not in proc2.stderr,
           proc2.stdout, proc2.stderr, val.stderr)
 
+    # A non-UTF-8 sheet is a clean input error, never a traceback (the
+    # clean-error invariant covers every semi-trusted input path).
+    latin = tmp / "latin.csv"
+    latin.write_bytes("id,name,role\npayroll,Büro GmbH,controller\n".encode("latin-1"))
+    proc = subprocess.run(
+        [sys.executable, IMPORT_XLSX, str(latin), "--out", str(tmp / "latin.yaml")],
+        capture_output=True, text=True,
+    )
+    check("xlsx-import-non-utf8-rejected-cleanly",
+          proc.returncode == 1 and "not UTF-8" in proc.stderr
+          and "Traceback" not in proc.stderr
+          and not (tmp / "latin.yaml").exists(),
+          proc.stdout, proc.stderr)
+
     # A mechanism outside the vocabulary is a clean import error, never a guess.
     bad = tmp / "bad.csv"
     bad.write_text("id,name,role,transfers\nx,X,controller,United States: handshake\n")
@@ -965,8 +979,8 @@ def main():
             failures += 1
         if not run_seed_checks(tmp):
             failures += 1
-    total = len(CASES) + 10 + 8 + 10 + 2 + 2
-    # run_build prints ten named checks, run_import eight, run_v10 ten,
+    total = len(CASES) + 10 + 8 + 11 + 2 + 2
+    # run_build prints ten named checks, run_import eight, run_v10 eleven,
     # run_overlay two, run_seed_checks two; a False return counts once here
     # but each failed check is already reported by name above.
     if failures:
