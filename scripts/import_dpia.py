@@ -52,7 +52,10 @@ except ImportError:  # pragma: no cover
     sys.exit(1)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_register import validate, MAX_REGISTER_BYTES  # noqa: E402
+from validate_register import (  # noqa: E402
+    validate, MAX_REGISTER_BYTES, RegisterInputError,
+    load_capped_yaml, load_capped_json, dump_yaml,
+)
 
 MAX_MANIFEST_BYTES = MAX_REGISTER_BYTES  # same 5 MB pre-parse cap, same reason
 
@@ -80,18 +83,15 @@ def _fail(code, msg):
     sys.exit(code)
 
 
-def _load_capped(path, kind, loader):
+def _load_capped(path, kind, fmt):
+    """Load `path` as `fmt` ('json' | 'yaml') under the shared hardened
+    loaders (size cap, UTF-8, alias refusal for YAML, bounded nesting),
+    mapping any input problem to a clean exit-1 error."""
+    loader = load_capped_json if fmt == "json" else load_capped_yaml
     try:
-        if os.path.getsize(path) > MAX_MANIFEST_BYTES:
-            _fail(1, f"{kind} exceeds {MAX_MANIFEST_BYTES} bytes — refusing to parse")
-        with open(path, "r", encoding="utf-8") as fh:
-            return loader(fh)
-    except FileNotFoundError:
-        _fail(1, f"file not found: {path}")
-    except OSError as exc:
-        _fail(1, f"cannot read {kind}: {exc}")
-    except (json.JSONDecodeError, yaml.YAMLError) as exc:
-        _fail(1, f"{kind} parse error: {exc}")
+        return loader(path, kind, MAX_MANIFEST_BYTES)
+    except RegisterInputError as exc:
+        _fail(1, str(exc))
 
 
 def _norm_level(value, field, ctx):
@@ -237,9 +237,9 @@ def main():
     if args.check == bool(args.out):
         _fail(1, "exactly one of --out (import) or --check is required")
 
-    manifest = _load_capped(args.manifest, "manifest", json.load)
+    manifest = _load_capped(args.manifest, "manifest", "json")
     system, ref, warnings = derive_from_manifest(manifest, screen=args.screen)
-    reg = _load_capped(args.register, "register", yaml.safe_load)
+    reg = _load_capped(args.register, "register", "yaml")
     if not isinstance(reg, dict) or not isinstance(reg.get("activities"), list):
         _fail(1, "register must be a mapping with an activities list")
 
@@ -361,8 +361,7 @@ def main():
         act["field_provenance"] = fp
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True),
-                        encoding="utf-8")
+    out_path.write_text(dump_yaml(reg), encoding="utf-8")
     report["wrote"] = str(out_path)
 
     # The merged register must still validate — an import that breaks the

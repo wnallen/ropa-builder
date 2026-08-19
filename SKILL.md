@@ -211,12 +211,14 @@ these invariants when modifying the scripts, and extend the regression suite wit
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 61 named checks: exit-code assertions over mutations of the
+`python3 scripts/run_regression.py` — 64 named checks: exit-code assertions over mutations of the
 example register (each also asserting a clean error, never a traceback), a full build with OOXML
 validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
 not-legal-advice draft disclaimer pinned in both rendered records and in the xlsx workbook, render
 hygiene (DPIA trim, retired exclusion), the art49 counsel-side warning (present in `--json`, absent
-from the record), the size-cap refusal, the strict-render refusal, the import_dpia checks (derived
+from the record), the size-cap refusal, the input-hardening refusal (a YAML alias-expansion bomb,
+pathologically deep nesting, and non-UTF-8 input each rejected as a clean exit-1 error with no
+traceback), the strict-render refusal, the import_dpia checks (derived
 filename and tri-state art36, conflict gate, coherence check, incoherent-manifest refusal,
 in-place-write refusal), the v0.10 checks (xlsx render and sheet layout, navigation index and
 vendor resolution in the docx, activity-filter subset and unknown-id refusal, mirror transfer
@@ -244,6 +246,18 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.10.3** — Security/robustness patch from a full audit pass. A **YAML alias-expansion
+  denial-of-service** is closed: a sub-kilobyte register with nested anchors
+  (`a0: &a0 [x,x]`, `a1: &a1 [*a0,*a0]`, …) shares objects cheaply at parse time — so the 5 MB
+  byte-size cap never sees a problem — but fans out exponentially the moment the tree is walked,
+  hanging or OOM-ing validate, build and import (confirmed by exploit). A shared hardened loader
+  (`load_capped_yaml`) refuses YAML anchors/aliases outright (registers have no legitimate need
+  for them) and is now the single entry point for every semi-trusted load; the tool's own writes
+  go through a no-alias dumper so output always re-loads. The same loader also converts two
+  previously-uncaught tracebacks into clean exit-1 errors on **every** YAML/JSON path (not just
+  the csv branch the v0.10.2 note covered): non-UTF-8 input (re-save hint) and pathologically
+  deep nesting (RecursionError). Pinned by the new `input-hardening-…-refused-cleanly` check.
+  Suite to 64 checks; schema, validator gates, rendered output and disclaimers unchanged.
 - **v0.10.2** — Robustness patch from adversarial testing: a non-UTF-8 csv import fails as a
   clean exit-1 error with a re-save hint instead of an uncaught UnicodeDecodeError traceback
   (the clean-error invariant now covers every semi-trusted input path). Suite to 63 checks;
