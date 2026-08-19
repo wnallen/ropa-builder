@@ -61,6 +61,58 @@ REGIMES = {
                 "the EU list; dpo maps to the Art. 10 advisor (voluntary — "
                 "'none' is lawful)",
     },
+    "cn-pipl": {
+        "label": "China PIPL (event-driven records)", "overlay": True,
+        "note": "NO general Art. 30-style register duty — records are "
+                "event-driven (PIPIA reports + handling records kept ≥3 years, "
+                "Arts. 55/56; sharing/entrustment records ≥3 years, Network "
+                "Data Regs Art. 12); thresholds run on data-subject volume, "
+                "never headcount; transfer mechanisms are CAC "
+                "assessment/standard contract/certification with volume bands",
+    },
+    "tr-kvkk": {
+        "label": "Türkiye KVKK (Art. 16 VERBIS)", "overlay": True,
+        "note": "VERBIS is a PUBLIC registration duty (filed before "
+                "processing, changes within 7 days), fed by an internal "
+                "processing inventory — per-purpose retention maxima and "
+                "security measures are declared publicly; exemption thresholds "
+                "are Board-set and move (re-check the module's banner); GDPR "
+                "mechanism slugs do not name the Art. 9 instruments",
+    },
+    "sa-pdpl": {
+        "label": "Saudi Arabia PDPL (Art. 31)", "overlay": True,
+        "note": "records duty is statutory (Art. 31 + Implementing Regulation "
+                "Art. 33), record kept for processing duration + 5 years and "
+                "produced to SDAIA on request; no small-entity derogation; "
+                "qualified National Register filing for some controllers; "
+                "KSA transfer vocabulary (SCCs, Binding Common Rules, "
+                "accreditation) — volatility banner active",
+    },
+    "th-pdpa": {
+        "label": "Thailand PDPA (ss. 39-40)", "overlay": True,
+        "note": "record must also log REJECTED data-subject requests with "
+                "reasons and is inspectable by data subjects, not only the "
+                "regulator; SME exemption is employee- or revenue-based but "
+                "fails for non-occasional, risky or sensitive processing "
+                "(and never lifts the rejection log)",
+    },
+    "za-popia": {
+        "label": "South Africa POPIA (s. 17 / PAIA manual)", "overlay": True,
+        "note": "the s. 17 documentation lives in the PAIA s. 51 manual — a "
+                "PUBLIC document (website + on request), the opposite "
+                "production posture from Art. 30(4); no size exemption since "
+                "2022-01-01; s. 72 transfer grounds are their own vocabulary "
+                "(no adequacy list, no SCC regime); juristic persons are "
+                "data subjects",
+    },
+    "ca-qc-law25": {
+        "label": "Québec Law 25 (P-39.1)", "overlay": True,
+        "note": "NO register-of-processing mandate — never present the "
+                "record as a Québec legal requirement; the mandatory register "
+                "is the s. 3.8 confidentiality-incident log (5-year entries); "
+                "every out-of-Québec communication needs a s. 17 assessment "
+                "+ written agreement, not a GDPR instrument slug",
+    },
 }
 ROLES = {"controller", "processor", "joint"}
 STATUSES = {"active", "planned", "retired"}
@@ -414,9 +466,10 @@ def validate(register_path):
                         warnings.append(
                             f"{where}: transfers[{t_idx}] to {transfer.get('destination')!r} relies on "
                             f"an Art. 49 derogation ({m}). Per EDPB Guidelines 2/2018 derogations are "
-                            f"interpreted restrictively and cover only occasional, non-repetitive "
-                            f"transfers — a stable ongoing relationship needs an Art. 45/46 mechanism. "
-                            f"Confirm occasionality or move to adequacy/SCCs/BCRs. "
+                            f"interpreted restrictively (the Recital 111 'occasional' limit binds the "
+                            f"contract and legal-claims derogations), and a transfer occurring "
+                            f"regularly within a stable relationship is systematic, not occasional — "
+                            f"frame it on an Art. 45/46 mechanism instead. "
                             f"(Counsel-side flag: not rendered into the record.)"
                         )
                 # recipient: optional link to the recipients[] entry/entries this

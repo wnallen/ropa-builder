@@ -59,9 +59,31 @@ provenance tag to `stated`.
   limits, vendor `third_country` flags) stay `unknown`; grounded values are another organisation's
   published facts — defaults to confirm, never facts about the user's processing; name every seed used
   in the delivery summary.
+- **Init from spreadsheet** — the user's existing RoPA lives in a spreadsheet (the common case for
+  organisations migrating in). Run the importer — it maps one activity per row into schema v1, tags
+  everything `imported:xlsx`, turns the sheet's silences into explicit `unknown`s, and refuses to
+  guess at cells outside the schema vocabulary (clean exit 1):
+
+  ```
+  python3 scripts/import_xlsx.py SHEET.xlsx|csv --out NEW.yaml [--into REGISTER.yaml]
+          [--entity-name ... --entity-contact ...] [--jurisdictions eu-gdpr,uk-gdpr]
+          [--template TEMPLATE.csv]   # writes the canonical header layout
+          [--prefer register|sheet]   # resolve merge conflicts once the user decides
+  ```
+
+  **Merge-conflict gate (exit 3):** a sheet value disagreeing with an existing non-`unknown` register
+  value stops the run with a diff — ask which source governs, never silently overwrite. Column layout
+  and cell formats are documented in `references/register-schema.md`.
 - **Add / Update** — register file provided (or produced earlier this conversation) plus new or changed
   activity facts. Never mutate the user's uploaded file in place: write the updated register as a new
-  copy to outputs and list each change with its provenance in the delivery summary.
+  copy to outputs and list each change with its provenance in the delivery summary — generate that
+  change list mechanically with `python3 scripts/diff_register.py OLD.yaml NEW.yaml` (entity, vendors
+  and per-activity field diffs in register vocabulary; `--json` for machines).
+- **Vendors registry (large registers).** When the same processor or sub-processor recurs across
+  activities, record it once in the top-level `vendors:` registry and reference it as
+  `{vendor: slug}` from each activity's recipients — the registry is the single source of truth for
+  the vendor's name and third-country status, so copies cannot drift. See the schema for the rules
+  (dangling references and local overrides are validation errors).
 - **Import from DPIA** — a dpia-generator manifest, delivered DPIA, or its facts are available.
   When the JSON manifest is on hand (the dpia-generator authors one per run), run the import script —
   it derives `dpia_ref` (file, date, residual summary, tri-state Art. 36: `true`/`false`/`"conditional"`)
@@ -102,10 +124,12 @@ splits on every comma, so `[Ingestion, storage and backup]` silently becomes two
 
 **Art. 30(5) screen (WP29 position paper, 19 Apr 2018 — see `references/guidance.md`):** note in the
 delivery summary, not the record, whether the small-enterprise derogation could apply. Its three
-exceptions are alternative — any one alone triggers the duty — and "occasional" means outside the
-regular course of business, so the derogation fails for effectively any SaaS or sustained business
-processing; where it partially applies, the duty still covers the triggering activities, and keeping
-the full register remains the WP29-encouraged accountability practice.
+exceptions are alternative — any one alone triggers the duty (a risk, not only a high risk, counts) —
+and "occasional" means outside the regular course of business, so the derogation fails for effectively
+any SaaS or sustained business processing; where it partially applies, the duty still covers the
+triggering activities. Keeping the full register remains this skill's recommended accountability
+practice (the paper itself calls the record "a very useful means" — its express encouragement is
+aimed at supervisory authorities, so never attribute the recommendation to WP29).
 
 **Transfer characterization (EDPB Guidelines 05/2021):** flag `third_country: true` on the 05/2021
 cumulative criteria — remote access from a third country or third-country cloud storage counts;
@@ -118,11 +142,16 @@ with a RoPA analog are covered as **overlay modules** in `references/jurisdictio
 code on a fixed skeleton (instrument and duty; who keeps the record; content crosswalk and field
 notes; the derogation screen that replaces the Art. 30(5) screen for that regime; transfer and
 mechanism-slug vocabulary; production posture; divergence table; tagged source notes). Currently:
-`br-lgpd` (LGPD Art. 37) and `ch-fadp` (revFADP Art. 12). **Read the module for every declared
-overlay regime before intake and again before delivery** — the validator warns counsel-side naming
-the module, and a module carrying a volatility banner must be re-checked before reliance. A regime
-with no module is **not covered** and the validator rejects its code: record on the GDPR spine,
-say so explicitly in the delivery summary, and never silently pretend coverage.
+`br-lgpd` (LGPD Art. 37), `ch-fadp` (revFADP Art. 12), `cn-pipl` (event-driven records — no
+register mandate), `tr-kvkk` (Art. 16 VERBIS public registration), `sa-pdpl` (PDPL Art. 31),
+`th-pdpa` (PDPA ss. 39–40), `za-popia` (s. 17 via the public PAIA manual), `ca-qc-law25`
+(governance documentation — no register mandate). Two of these exist to **negate** a mandate
+(`cn-pipl`, `ca-qc-law25`): their modules stop the skill claiming a statutory RoPA where none
+exists. **Read the module for every declared overlay regime before intake and again before
+delivery** — the validator warns counsel-side naming the module, and a module carrying a
+volatility banner must be re-checked before reliance. A regime with no module is **not covered**
+and the validator rejects its code: record on the GDPR spine, say so explicitly in the delivery
+summary, and never silently pretend coverage.
 
 ## Step 2 — Validate (hard gate)
 
@@ -138,11 +167,18 @@ open-questions section. Use `--strict` only when the user asks for a submission-
 
 ```
 python3 scripts/build_ropa.py REGISTER.yaml --outdir /mnt/user-data/outputs \
-        [--role controller|processor|all] [--include-retired] [--strict]
+        [--role controller|processor|all] [--format docx|xlsx|both]
+        [--activity id[,id]] [--include-retired] [--strict]
 ```
 
 The builder re-validates, renders one .docx per role present (controller record covers `controller` +
-`joint` entries), and keeps the record lightweight by design: retired activities are excluded by default
+`joint` entries), and keeps the record lightweight by design. `--format xlsx|both` additionally
+renders one spreadsheet workbook (Record cover, one sheet per role with one activity per row, Open
+questions sheet — same humanization, disclaimers and gap handling; a workbook that fails to reopen
+exits 2). Spreadsheets are how most DPOs actually work a large register — offer the workbook
+whenever the register has more than a handful of activities. `--activity` renders a named subset
+(the partial render is announced; unknown ids exit 1), and a multi-activity record opens with a
+navigation index table. Details: retired activities are excluded by default
 (`--include-retired` to override), `active` status renders no row, per-field provenance overrides render
 inline while entry-level assumed provenance is one Open Questions note, `dpia_ref` cites file + date only
 (risk conclusions stay in the DPIA and the YAML), and empty optional fields render no row. `unknown`
@@ -163,27 +199,34 @@ created or changed — the YAML is the state the user keeps.
 
 ## Security Posture (of this skill's own scripts)
 
-The register is semi-trusted input (user-kept, may embed pasted vendor text). Standing properties,
-each pinned by a regression check or a code-review rule: YAML parsed with `safe_load` only, behind a
-5 MB size cap (alias-expansion DoS); register values are data — rendered through python-docx (which
-escapes OOXML), never evaluated, never used to build shell commands; subprocess calls use list
-arguments with no shell; output filenames derive from the entity name through an alphanumeric-only
-sanitizer with a non-empty fallback; the output directory and the docx-validator path are set by the
-operator on the command line per this skill, never by register content. Keep these invariants when
-modifying the scripts, and extend the regression suite with any new one.
+The register is semi-trusted input (user-kept, may embed pasted vendor text); imported spreadsheets
+are equally semi-trusted. Standing properties, each pinned by a regression check or a code-review
+rule: YAML parsed with `safe_load` only, behind a 5 MB size cap (alias-expansion DoS) — the same cap
+guards spreadsheet and manifest inputs; register values are data — rendered through python-docx and
+openpyxl (which escape OOXML), never evaluated, never used to build shell commands; subprocess calls
+use list arguments with no shell; output filenames derive from the entity name through an
+alphanumeric-only sanitizer with a non-empty fallback; the output directory and the docx-validator
+path are set by the operator on the command line per this skill, never by register content. Keep
+these invariants when modifying the scripts, and extend the regression suite with any new one.
 
 ## Step 4 — Regression (when modifying this skill)
 
-`python3 scripts/run_regression.py` — 44 named checks: exit-code assertions over mutations of the
+`python3 scripts/run_regression.py` — 61 named checks: exit-code assertions over mutations of the
 example register (each also asserting a clean error, never a traceback), a full build with OOXML
 validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
-not-legal-advice draft disclaimer pinned in both rendered records, render hygiene (DPIA trim,
-retired exclusion), the art49 counsel-side warning (present in `--json`, absent from the record),
-the size-cap refusal, the strict-render refusal, the import_dpia checks (derived filename and
-tri-state art36, conflict gate, coherence check, incoherent-manifest refusal, in-place-write
-refusal), the overlay checks (module-routing warning, humanized regime rendering), and the
-seed-library checks (honesty invariants; all seeds instantiate to a valid register). Green
-suite before any delivery of a changed skill.
+not-legal-advice draft disclaimer pinned in both rendered records and in the xlsx workbook, render
+hygiene (DPIA trim, retired exclusion), the art49 counsel-side warning (present in `--json`, absent
+from the record), the size-cap refusal, the strict-render refusal, the import_dpia checks (derived
+filename and tri-state art36, conflict gate, coherence check, incoherent-manifest refusal,
+in-place-write refusal), the v0.10 checks (xlsx render and sheet layout, navigation index and
+vendor resolution in the docx, activity-filter subset and unknown-id refusal, mirror transfer
+warning, xlsx template-import roundtrip, bad-mechanism refusal, merge-conflict gate + `--prefer` +
+in-place refusal, register diff clean/changed/`--exit-code`), the vendor-registry and
+review-cadence mutation cases, the overlay checks (module-routing warning and humanized rendering,
+iterated dynamically over every overlay code in the `REGIMES` registry — a registry entry without
+its module file fails), and the seed-library checks (honesty invariants; all seeds instantiate to a
+valid register). The CI workflow (`.github/workflows/regression.yml`) runs the suite on every push
+and pull request. Green suite before any delivery of a changed skill.
 
 ## Step 5 — Delivery Summary
 
@@ -201,6 +244,23 @@ review — not legal advice."
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
 
+- **v0.10.0** — Scale-and-coverage release. xlsx render (`--format docx|xlsx|both`: one workbook —
+  Record cover, per-role sheets one activity per row, Open questions — reopen-validated, exit 2 on
+  failure) and xlsx/csv **import** (`scripts/import_xlsx.py`: `--template`, explicit-unknown
+  scaffolding, `imported:xlsx` provenance, merge-conflict gate exit 3 with `--prefer
+  register|sheet`, never in place). Top-level `vendors:` registry (shared recipients stated once;
+  dangling refs and local overrides exit 1; vendor gaps humanize to the vendor's name). New
+  `scripts/diff_register.py` (register-vocabulary diff; `--exit-code` → 4). Voluntary
+  `owner`/`last_reviewed`/`review_due` fields (YAML-only, counsel-side staleness warning).
+  Validator tightenings: dangling `transfers[].recipient` links exit 1; transfers with no
+  third-country recipient warn counsel-side. Render navigation: index table on multi-activity
+  records, `--activity` subset filter. Six new overlay modules (`cn-pipl`, `tr-kvkk`, `sa-pdpl`,
+  `th-pdpa`, `za-popia`, `ca-qc-law25` — two negate a register mandate rather than assert one).
+  Guidance register re-verified against full-text mirrors of WP29 Art. 30(5), EDPB 2/2018 and
+  05/2021 v2.0 plus ICO mirrors — two corrections folded in (WP29 encouragement aimed at SAs;
+  Art. 49 occasional limit binds the Recital 111 derogations, warning text softened). CI workflow
+  runs the suite on push/PR. Suite 45 → 61 checks; overlay checks now dynamic over `REGIMES`.
+  Schema v1 additive only. Roadmap: v0.11 `ropaExport`.
 - **v0.9.0** — Seed library expanded 11 → 20 from the catalog's source pools. Four seeds shaped on
   EDPS register records surfaced this harvest — newsletter-communications (record 47, grounded
   purposes/subjects/categories), visitor-access (record 38, grounded 1-year visit-record retention),
