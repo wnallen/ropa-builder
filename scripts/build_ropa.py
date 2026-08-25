@@ -31,7 +31,9 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_register import validate, _is_unknown, REGIMES, resolve_recipient  # noqa: E402
+from validate_register import (  # noqa: E402
+    validate, _is_unknown, REGIMES, resolve_recipient, covers_labels,
+)
 
 DRAFT_NOTICE = "AI-generated draft (ropa-builder) — for DPO review; not legal advice"
 DEFAULT_VALIDATOR = Path("/mnt/skills/public/docx/scripts/office/validate.py")
@@ -115,7 +117,7 @@ def _retention(ret):
     return sep.join(parts)
 
 
-def _transfers(transfers):
+def _transfers(transfers, slug_labels=None):
     if transfers in (None, "none", []):
         return "None — no transfers to third countries or international organisations"
     if _is_unknown(transfers) or not isinstance(transfers, list):
@@ -124,8 +126,12 @@ def _transfers(transfers):
     for t in transfers:
         row = _fmt(t.get("destination"))
         rcp = t.get("recipient")
-        if isinstance(rcp, list):
-            rcp = ", ".join(str(r) for r in rcp)
+        # A recipient link may be written as a vendor slug; the record shows
+        # the vendor's registry name, never the register's own vocabulary.
+        toks = rcp if isinstance(rcp, list) else [rcp]
+        toks = [(slug_labels or {}).get(r, r) if isinstance(r, str) else r
+                for r in toks if r is not None]
+        rcp = ", ".join(str(r) for r in toks)
         if rcp and str(rcp).strip():
             row += f" (covers: {rcp})"
         row += f" — {_mechanism_label(t.get('mechanism'))}"
@@ -208,6 +214,7 @@ def _recipients(act, vendors):
 
 def _activity_rows(act, role_label, vendors=None):
     fp = act.get("field_provenance") or {}
+    slug_labels = covers_labels(act, vendors)
 
     def tag(field):
         return fp.get(field)
@@ -230,7 +237,7 @@ def _activity_rows(act, role_label, vendors=None):
             row("Categories of personal data — Art. 30(1)(c)", "data_categories", _fmt(act.get("data_categories"))),
             row("Special-category basis", "special_category_basis", _fmt(act.get("special_category_basis"))),
             row("Categories of recipients — Art. 30(1)(d)", "recipients", _recipients(act, vendors)),
-            row("Third-country transfers and safeguards — Art. 30(1)(e)", "transfers", _transfers(act.get("transfers", "none"))),
+            row("Third-country transfers and safeguards — Art. 30(1)(e)", "transfers", _transfers(act.get("transfers", "none"), slug_labels)),
             row("Envisaged retention — Art. 30(1)(f)", "retention", _retention(act.get("retention"))),
             row("Technical and organisational measures — Art. 30(1)(g)", "toms", _fmt(act.get("toms"))),
         ]
@@ -241,7 +248,7 @@ def _activity_rows(act, role_label, vendors=None):
             row("Controllers served — Art. 30(2)(a)", "controllers", _fmt(act.get("controllers"))),
             row("Categories of processing — Art. 30(2)(b)", "processing_categories", _fmt(act.get("processing_categories"))),
             row("Recipients / sub-processors", "recipients", _recipients(act, vendors)),
-            row("Third-country transfers and safeguards — Art. 30(2)(c)", "transfers", _transfers(act.get("transfers", "none"))),
+            row("Third-country transfers and safeguards — Art. 30(2)(c)", "transfers", _transfers(act.get("transfers", "none"), slug_labels)),
             row("Technical and organisational measures — Art. 30(2)(d)", "toms", _fmt(act.get("toms"))),
         ]
     dpia = _dpia_ref(act.get("dpia_ref"))

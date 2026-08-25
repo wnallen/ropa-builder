@@ -757,7 +757,8 @@ def run_v10(tmp):
     second = copy.deepcopy(reg["activities"][0])
     second["id"], second["name"] = "crm-b2b-x", "B2B CRM"
     second["recipients"] = [{"vendor": "crm-saas"}]
-    second["transfers"] = [{"destination": "United States", "mechanism": "sccs"}]
+    second["transfers"] = [{"destination": "United States", "mechanism": "sccs",
+                            "recipient": "crm-saas"}]
     reg["activities"].append(second)
     reg["vendors"] = {"crm-saas": {"name": "CRM SaaS provider",
                                    "third_country": "unknown"}}
@@ -834,6 +835,32 @@ def run_v10(tmp):
           and "vendor CRM SaaS provider — third-country status" in text
           and "vendor CRM SaaS provider" not in ptext,
           text[:1500])
+
+    # A transfers[].recipient link written as a vendor slug renders as the
+    # vendor's name in every producible artifact (the record must not expose
+    # the register's own vocabulary), and exports as the label the recipient
+    # carries under dpv:hasRecipient so `covers` joins it.
+    EXPORT_V10 = ROOT / "scripts" / "export_ropa.py"
+    proc_x = subprocess.run(
+        [sys.executable, str(EXPORT_V10), str(path), "--outdir", str(tmp / "outcov")],
+        capture_output=True, text=True,
+    )
+    covers_join = False
+    if proc_x.returncode == 0:
+        doc = _json.loads(list((tmp / "outcov").glob("*.jsonld"))[0].read_text())
+        for act in doc.get("dpv:hasProcess", []):
+            if act.get("@id") != "#crm-b2b-x":
+                continue
+            labels = {r.get("rdfs:label") for r in act.get("dpv:hasRecipient", [])}
+            covers = [c for t in act.get("transfers") or [] for c in t.get("covers", [])]
+            covers_join = bool(covers) and all(c in labels for c in covers)
+    check("covers-link-resolves-vendor-slug",
+          "covers: CRM SaaS provider" in text
+          and "covers: crm-saas" not in text
+          and "covers: CRM SaaS provider" in blob
+          and "covers: crm-saas" not in blob
+          and covers_join,
+          text[:1500], proc_x.stdout, proc_x.stderr)
 
     # --activity renders the named subset; an unknown id is a clean error.
     proc = subprocess.run(
