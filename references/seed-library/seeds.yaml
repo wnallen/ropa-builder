@@ -20,6 +20,8 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:ServiceUsageAnalytics, dpv:EnforceSecurity]
       purposes:
         - Technically enabling access to website content (connection handling)
         - Website content and technical administration by authorised staff
@@ -143,6 +145,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:PersonnelPayment]
+        data_subjects: [dpv:Employee]
       purposes:
         - Paying salaries and managing employment records
         - Meeting tax, social-security and employment-law obligations
@@ -173,6 +178,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:PersonnelHiring, dpv:RecruitmentApplicantSelection]
+        data_subjects: [dpv:JobApplicant]
       purposes:
         - Assessing candidate suitability for open roles
         - Meeting employment-law record-keeping obligations
@@ -202,6 +210,8 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:CustomerRelationshipManagement, dpv:Marketing]
       purposes:
         - Managing customer accounts, contracts and business contacts
         - Direct marketing to business contacts and prospect management
@@ -232,6 +242,8 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:EnforceSecurity]
       purposes:
         - Security of premises, staff and visitors; prevention and detection of crime
       lawful_basis: "Art. 6(1)(f) legitimate interests (premises security)"
@@ -259,6 +271,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:CustomerCare, dpv:CommunicationForCustomerCare]
+        data_subjects: [dpv:Customer]
       purposes:
         - Handling support requests, incidents and complaints
         - Improving products and services from support insights
@@ -318,6 +333,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:CommunicationManagement]
+        data_subjects: [dpv:Subscriber]
       purposes:
         - Maintaining a list of email addresses of subscribers who requested the newsletter
         - Sending periodic updates on the organisation's activities and relevant developments
@@ -345,6 +363,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:EnforceSecurity]
+        data_subjects: [dpv:Visitor]
       purposes:
         - Controlling and recording visitor access to premises (incl. entry and exit times)
         - Security of premises, staff and visitors; incident follow-up
@@ -374,6 +395,8 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:EnforceSecurity]
       purposes:
         - Investigating and handling information-security incidents
         - Security monitoring and logging of IT systems and accounts
@@ -404,6 +427,8 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:SocialMediaMarketing]
       purposes:
         - Communicating the organisation's activities and engaging with followers on platform pages
         - Publishing event photos and recordings on corporate accounts (consent-based where identifiable individuals appear)
@@ -433,6 +458,8 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:LegalCompliance, dpv:IdentityVerification]
       purposes:
         - Receiving, verifying, and responding to data subject rights requests
         - Demonstrating compliance with response duties (accountability)
@@ -492,6 +519,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:PersonnelManagement]
+        data_subjects: [dpv:Employee]
       purposes:
         - Recording and managing sickness absence, statutory sick pay and return-to-work steps
         - Meeting employment-law and social-security obligations; workplace adjustments
@@ -524,6 +554,9 @@ seeds:
       role: controller
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        purposes: [dpv:PersonnelManagement]
+        data_subjects: [dpv:Employee]
       purposes:
         - Planning, delivering and recording staff training and professional development
         - Demonstrating mandatory-training compliance (e.g. health and safety, data protection)
@@ -552,6 +585,8 @@ seeds:
       role: processor
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        processing_categories: [dpv:Store]
       controllers:
         - "Clients under executed DPAs; authoritative client list maintained in the service-management system, available on request"
       processing_categories:
@@ -576,6 +611,8 @@ seeds:
       role: processor
       status: active
       provenance: assumed
+      concepts:   # DPV 2.1 interoperability tags (annotations, never facts)
+        processing_categories: [dpv:Store]
       controllers:
         - "Customers under executed DPAs; authoritative customer list maintained in the billing system, available on request"
       processing_categories:

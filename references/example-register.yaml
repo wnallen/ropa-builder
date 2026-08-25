@@ -13,6 +13,12 @@ jurisdictions: [eu-gdpr, uk-gdpr]
 #   owner: Head of HR
 #   last_reviewed: "2026-01-15"
 #   review_due: "2027-01-15"
+#
+# ...and optional DPV interoperability tags for export_ropa.py (annotations, never facts;
+# validated against references/dpv/dpv-concepts.yaml; YAML-only, never rendered):
+#   concepts:
+#     purposes: [dpv:PersonnelHiring]
+#     lawful_basis: [eu-gdpr:A6-1-b]
 
 entity:
   name: Example GRC Software Ltd

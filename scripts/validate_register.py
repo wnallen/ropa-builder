@@ -245,6 +245,78 @@ VENDOR_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VENDOR_REF_KEYS = {"vendor", "note"}
 VENDOR_KEYS = {"name", "third_country", "contact", "docs"}
 
+# --- DPV concepts (optional annotation layer, schema v1 additive) ------------
+# An activity may carry `concepts: {field: [DPV IRIs or CURIEs]}` — machine-
+# readable interoperability tags for export_ropa.py. Tags are annotations,
+# never facts: the free-text field remains the record, and validation is
+# vocabulary-only (the tag must exist in the vendored DPV snapshot and sit in
+# the right concept family for its field). YAML-only — never rendered into the
+# producible record.
+DPV_SNAPSHOT_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "references", "dpv",
+    "dpv-concepts.yaml",
+)
+# register field → required DPV concept family (snapshot category vocabulary)
+CONCEPT_FIELDS = {
+    "purposes": "purpose",
+    "processing_categories": "processing",
+    "data_categories": "personal-data",
+    "data_subjects": "data-subject",
+    "lawful_basis": "legal-basis",
+    "special_category_basis": "legal-basis",
+    "toms": "tom",
+}
+_dpv_cache = None
+
+
+def load_dpv_snapshot():
+    """Load the vendored DPV concept snapshot (cached). Returns
+    {"namespaces": {prefix: ns}, "concepts": {curie: {label, category}}} or
+    raises RegisterInputError — callers surface it only when a register
+    actually uses concepts, so registers without tags never pay the cost."""
+    global _dpv_cache
+    if _dpv_cache is None:
+        snap = load_capped_yaml(DPV_SNAPSHOT_PATH, "DPV snapshot")
+        if not (isinstance(snap, dict)
+                and isinstance(snap.get("namespaces"), dict)
+                and isinstance(snap.get("concepts"), dict)):
+            raise RegisterInputError(
+                f"DPV snapshot at {DPV_SNAPSHOT_PATH} is malformed — "
+                f"regenerate it per references/dpv/dpv-snapshot.md"
+            )
+        _dpv_cache = snap
+    return _dpv_cache
+
+
+def normalize_dpv(value, namespaces):
+    """Normalize a DPV tag (full IRI or prefix:Term CURIE) to the snapshot's
+    CURIE form. Returns (curie, None) or (None, error_message)."""
+    if not isinstance(value, str) or not value.strip():
+        return None, "must be a non-empty string (DPV IRI or prefix:Term)"
+    v = value.strip()
+    if v.startswith(("http://", "https://")):
+        for prefix, ns in namespaces.items():
+            if v.startswith(ns) and len(v) > len(ns):
+                return f"{prefix}:{v[len(ns):]}", None
+        return None, (
+            f"{v!r} is outside the vendored DPV modules "
+            f"({', '.join(sorted(namespaces))}) — other DPV extensions are "
+            f"not covered; extend the snapshot per "
+            f"references/dpv/dpv-snapshot.md, never tag uncovered vocabulary"
+        )
+    if ":" in v:
+        prefix = v.split(":", 1)[0]
+        if prefix in namespaces:
+            return v, None
+        return None, (
+            f"{v!r} uses unknown prefix {prefix!r} — vendored modules: "
+            f"{', '.join(sorted(namespaces))}"
+        )
+    return None, (
+        f"{v!r} is neither a DPV IRI nor a prefix:Term CURIE "
+        f"(e.g. dpv:PersonnelHiring)"
+    )
+
 # Mandatory activity fields per role (Art. 30(1) for controller/joint, 30(2) for processor).
 CONTROLLER_FIELDS = [
     "purposes", "data_subjects", "data_categories", "recipients", "retention", "toms",
@@ -490,6 +562,69 @@ def validate(register_path):
                 f"{' (' + act['owner'] + ')' if isinstance(act.get('owner'), str) else ''} "
                 f"and move the date. (Counsel-side flag: not rendered into the record.)"
             )
+
+        # DPV concept tags (optional): vocabulary-only validation against the
+        # vendored snapshot. A tag outside the vendored modules, an unknown
+        # concept, or a cross-family tag (a legal basis under purposes) is an
+        # authoring error — but a tag is never required, and never a fact.
+        concepts = act.get("concepts")
+        if concepts is not None:
+            if not isinstance(concepts, dict):
+                errors.append(
+                    f"{where}: concepts must be a mapping of register field → "
+                    f"list of DPV IRIs/CURIEs"
+                )
+            else:
+                try:
+                    snap = load_dpv_snapshot()
+                except RegisterInputError as exc:
+                    errors.append(f"{where}: concepts present but {exc}")
+                    snap = None
+                for fname, vals in (concepts or {}).items() if snap else []:
+                    if fname not in CONCEPT_FIELDS:
+                        errors.append(
+                            f"{where}: concepts.{fname} is not a taggable field "
+                            f"(taggable: {', '.join(sorted(CONCEPT_FIELDS))})"
+                        )
+                        continue
+                    if not isinstance(vals, list) or not vals:
+                        errors.append(
+                            f"{where}: concepts.{fname} must be a non-empty "
+                            f"list of DPV IRIs/CURIEs"
+                        )
+                        continue
+                    want = CONCEPT_FIELDS[fname]
+                    for v in vals:
+                        curie, err = normalize_dpv(v, snap["namespaces"])
+                        if err:
+                            errors.append(f"{where}: concepts.{fname}: {err}")
+                            continue
+                        entry = snap["concepts"].get(curie)
+                        if entry is None:
+                            errors.append(
+                                f"{where}: concepts.{fname}: {curie!r} is not "
+                                f"a DPV {snap.get('dpv_version', '?')} concept "
+                                f"in the vendored modules — check the spelling "
+                                f"against references/dpv/dpv-concepts.yaml"
+                            )
+                        elif entry.get("category") == want:
+                            pass
+                        elif entry.get("category") == "other":
+                            warnings.append(
+                                f"{where}: concepts.{fname}: {curie} "
+                                f"({entry.get('label')}) is not in the DPV "
+                                f"{want} family — confirm the tag fits the "
+                                f"field. (Counsel-side flag: not rendered "
+                                f"into the record.)"
+                            )
+                        else:
+                            errors.append(
+                                f"{where}: concepts.{fname}: {curie} "
+                                f"({entry.get('label')}) is a "
+                                f"{entry.get('category')} concept — the field "
+                                f"takes the DPV {want} family; fix the tag or "
+                                f"move it to the matching field"
+                            )
 
         # Recipients: a {vendor: slug} entry must resolve against the registry
         # and may carry nothing but the reference (plus a note) — the registry

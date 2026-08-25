@@ -1,5 +1,9 @@
 # Evaluation: four open datasets against ropa-builder (2026-08-25)
 
+> **Status: adopted in v0.11.0** (same day) — DPV snapshot + `concepts:` layer +
+> `export_ropa.py` + seed tags; vendor library with OTA guidance; notice mapping table +
+> coherence mode; corpus sourcing-aids note. See the v0.11.0 changelog for what shipped.
+
 Assessment of whether the repo can be improved using: the W3C Data Privacy Vocabulary
 (DPV), the OPP-115 / PLUE family, the Privacy Law Corpus, and Open Terms Archive.
 Evaluated against the repo as of v0.10.3 (schema v1, seed library, vendors registry,

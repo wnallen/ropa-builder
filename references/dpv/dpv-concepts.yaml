@@ -1,0 +1,4134 @@
+# DPV 2.1 concept snapshot — vendored and version-pinned (see dpv-snapshot.md for
+# provenance, coverage, refresh procedure, and the category vocabulary). Generated
+# mechanically from the W3C DPVCG CSV releases — never edit concepts by hand: a
+# hand edit silently diverges from the published vocabulary. CURIE keys expand via
+# the namespaces block. License: CC BY 4.0 (attribution: W3C DPVCG).
+concepts:
+  dpv:AILiteracy:
+    category: tom
+    label: AI Literacy
+  dpv:AINotice:
+    category: tom
+    label: AI Notice
+  dpv:AcademicResearch:
+    category: purpose
+    label: Academic Research
+  dpv:AcademicScientificOrganisation:
+    category: entity
+    label: Academic or Scientific Organisation
+  dpv:AcceptContract:
+    category: other
+    label: Accept Contract
+  dpv:Access:
+    category: processing
+    label: Access
+  dpv:AccessControlMethod:
+    category: tom
+    label: Access Control Method
+  dpv:AccountManagement:
+    category: purpose
+    label: Account Management
+  dpv:Acquire:
+    category: processing
+    label: Acquire
+  dpv:ActiveRight:
+    category: other
+    label: Active Right
+  dpv:ActivelyInvolved:
+    category: other
+    label: Actively Involved
+  dpv:ActivityCompleted:
+    category: other
+    label: Activity Completed
+  dpv:ActivityHalted:
+    category: other
+    label: Activity Halted
+  dpv:ActivityMonitoring:
+    category: tom
+    label: Activity Monitoring
+  dpv:ActivityNotCompleted:
+    category: other
+    label: Activity Not Completed
+  dpv:ActivityOngoing:
+    category: other
+    label: Activity Ongoing
+  dpv:ActivityPlanned:
+    category: other
+    label: Activity Planned
+  dpv:ActivityProposed:
+    category: other
+    label: Activity Proposed
+  dpv:ActivityStatus:
+    category: other
+    label: Activity Status
+  dpv:Adapt:
+    category: processing
+    label: Adapt
+  dpv:Adult:
+    category: data-subject
+    label: Adult
+  dpv:Advertising:
+    category: purpose
+    label: Advertising
+  dpv:AgeVerification:
+    category: purpose
+    label: Age Verification
+  dpv:Aggregate:
+    category: processing
+    label: Aggregate
+  dpv:AlgorithmicLogic:
+    category: other
+    label: Algorithmic Logic
+  dpv:Align:
+    category: processing
+    label: Align
+  dpv:Alter:
+    category: processing
+    label: Alter
+  dpv:AmbulanceProvider:
+    category: entity
+    label: Ambulance Provider
+  dpv:Analyse:
+    category: processing
+    label: Analyse
+  dpv:Anonymisation:
+    category: tom
+    label: Anonymisation
+  dpv:Anonymise:
+    category: processing
+    label: Anonymise
+  dpv:AnonymisedData:
+    category: other
+    label: Anonymised Data
+  dpv:Applicability:
+    category: other
+    label: Applicability
+  dpv:Applicant:
+    category: data-subject
+    label: Applicant
+  dpv:ApprovalProcedure:
+    category: tom
+    label: Approval Procedure
+  dpv:Assess:
+    category: processing
+    label: Assess
+  dpv:Assessment:
+    category: tom
+    label: Assessment
+  dpv:AssetManagementProcedures:
+    category: tom
+    label: Asset Management Procedures
+  dpv:AssistiveAutomation:
+    category: other
+    label: Assistive Automation
+  dpv:AsylumSeeker:
+    category: data-subject
+    label: Asylum Seeker
+  dpv:AsymmetricCryptography:
+    category: tom
+    label: Asymmetric Cryptography
+  dpv:AsymmetricEncryption:
+    category: tom
+    label: Asymmetric Encryption
+  dpv:Audit:
+    category: tom
+    label: Audit
+  dpv:AuditApproved:
+    category: other
+    label: Audit Approved
+  dpv:AuditConditionallyApproved:
+    category: other
+    label: Audit Conditionally Approved
+  dpv:AuditNotRequired:
+    category: other
+    label: Audit Not Required
+  dpv:AuditRejected:
+    category: other
+    label: Audit Rejected
+  dpv:AuditRequested:
+    category: other
+    label: Audit Requested
+  dpv:AuditRequired:
+    category: other
+    label: Audit Required
+  dpv:AuditStatus:
+    category: other
+    label: Audit Status
+  dpv:Authentication-ABC:
+    category: tom
+    label: Authentication using ABC
+  dpv:Authentication-PABC:
+    category: tom
+    label: Authentication using PABC
+  dpv:AuthenticationProtocols:
+    category: tom
+    label: Authentication Protocols
+  dpv:AuthorisationProcedure:
+    category: tom
+    label: Authorisation Procedure
+  dpv:AuthorisationProtocols:
+    category: tom
+    label: Authorisation Protocols
+  dpv:Authority:
+    category: entity
+    label: Authority
+  dpv:AuthorityInformed:
+    category: other
+    label: Authority Informed
+  dpv:AuthorityUninformed:
+    category: other
+    label: Authority Uninformed
+  dpv:AutomatedDecisionMaking:
+    category: other
+    label: Automated Decision Making
+  dpv:AutomatedScoringOfIndividuals:
+    category: other
+    label: Automated Scoring of Individuals
+  dpv:AutomationLevel:
+    category: other
+    label: Automation Level
+  dpv:Autonomous:
+    category: other
+    label: Autonomous
+  dpv:B2B2CContract:
+    category: legal-basis
+    label: Business-to-Business-to-Consumer Contract
+  dpv:B2BContract:
+    category: legal-basis
+    label: Business-to-Business Contract
+  dpv:B2CContract:
+    category: legal-basis
+    label: Business-to-Consumer Contract
+  dpv:BackgroundChecks:
+    category: tom
+    label: Background Checks
+  dpv:BiometricAuthentication:
+    category: tom
+    label: Biometric Authentication
+  dpv:C2BContract:
+    category: legal-basis
+    label: Consumer-to-Business Contract
+  dpv:C2CContract:
+    category: legal-basis
+    label: Consumer-to-Consumer Contract
+  dpv:CannotChallengeProcess:
+    category: other
+    label: Cannot Challenge Process
+  dpv:CannotChallengeProcessInput:
+    category: other
+    label: Cannot Challenge Process Input
+  dpv:CannotChallengeProcessOutput:
+    category: other
+    label: Cannot Challenge Process Output
+  dpv:CannotCorrectProcess:
+    category: other
+    label: Cannot Correct Process
+  dpv:CannotCorrectProcessInput:
+    category: other
+    label: Cannot Correct Process Input
+  dpv:CannotCorrectProcessOutput:
+    category: other
+    label: Cannot Correct Process Output
+  dpv:CannotObjectToProcess:
+    category: other
+    label: Cannot Object to Process
+  dpv:CannotOptInToProcess:
+    category: other
+    label: Cannot Opt-in to Process
+  dpv:CannotOptOutFromProcess:
+    category: other
+    label: Cannot Opt-out from Process
+  dpv:CannotReverseProcessEffects:
+    category: other
+    label: Cannot Reverse Process Effects
+  dpv:CannotReverseProcessInput:
+    category: other
+    label: Cannot Reverse Process Input
+  dpv:CannotReverseProcessOutput:
+    category: other
+    label: Cannot Reverse Process Output
+  dpv:CannotWithdrawFromProcess:
+    category: other
+    label: Cannot Withdraw from Process
+  dpv:Certification:
+    category: tom
+    label: Certification
+  dpv:CertificationSeal:
+    category: tom
+    label: Certification and Seal
+  dpv:ChallengingProcess:
+    category: other
+    label: Challenging Process
+  dpv:ChallengingProcessInput:
+    category: other
+    label: Challenging Process Input
+  dpv:ChallengingProcessOutput:
+    category: other
+    label: Challenging Process Output
+  dpv:CharityOrganisation:
+    category: entity
+    label: Charity Organisation
+  dpv:Child:
+    category: data-subject
+    label: Child
+  dpv:Citizen:
+    category: data-subject
+    label: Citizen
+  dpv:City:
+    category: other
+    label: City
+  dpv:Client:
+    category: data-subject
+    label: Client
+  dpv:Clinic:
+    category: entity
+    label: Clinic
+  dpv:CloudLocation:
+    category: other
+    label: Cloud Location
+  dpv:CodeOfConduct:
+    category: tom
+    label: Code of Conduct
+  dpv:Collect:
+    category: processing
+    label: Collect
+  dpv:CollectedData:
+    category: other
+    label: Collected Data
+  dpv:CollectedPersonalData:
+    category: personal-data
+    label: Collected Personal Data
+  dpv:CombatClimateChange:
+    category: purpose
+    label: Combat Climate Change
+  dpv:Combine:
+    category: processing
+    label: Combine
+  dpv:CommercialPurpose:
+    category: purpose
+    label: Commercial Purpose
+  dpv:CommercialResearch:
+    category: purpose
+    label: Commercial Research
+  dpv:CommerciallyConfidentialData:
+    category: other
+    label: Commercially Confidential Data
+  dpv:CommunicationForCustomerCare:
+    category: purpose
+    label: Communication for Customer Care
+  dpv:CommunicationManagement:
+    category: purpose
+    label: Communication Management
+  dpv:ComplianceAssessment:
+    category: tom
+    label: Compliance Assessment
+  dpv:ComplianceIndeterminate:
+    category: other
+    label: Compliance Indeterminate
+  dpv:ComplianceMonitoring:
+    category: tom
+    label: Compliance Monitoring
+  dpv:ComplianceStatus:
+    category: other
+    label: Compliance Status
+  dpv:ComplianceUnknown:
+    category: other
+    label: Compliance Unknown
+  dpv:ComplianceViolation:
+    category: other
+    label: Compliance Violation
+  dpv:Compliant:
+    category: other
+    label: Compliant
+  dpv:ConditionalAutomation:
+    category: other
+    label: Conditional Automation
+  dpv:ConfidentialData:
+    category: other
+    label: Confidential Data
+  dpv:ConfidentialityAgreement:
+    category: tom
+    label: Confidentiality Agreement
+  dpv:ConformanceAssessment:
+    category: tom
+    label: Conformance Assessment
+  dpv:ConformanceStatus:
+    category: other
+    label: Conformance Status
+  dpv:Conformant:
+    category: other
+    label: Conformant
+  dpv:Consent:
+    category: legal-basis
+    label: Consent
+  dpv:ConsentControl:
+    category: other
+    label: Consent Control
+  dpv:ConsentExpired:
+    category: other
+    label: Consent Expired
+  dpv:ConsentGiven:
+    category: other
+    label: Consent Given
+  dpv:ConsentInvalidated:
+    category: other
+    label: Consent Invalidated
+  dpv:ConsentManagement:
+    category: tom
+    label: Consent Management
+  dpv:ConsentNotice:
+    category: tom
+    label: Consent Notice
+  dpv:ConsentReceipt:
+    category: tom
+    label: Consent Receipt
+  dpv:ConsentRecord:
+    category: tom
+    label: Consent Record
+  dpv:ConsentRefused:
+    category: other
+    label: Consent Refused
+  dpv:ConsentRequestDeferred:
+    category: other
+    label: Consent Request Deferred
+  dpv:ConsentRequested:
+    category: other
+    label: Consent Requested
+  dpv:ConsentRevoked:
+    category: other
+    label: Consent Revoked
+  dpv:ConsentStatus:
+    category: other
+    label: Consent Status
+  dpv:ConsentStatusInvalidForProcessing:
+    category: other
+    label: Consent Status Invalid for Processing
+  dpv:ConsentStatusValidForProcessing:
+    category: other
+    label: Consent Status Valid for Processing
+  dpv:ConsentUnknown:
+    category: other
+    label: Consent Unknown
+  dpv:ConsentWithdrawn:
+    category: other
+    label: Consent Withdrawn
+  dpv:Consequence:
+    category: other
+    label: Consequence
+  dpv:ConsequenceAsSideEffect:
+    category: other
+    label: Consequence as Side-Effect
+  dpv:ConsequenceOfFailure:
+    category: other
+    label: Consequence of Failure
+  dpv:ConsequenceOfSuccess:
+    category: other
+    label: Consequence of Success
+  dpv:Consult:
+    category: processing
+    label: Consult
+  dpv:Consultation:
+    category: tom
+    label: Consultation
+  dpv:ConsultationWithAuthority:
+    category: tom
+    label: Consultation with Authority
+  dpv:ConsultationWithDPO:
+    category: tom
+    label: Consultation with DPO
+  dpv:ConsultationWithDataSubject:
+    category: tom
+    label: Consultation with Data Subject
+  dpv:ConsultationWithDataSubjectRepresentative:
+    category: tom
+    label: Consultation with Data Subject Representative
+  dpv:Consumer:
+    category: data-subject
+    label: Consumer
+  dpv:ConsumerStandardFormContract:
+    category: legal-basis
+    label: Consumer Standard Form Contract
+  dpv:Context:
+    category: other
+    label: Context
+  dpv:ContextuallyAnonymisedData:
+    category: personal-data
+    label: Contextually Anonymised Data
+  dpv:ContinuousFrequency:
+    category: other
+    label: Continuous Frequency
+  dpv:Contract:
+    category: legal-basis
+    label: Contract
+  dpv:ContractActivationStatus:
+    category: other
+    label: Contract Activation Status
+  dpv:ContractActive:
+    category: other
+    label: Contract Active
+  dpv:ContractAmended:
+    category: other
+    label: Contract Amended
+  dpv:ContractAmendmentClause:
+    category: other
+    label: Contract Amendment Clause
+  dpv:ContractApproved:
+    category: other
+    label: Contract Approved
+  dpv:ContractBeingPerformed:
+    category: other
+    label: Contract Being Performed
+  dpv:ContractBreached:
+    category: other
+    label: Contract Breached
+  dpv:ContractByDomain:
+    category: legal-basis
+    label: Contract by Domain
+  dpv:ContractByEntityType:
+    category: legal-basis
+    label: Contract by Entity Type
+  dpv:ContractByNegotiationType:
+    category: legal-basis
+    label: Contract by Negotiation Type
+  dpv:ContractConfidentialityClause:
+    category: other
+    label: Contract Confidentiality Clause
+  dpv:ContractControl:
+    category: other
+    label: Contract Control
+  dpv:ContractDefinitions:
+    category: other
+    label: Contract Definitions
+  dpv:ContractDisputeResolutionClause:
+    category: other
+    label: Contract DisputeResolution Clause
+  dpv:ContractDisputed:
+    category: other
+    label: Contract Disputed
+  dpv:ContractDrafted:
+    category: other
+    label: Contract Drafted
+  dpv:ContractExecutionStatus:
+    category: other
+    label: Contract Execution Status
+  dpv:ContractExpired:
+    category: other
+    label: Contract Expired
+  dpv:ContractExtended:
+    category: other
+    label: Contract Extended
+  dpv:ContractFulfiled:
+    category: other
+    label: Contract Fulfiled
+  dpv:ContractFulfilmentStatus:
+    category: other
+    label: Contract Fulfilment Status
+  dpv:ContractFullyExecuted:
+    category: other
+    label: Contract Fully Executed
+  dpv:ContractFullySigned:
+    category: other
+    label: Contract Fully Signed
+  dpv:ContractInactive:
+    category: other
+    label: Contract Inactive
+  dpv:ContractJurisdictionClause:
+    category: other
+    label: Contract Jurisdiction Clause
+  dpv:ContractNegotiated:
+    category: other
+    label: Contract Negotiated
+  dpv:ContractNotFulfiled:
+    category: other
+    label: Contract Not Fulfiled
+  dpv:ContractOffered:
+    category: other
+    label: Contract Offered
+  dpv:ContractPartiallyFulfiled:
+    category: other
+    label: Contract Partially Fulfiled
+  dpv:ContractPartiallySigned:
+    category: other
+    label: Contract Partially Signed
+  dpv:ContractPerformance:
+    category: legal-basis
+    label: Contract Performance
+  dpv:ContractPerformanceStatus:
+    category: other
+    label: Contract Performance Status
+  dpv:ContractPreamble:
+    category: other
+    label: Contract Preamble
+  dpv:ContractPreparationStatus:
+    category: other
+    label: Contract Preparation Status
+  dpv:ContractRejected:
+    category: other
+    label: Contract Rejected
+  dpv:ContractRenewed:
+    category: other
+    label: Contract Renewed
+  dpv:ContractSignedByParty:
+    category: other
+    label: Contract Signed By Party
+  dpv:ContractStatus:
+    category: other
+    label: Contract Status
+  dpv:ContractTemporarilySuspended:
+    category: other
+    label: Contract Temporarily Suspended
+  dpv:ContractTerminated:
+    category: other
+    label: Contract Terminated
+  dpv:ContractTerminationClause:
+    category: other
+    label: Contract Termination Clause
+  dpv:ContractTerminationStatus:
+    category: other
+    label: Contract Termination Status
+  dpv:ContractUnderNegotiation:
+    category: other
+    label: Contract Under Negotiation
+  dpv:ContractUnderReview:
+    category: other
+    label: Contract Under Review
+  dpv:ContractViolated:
+    category: other
+    label: Contract Violated
+  dpv:ContractualClause:
+    category: other
+    label: Contractual Clause
+  dpv:ContractualClauseFulfiled:
+    category: other
+    label: Contractual Clause Fulfiled
+  dpv:ContractualClauseFulfilmentStatus:
+    category: other
+    label: Contractual Clause Fulfilment Status
+  dpv:ContractualClauseNotFulfiled:
+    category: other
+    label: Contractual Clause Unfulfiled
+  dpv:ContractualClausePartiallyFulfiled:
+    category: other
+    label: Contractual Clause Partially Fulfiled
+  dpv:ContractualClauseViolated:
+    category: other
+    label: Contractual Clause Breached
+  dpv:ContractualTerms:
+    category: tom
+    label: Contractual Terms
+  dpv:ControllerDataSubjectAgreement:
+    category: legal-basis
+    label: Controller-Data Subject Agreement
+  dpv:ControllerInformed:
+    category: other
+    label: Controller Informed
+  dpv:ControllerProcessorAgreement:
+    category: legal-basis
+    label: Controller-Processor Agreement
+  dpv:ControllerUninformed:
+    category: other
+    label: Controller Uninformed
+  dpv:Copy:
+    category: processing
+    label: Copy
+  dpv:CorrectingProcess:
+    category: other
+    label: Correcting Process
+  dpv:CorrectingProcessInput:
+    category: other
+    label: Correcting Process Input
+  dpv:CorrectingProcessOutput:
+    category: other
+    label: Correcting Process Output
+  dpv:CounterMoneyLaundering:
+    category: purpose
+    label: Counter Money Laundering
+  dpv:Counterterrorism:
+    category: purpose
+    label: Counterterrorism
+  dpv:Country:
+    category: other
+    label: Country
+  dpv:CredentialManagement:
+    category: tom
+    label: Credential Management
+  dpv:CrossBorderTransfer:
+    category: processing
+    label: Cross-Border Transfer
+  dpv:CryptographicAuthentication:
+    category: tom
+    label: Cryptographic Authentication
+  dpv:CryptographicKeyManagement:
+    category: tom
+    label: Cryptographic Key Management
+  dpv:CryptographicMethods:
+    category: tom
+    label: Cryptographic Methods
+  dpv:Customer:
+    category: data-subject
+    label: Customer
+  dpv:CustomerCare:
+    category: purpose
+    label: Customer Care
+  dpv:CustomerClaimsManagement:
+    category: purpose
+    label: Customer Claims Management
+  dpv:CustomerManagement:
+    category: purpose
+    label: Customer Management
+  dpv:CustomerOrderManagement:
+    category: purpose
+    label: Customer Order Management
+  dpv:CustomerRelationshipManagement:
+    category: purpose
+    label: Customer Relationship Management
+  dpv:CustomerSolvencyMonitoring:
+    category: purpose
+    label: Customer Solvency Monitoring
+  dpv:CybersecurityAssessment:
+    category: tom
+    label: Cybersecurity Assessment
+  dpv:CybersecurityTraining:
+    category: tom
+    label: Cybersecurity Training
+  dpv:DPIA:
+    category: tom
+    label: Data Protection Impact Assessment (DPIA)
+  dpv:DashboardNotice:
+    category: tom
+    label: Dashboard Notice
+  dpv:Data:
+    category: other
+    label: Data
+  dpv:DataAltruism:
+    category: purpose
+    label: Data Altruism
+  dpv:DataBackupProtocols:
+    category: tom
+    label: Data Backup Protocols
+  dpv:DataBreachImpactAssessment:
+    category: tom
+    label: Data Breach Impact Assessment (DBIA)
+  dpv:DataBreachNotice:
+    category: tom
+    label: Data Breach Notice
+  dpv:DataBreachNotification:
+    category: tom
+    label: Data Breach Notification
+  dpv:DataBreachRecord:
+    category: tom
+    label: Data Breach Record
+  dpv:DataController:
+    category: entity
+    label: Data Controller
+  dpv:DataControllerContract:
+    category: legal-basis
+    label: Data Controller Contract
+  dpv:DataControllerDataSource:
+    category: other
+    label: Data Controller as Data Source
+  dpv:DataDeletionPolicy:
+    category: tom
+    label: Data Deletion Policy
+  dpv:DataErasurePolicy:
+    category: tom
+    label: Data Erasure Policy
+  dpv:DataExporter:
+    category: entity
+    label: Data Exporter
+  dpv:DataGovernance:
+    category: tom
+    label: Data Governance
+  dpv:DataHandlingClause:
+    category: tom
+    label: Data Handling Clause
+  dpv:DataImporter:
+    category: entity
+    label: Data Importer
+  dpv:DataInteroperabilityAssessment:
+    category: tom
+    label: Data Interoperability Assessment
+  dpv:DataInteroperabilityImprovement:
+    category: tom
+    label: Data Interoperability Improvement
+  dpv:DataInteroperabilityManagement:
+    category: tom
+    label: Data Interoperability Management
+  dpv:DataInventoryManagement:
+    category: tom
+    label: Data Inventory Management
+  dpv:DataJurisdictionPolicy:
+    category: tom
+    label: Data Jurisdiction Policy
+  dpv:DataLiteracy:
+    category: tom
+    label: Data Literacy
+  dpv:DataProcessingAgreement:
+    category: legal-basis
+    label: Data Processing Agreement
+  dpv:DataProcessingPolicy:
+    category: tom
+    label: Data Processing Policy
+  dpv:DataProcessingRecord:
+    category: tom
+    label: Data Processing Record
+  dpv:DataProcessor:
+    category: entity
+    label: Data Processor
+  dpv:DataProcessorContract:
+    category: legal-basis
+    label: Data Processor Contract
+  dpv:DataProtectionAuthority:
+    category: entity
+    label: Data Protection Authority
+  dpv:DataProtectionOfficer:
+    category: entity
+    label: Data Protection Officer
+  dpv:DataProtectionTraining:
+    category: tom
+    label: Data Protection Training
+  dpv:DataPublishedByDataSubject:
+    category: other
+    label: Data published by Data Subject
+  dpv:DataQualityAssessment:
+    category: tom
+    label: Data Quality Assessment
+  dpv:DataQualityImprovement:
+    category: tom
+    label: Data Quality Improvement
+  dpv:DataQualityManagement:
+    category: tom
+    label: Data Quality Management
+  dpv:DataRedaction:
+    category: tom
+    label: Data Redaction
+  dpv:DataRestorationPolicy:
+    category: tom
+    label: Data Restoration Policy
+  dpv:DataReusePolicy:
+    category: tom
+    label: Data Reuse Policy
+  dpv:DataSanitisationTechnique:
+    category: tom
+    label: Data Sanitisation Technique
+  dpv:DataSecurityManagement:
+    category: tom
+    label: Data Security Management
+  dpv:DataSource:
+    category: other
+    label: Data Source
+  dpv:DataStoragePolicy:
+    category: tom
+    label: Data Storage Policy
+  dpv:DataSubProcessor:
+    category: entity
+    label: Data Sub-Processor
+  dpv:DataSubject:
+    category: data-subject
+    label: Data Subject
+  dpv:DataSubjectContract:
+    category: legal-basis
+    label: Data Subject Contract
+  dpv:DataSubjectDataSource:
+    category: other
+    label: Data Subject as Data Source
+  dpv:DataSubjectInformed:
+    category: other
+    label: Data Subject Informed
+  dpv:DataSubjectRight:
+    category: other
+    label: Data Subject Right
+  dpv:DataSubjectRightsManagement:
+    category: tom
+    label: Data Subject Rights Management
+  dpv:DataSubjectScale:
+    category: other
+    label: Data Subject Scale
+  dpv:DataSubjectUninformed:
+    category: other
+    label: Data Subject Uninformed
+  dpv:DataTransferImpactAssessment:
+    category: tom
+    label: Data Transfer Impact Assessment
+  dpv:DataTransferLegalBasis:
+    category: legal-basis
+    label: Data Transfer Legal Basis
+  dpv:DataTransferNotice:
+    category: tom
+    label: Data Transfer Notice
+  dpv:DataTransferRecord:
+    category: tom
+    label: Data Transfer Record
+  dpv:DataVolume:
+    category: other
+    label: Data Volume
+  dpv:DecentralisedLocations:
+    category: other
+    label: Decentralised Locations
+  dpv:DecisionMaking:
+    category: other
+    label: Decision Making
+  dpv:Deidentification:
+    category: tom
+    label: De-Identification
+  dpv:Delete:
+    category: processing
+    label: Delete
+  dpv:DeliveryOfGoods:
+    category: purpose
+    label: Delivery of Goods
+  dpv:Derive:
+    category: processing
+    label: Derive
+  dpv:DerivedData:
+    category: other
+    label: Derived Data
+  dpv:DerivedPersonalData:
+    category: personal-data
+    label: Derived Personal Data
+  dpv:DesignStandard:
+    category: tom
+    label: Design Standard
+  dpv:Destruct:
+    category: processing
+    label: Destruct
+  dpv:DeterministicPseudonymisation:
+    category: tom
+    label: Deterministic Pseudonymisation
+  dpv:DeviceNotice:
+    category: tom
+    label: Device Notice
+  dpv:DifferentialPrivacy:
+    category: tom
+    label: Differential Privacy
+  dpv:DigitalLiteracy:
+    category: tom
+    label: Digital Literacy
+  dpv:DigitalRightsManagement:
+    category: tom
+    label: Digital Rights Management
+  dpv:DigitalSignatures:
+    category: tom
+    label: Digital Signatures
+  dpv:DirectMarketing:
+    category: purpose
+    label: Direct Marketing
+  dpv:DisasterRecoveryProcedures:
+    category: tom
+    label: Disaster Recovery Procedures
+  dpv:Disclose:
+    category: processing
+    label: Disclose
+  dpv:DiscloseByTransmission:
+    category: processing
+    label: Disclose by Transmission
+  dpv:Display:
+    category: processing
+    label: Display
+  dpv:DisputeManagement:
+    category: purpose
+    label: Dispute Management
+  dpv:Disseminate:
+    category: processing
+    label: Disseminate
+  dpv:DistributedSystemSecurity:
+    category: tom
+    label: Distributed System Security
+  dpv:DistributionAgreement:
+    category: legal-basis
+    label: Distribution Agreement
+  dpv:DocumentRandomisedPseudonymisation:
+    category: tom
+    label: Document Randomised Pseudonymisation
+  dpv:DocumentSecurity:
+    category: tom
+    label: Document Security
+  dpv:Download:
+    category: processing
+    label: Download
+  dpv:Duration:
+    category: other
+    label: Duration
+  dpv:EULA:
+    category: legal-basis
+    label: End User License Agreement (EULA)
+  dpv:EconomicUnion:
+    category: other
+    label: Economic Union
+  dpv:EducationalOrganisation:
+    category: entity
+    label: Educational Organisation
+  dpv:EducationalTraining:
+    category: tom
+    label: Educational Training
+  dpv:EffectivenessDeterminationProcedures:
+    category: tom
+    label: Effectiveness Determination Procedures
+  dpv:ElderlyDataSubject:
+    category: data-subject
+    label: Elderly Data Subject
+  dpv:ElderlyHuman:
+    category: data-subject
+    label: Elderly Human
+  dpv:EmergencyHealthcareProvider:
+    category: entity
+    label: Emergency Healthcare Provider
+  dpv:EmergencyServiceProvider:
+    category: entity
+    label: Emergency Service Provider
+  dpv:Employee:
+    category: data-subject
+    label: Employee
+  dpv:EmploymentContract:
+    category: legal-basis
+    label: Employment Contract
+  dpv:Encryption:
+    category: tom
+    label: Encryption
+  dpv:EncryptionAtRest:
+    category: tom
+    label: Encryption at Rest
+  dpv:EncryptionInTransfer:
+    category: tom
+    label: Encryption in Transfer
+  dpv:EncryptionInUse:
+    category: tom
+    label: Encryption in Use
+  dpv:EndToEndEncryption:
+    category: tom
+    label: End-to-End Encryption (E2EE)
+  dpv:EndlessDuration:
+    category: other
+    label: Endless Duration
+  dpv:EnforceAccessControl:
+    category: purpose
+    label: Enforce Access Control
+  dpv:EnforceSecurity:
+    category: purpose
+    label: Enforce Security
+  dpv:EnterIntoContract:
+    category: legal-basis
+    label: Enter Into Contract
+  dpv:Entity:
+    category: entity
+    label: Entity
+  dpv:EntityActiveInvolvement:
+    category: other
+    label: Entity Active Involvement
+  dpv:EntityInformed:
+    category: other
+    label: Entity Informed
+  dpv:EntityInformedStatus:
+    category: other
+    label: Entity Informed Status
+  dpv:EntityIntendedInvolvement:
+    category: other
+    label: Entity Intended Involvement
+  dpv:EntityInvolved:
+    category: other
+    label: Entity Involved
+  dpv:EntityInvolvement:
+    category: other
+    label: Entity Involvement
+  dpv:EntityInvolvementStatus:
+    category: other
+    label: Entity Involvement Status
+  dpv:EntityNonInvolvement:
+    category: other
+    label: Entity Non-Involvement
+  dpv:EntityNonPermissiveInvolvement:
+    category: other
+    label: Entity Non-Permissive Involvement
+  dpv:EntityNotInvolved:
+    category: other
+    label: Entity Not Involved
+  dpv:EntityPassiveInvolvement:
+    category: other
+    label: Entity Passive Involvement
+  dpv:EntityPermissiveInvolvement:
+    category: other
+    label: Entity Permissive Involvement
+  dpv:EntityUninformed:
+    category: other
+    label: Entity Uninformed
+  dpv:EntityUnintendedInvolvement:
+    category: other
+    label: Entity Unintended Involvement
+  dpv:EnvironmentalProtection:
+    category: tom
+    label: Environmental Protection
+  dpv:Erase:
+    category: processing
+    label: Erase
+  dpv:EstablishContractualAgreement:
+    category: purpose
+    label: Establish Contractual Agreement
+  dpv:EvaluationOfIndividuals:
+    category: other
+    label: Evaluation of Individuals
+  dpv:EvaluationScoring:
+    category: other
+    label: Evaluation and Scoring
+  dpv:ExpectationStatus:
+    category: other
+    label: Expectation Status
+  dpv:Expected:
+    category: other
+    label: Expected
+  dpv:ExplicitlyExpressedConsent:
+    category: legal-basis
+    label: Explicitly Expressed Consent
+  dpv:Export:
+    category: processing
+    label: Export
+  dpv:ExpressedConsent:
+    category: legal-basis
+    label: Expressed Consent
+  dpv:FRIA:
+    category: tom
+    label: Fundamental Rights Impact Assessment (FRIA)
+  dpv:FederatedLocations:
+    category: other
+    label: Federated Locations
+  dpv:FeeNotRequired:
+    category: other
+    label: Fee Not Required
+  dpv:FeeRequired:
+    category: other
+    label: Fee Required
+  dpv:FeeRequirement:
+    category: other
+    label: Fee Requirement
+  dpv:FileSystemSecurity:
+    category: tom
+    label: File System Security
+  dpv:Filter:
+    category: processing
+    label: Filter
+  dpv:FireDepartment:
+    category: entity
+    label: Fire Department
+  dpv:FixedLocation:
+    category: other
+    label: Fixed Location
+  dpv:FixedMultipleLocations:
+    category: other
+    label: Fixed Multiple Locations
+  dpv:FixedOccurrencesDuration:
+    category: other
+    label: Fixed Occurrences Duration
+  dpv:FixedSingularLocation:
+    category: other
+    label: Fixed Singular Location
+  dpv:ForProfitOrganisation:
+    category: entity
+    label: For-Profit Organisation
+  dpv:Format:
+    category: processing
+    label: Format
+  dpv:FraudPreventionAndDetection:
+    category: purpose
+    label: Fraud Prevention and Detection
+  dpv:Frequency:
+    category: other
+    label: Frequency
+  dpv:FulfilmentOfContractualObligation:
+    category: purpose
+    label: Fulfilment of Contractual Obligation
+  dpv:FulfilmentOfObligation:
+    category: purpose
+    label: Fulfilment of Obligation
+  dpv:FullAutomation:
+    category: other
+    label: Full Automation
+  dpv:FullyRandomisedPseudonymisation:
+    category: tom
+    label: Fully Randomised Pseudonymisation
+  dpv:G2BContract:
+    category: legal-basis
+    label: Government-to-Business Contract
+  dpv:G2CContract:
+    category: legal-basis
+    label: Government-to-Consumer Contract
+  dpv:G2GContract:
+    category: legal-basis
+    label: Government-to-Government Contract
+  dpv:Generate:
+    category: processing
+    label: Generate
+  dpv:GeneratedData:
+    category: other
+    label: Generated Data
+  dpv:GeneratedPersonalData:
+    category: personal-data
+    label: Generated Personal Data
+  dpv:GeographicCoverage:
+    category: other
+    label: Geographic Coverage
+  dpv:GlobalScale:
+    category: other
+    label: Global Scale
+  dpv:GovernanceProcedures:
+    category: tom
+    label: Governance Procedures
+  dpv:GovernmentalOrganisation:
+    category: entity
+    label: Governmental Organisation
+  dpv:GraphicalNotice:
+    category: tom
+    label: Graphical Notice
+  dpv:GuardianOfDataSubject:
+    category: data-subject
+    label: Guardian(s) of Data Subject
+  dpv:GuardianOfHuman:
+    category: data-subject
+    label: Guardian(s) of Human
+  dpv:Guideline:
+    category: tom
+    label: Guideline
+  dpv:GuidelinesPrinciple:
+    category: tom
+    label: Guidelines Principle
+  dpv:HardwareSecurityProtocols:
+    category: tom
+    label: Hardware Security Protocols
+  dpv:HashFunctions:
+    category: tom
+    label: Hash Functions
+  dpv:HashMessageAuthenticationCode:
+    category: tom
+    label: Hash-based Message Authentication Code (HMAC)
+  dpv:HealthcareOrganisation:
+    category: entity
+    label: Healthcare Organisation
+  dpv:HighAutomation:
+    category: other
+    label: High Automation
+  dpv:HomomorphicEncryption:
+    category: tom
+    label: Homomorphic Encryption
+  dpv:Hospital:
+    category: entity
+    label: Hospital
+  dpv:HugeDataVolume:
+    category: other
+    label: Huge Data Volume
+  dpv:HugeScaleOfDataSubjects:
+    category: other
+    label: Huge Scale Of Data Subjects
+  dpv:HumanInvolved:
+    category: other
+    label: Human involved
+  dpv:HumanInvolvement:
+    category: other
+    label: Human Involvement
+  dpv:HumanInvolvementForControl:
+    category: other
+    label: Human Involvement for control
+  dpv:HumanInvolvementForDecision:
+    category: other
+    label: Human Involvement for decision
+  dpv:HumanInvolvementForInput:
+    category: other
+    label: Human Involvement for Input
+  dpv:HumanInvolvementForIntervention:
+    category: other
+    label: Human Involvement for intervention
+  dpv:HumanInvolvementForOversight:
+    category: other
+    label: Human Involvement for Oversight
+  dpv:HumanInvolvementForVerification:
+    category: other
+    label: Human Involvement for Verification
+  dpv:HumanNotInvolved:
+    category: other
+    label: Human not involved
+  dpv:HumanResourceManagement:
+    category: purpose
+    label: Human Resource Management
+  dpv:HumanSubject:
+    category: data-subject
+    label: Human Subject
+  dpv:IPRManagement:
+    category: tom
+    label: Intellectual Property Rights Management
+  dpv:IdentifyingPersonalData:
+    category: personal-data
+    label: Identifying Personal Data
+  dpv:IdentityAuthentication:
+    category: purpose
+    label: Identity Authentication
+  dpv:IdentityManagementMethod:
+    category: tom
+    label: Identity Management Method
+  dpv:IdentityVerification:
+    category: purpose
+    label: Identity Verification
+  dpv:Immigrant:
+    category: data-subject
+    label: Immigrant
+  dpv:Impact:
+    category: other
+    label: Impact
+  dpv:ImpactAssessment:
+    category: tom
+    label: Impact Assessment
+  dpv:ImpliedConsent:
+    category: legal-basis
+    label: Implied Consent
+  dpv:Importance:
+    category: other
+    label: Importance
+  dpv:ImproveExistingProductsAndServices:
+    category: purpose
+    label: Improve Existing Products and Services
+  dpv:ImproveHealthcare:
+    category: purpose
+    label: Improve Healthcare
+  dpv:ImproveInternalCRMProcesses:
+    category: purpose
+    label: Improve Internal CRM Processes
+  dpv:ImprovePublicServices:
+    category: purpose
+    label: Improve Public Services
+  dpv:ImproveTransportMobility:
+    category: purpose
+    label: Improve Transport and Mobility
+  dpv:IncidentManagementProcedures:
+    category: tom
+    label: Incident Management Procedures
+  dpv:IncidentReportingCommunication:
+    category: tom
+    label: Incident Reporting Communication
+  dpv:IncorrectData:
+    category: other
+    label: Incorrect Data
+  dpv:IncreaseServiceRobustness:
+    category: purpose
+    label: Increase Service Robustness
+  dpv:IndeterminateDuration:
+    category: other
+    label: Indeterminate Duration
+  dpv:IndustryConsortium:
+    category: entity
+    label: Industry Consortium
+  dpv:Infer:
+    category: processing
+    label: Infer
+  dpv:InferredData:
+    category: other
+    label: Inferred Data
+  dpv:InferredPersonalData:
+    category: personal-data
+    label: Inferred Personal Data
+  dpv:InformationAudit:
+    category: tom
+    label: Information Audit
+  dpv:InformationFlowControl:
+    category: tom
+    label: Information Flow Control
+  dpv:InformationSecurityPolicy:
+    category: tom
+    label: Information Security Policy
+  dpv:InformedConsent:
+    category: legal-basis
+    label: Informed Consent
+  dpv:InnovativeUseOfExistingTechnology:
+    category: other
+    label: Innovative Use of Existing Technologies
+  dpv:InnovativeUseOfNewTechnologies:
+    category: other
+    label: Innovative Use of New Technologies
+  dpv:InnovativeUseOfTechnology:
+    category: other
+    label: Innovative use of Technology
+  dpv:IntellectualPropertyData:
+    category: other
+    label: Intellectual Property Data
+  dpv:Intended:
+    category: other
+    label: Intended
+  dpv:IntentionStatus:
+    category: other
+    label: Intention Status
+  dpv:InternalResourceOptimisation:
+    category: purpose
+    label: Internal Resource Optimisation
+  dpv:InternationalOrganisation:
+    category: entity
+    label: International Organisation
+  dpv:IntrusionDetectionSystem:
+    category: tom
+    label: Intrusion Detection System
+  dpv:InvolvementStatus:
+    category: other
+    label: Involvement Status
+  dpv:JITNotice:
+    category: tom
+    label: Just-in-time Notice
+  dpv:JobApplicant:
+    category: data-subject
+    label: Job Applicant
+  dpv:JointDataControllers:
+    category: entity
+    label: Joint Data Controllers
+  dpv:JointDataControllersAgreement:
+    category: legal-basis
+    label: Joint Data Controllers Agreement
+  dpv:JudicialOrganisation:
+    category: entity
+    label: Judicial Organisation
+  dpv:Justification:
+    category: other
+    label: Justification
+  dpv:LargeDataVolume:
+    category: other
+    label: Large Data Volume
+  dpv:LargeScaleOfDataSubjects:
+    category: other
+    label: Large Scale Of Data Subjects
+  dpv:LargeScaleProcessing:
+    category: other
+    label: Large Scale Processing
+  dpv:Law:
+    category: other
+    label: Law
+  dpv:LawEnforcementOrganisation:
+    category: entity
+    label: Law Enforcement Organisation
+  dpv:Lawful:
+    category: other
+    label: Lawful
+  dpv:Lawfulness:
+    category: other
+    label: Lawfulness
+  dpv:LawfulnessUnkown:
+    category: other
+    label: Lawfulness Unknown
+  dpv:LayeredNotice:
+    category: tom
+    label: Layered Notice
+  dpv:LegalAgreement:
+    category: tom
+    label: Legal Agreement
+  dpv:LegalBasis:
+    category: legal-basis
+    label: Legal Basis
+  dpv:LegalCompliance:
+    category: purpose
+    label: Legal Compliance
+  dpv:LegalComplianceAssessment:
+    category: tom
+    label: Legal Compliance Assessment
+  dpv:LegalComplianceAudit:
+    category: tom
+    label: Legal Compliance Audit
+  dpv:LegalEntity:
+    category: entity
+    label: Legal Entity
+  dpv:LegalMeasure:
+    category: tom
+    label: Legal Measure
+  dpv:LegalObligation:
+    category: legal-basis
+    label: Legal Obligation
+  dpv:LegalObligationCompleted:
+    category: other
+    label: Legal ObligationCompleted
+  dpv:LegalObligationOngoing:
+    category: other
+    label: Legal ObligationOngoing
+  dpv:LegalObligationPending:
+    category: other
+    label: Legal ObligationPending
+  dpv:LegalObligationStatus:
+    category: other
+    label: Legal ObligationStatus
+  dpv:LegitimateInterest:
+    category: legal-basis
+    label: Legitimate Interest
+  dpv:LegitimateInterestAssessment:
+    category: tom
+    label: Legitimate Interest Assessment
+  dpv:LegitimateInterestInformed:
+    category: other
+    label: Legitimate InterestInformed
+  dpv:LegitimateInterestNotObjected:
+    category: other
+    label: Legitimate InterestNotObjected
+  dpv:LegitimateInterestObjected:
+    category: other
+    label: Legitimate InterestObjected
+  dpv:LegitimateInterestOfController:
+    category: legal-basis
+    label: Legitimate Interest of Controller
+  dpv:LegitimateInterestOfDataSubject:
+    category: legal-basis
+    label: Legitimate Interest of Data Subject
+  dpv:LegitimateInterestOfThirdParty:
+    category: legal-basis
+    label: Legitimate Interest of Third Party
+  dpv:LegitimateInterestStatus:
+    category: other
+    label: Legitimate InterestStatus
+  dpv:LegitimateInterestUninformed:
+    category: other
+    label: Legitimate InterestUninformed
+  dpv:LicenseAgreement:
+    category: legal-basis
+    label: License Agreement
+  dpv:Likelihood:
+    category: other
+    label: Likelihood
+  dpv:LocalEnvironmentScale:
+    category: other
+    label: Local Environment Scale
+  dpv:LocalLocation:
+    category: other
+    label: Local Location
+  dpv:LocalityScale:
+    category: other
+    label: Locality Scale
+  dpv:Location:
+    category: other
+    label: Location
+  dpv:LocationFixture:
+    category: other
+    label: Location Fixture
+  dpv:LocationLocality:
+    category: other
+    label: Location Locality
+  dpv:LoggingPolicy:
+    category: tom
+    label: Logging Policy
+  dpv:MaintainFraudDatabase:
+    category: purpose
+    label: Maintain Fraud Database
+  dpv:MakeAvailable:
+    category: processing
+    label: Make Available
+  dpv:ManageConsent:
+    category: other
+    label: Manage Consent
+  dpv:ManagementStandard:
+    category: tom
+    label: Management Standard
+  dpv:Marketing:
+    category: purpose
+    label: Marketing
+  dpv:Match:
+    category: processing
+    label: Match
+  dpv:MediumDataVolume:
+    category: other
+    label: Medium Data Volume
+  dpv:MediumScaleOfDataSubjects:
+    category: other
+    label: Medium Scale Of Data Subjects
+  dpv:MediumScaleProcessing:
+    category: other
+    label: Medium Scale Processing
+  dpv:Member:
+    category: data-subject
+    label: Member
+  dpv:MemberPartnerManagement:
+    category: purpose
+    label: Members and Partners Management
+  dpv:MentallyVulnerableDataSubject:
+    category: data-subject
+    label: Mentally Vulnerable Data Subject
+  dpv:MentallyVulnerableHuman:
+    category: data-subject
+    label: Mentally Vulnerable Human
+  dpv:MessageAuthenticationCodes:
+    category: tom
+    label: Message Authentication Codes (MAC)
+  dpv:MetadataManagement:
+    category: tom
+    label: Metadata Management
+  dpv:MisusePreventionAndDetection:
+    category: purpose
+    label: Misuse, Prevention and Detection
+  dpv:MobilePlatformSecurity:
+    category: tom
+    label: Mobile Platform Security
+  dpv:Modify:
+    category: processing
+    label: Modify
+  dpv:Monitor:
+    category: processing
+    label: Monitor
+  dpv:MonitoringPolicy:
+    category: tom
+    label: Monitoring Policy
+  dpv:MonotonicCounterPseudonymisation:
+    category: tom
+    label: Monotonic Counter Pseudonymisation
+  dpv:Move:
+    category: processing
+    label: Move
+  dpv:MultiFactorAuthentication:
+    category: tom
+    label: Multi-Factor Authentication (MFA)
+  dpv:MultiNationalScale:
+    category: other
+    label: Multi National Scale
+  dpv:NDA:
+    category: tom
+    label: Non-Disclosure Agreement (NDA)
+  dpv:NationalAuthority:
+    category: entity
+    label: National Authority
+  dpv:NationalScale:
+    category: other
+    label: National Scale
+  dpv:NaturalPerson:
+    category: entity
+    label: Natural Person
+  dpv:NearlyGlobalScale:
+    category: other
+    label: Nearly Global Scale
+  dpv:Necessity:
+    category: other
+    label: Necessity
+  dpv:NegotiateContract:
+    category: other
+    label: Negotiate Contract
+  dpv:NegotiatedContract:
+    category: legal-basis
+    label: Negotiated Contract
+  dpv:NetworkProxyRouting:
+    category: tom
+    label: Network Proxy Routing
+  dpv:NetworkSecurityProtocols:
+    category: tom
+    label: Network Security Protocols
+  dpv:NonCitizen:
+    category: data-subject
+    label: Non-Citizen
+  dpv:NonCommercialPurpose:
+    category: purpose
+    label: Non-commercial Purpose
+  dpv:NonCommercialResearch:
+    category: purpose
+    label: Non-Commercial Research
+  dpv:NonCompliant:
+    category: other
+    label: Non Compliant
+  dpv:NonConformant:
+    category: other
+    label: NonConformant
+  dpv:NonGovernmentalOrganisation:
+    category: entity
+    label: Non-Governmental Organisation
+  dpv:NonPersonalData:
+    category: other
+    label: Non-Personal Data
+  dpv:NonPersonalDataProcess:
+    category: other
+    label: Non-Personal Data Process
+  dpv:NonProfitOrganisation:
+    category: entity
+    label: Non-Profit Organisation
+  dpv:NonPublicDataSource:
+    category: other
+    label: Non-Public Data Source
+  dpv:NotApplicable:
+    category: other
+    label: Not Applicable
+  dpv:NotAutomated:
+    category: other
+    label: Not Automated
+  dpv:NotAvailable:
+    category: other
+    label: Not Available
+  dpv:NotInvolved:
+    category: other
+    label: Not Involved
+  dpv:NotRequired:
+    category: other
+    label: Not Required
+  dpv:Notice:
+    category: tom
+    label: Notice
+  dpv:NoticeCommunicated:
+    category: other
+    label: Notice Communicated
+  dpv:NoticeGenerated:
+    category: other
+    label: Notice Generated
+  dpv:NoticeIcon:
+    category: other
+    label: Notice Icon
+  dpv:NoticeLatest:
+    category: other
+    label: Notice Latest
+  dpv:NoticeLayer:
+    category: other
+    label: Notice Layer
+  dpv:NoticeStale:
+    category: other
+    label: Notice Stale
+  dpv:NoticeStatus:
+    category: other
+    label: Notice Status
+  dpv:NoticeUnused:
+    category: other
+    label: Notice Unused
+  dpv:NoticeUpdated:
+    category: other
+    label: Notice Updated
+  dpv:NoticeUsed:
+    category: other
+    label: Notice Used
+  dpv:Notification:
+    category: tom
+    label: Notification
+  dpv:NotificationCompleted:
+    category: other
+    label: Notification Completed
+  dpv:NotificationFailed:
+    category: other
+    label: Notification Failed
+  dpv:NotificationNotNeeded:
+    category: other
+    label: Notification Not Needed
+  dpv:NotificationOngoing:
+    category: other
+    label: Notification Ongoing
+  dpv:NotificationPlanned:
+    category: other
+    label: Notification Planned
+  dpv:NotificationStatus:
+    category: other
+    label: Notification Status
+  dpv:ObjectingToProcess:
+    category: other
+    label: Objecting to Process
+  dpv:Obligation:
+    category: other
+    label: Obligation
+  dpv:ObligationFulfilled:
+    category: other
+    label: Obligation Fulfilled
+  dpv:ObligationUnfulfilled:
+    category: other
+    label: Obligation Unfulfilled
+  dpv:ObligationViolated:
+    category: other
+    label: Obligation Violated
+  dpv:Observe:
+    category: processing
+    label: Observe
+  dpv:ObservedData:
+    category: other
+    label: Observed Data
+  dpv:ObservedPersonalData:
+    category: personal-data
+    label: Observed Personal Data
+  dpv:Obtain:
+    category: processing
+    label: Obtain
+  dpv:ObtainConsent:
+    category: other
+    label: Obtain Consent
+  dpv:OfferContract:
+    category: other
+    label: Offer Contract
+  dpv:OfficialAuthorityExerciseCompleted:
+    category: other
+    label: Official Authority Exercise Completed
+  dpv:OfficialAuthorityExerciseOngoing:
+    category: other
+    label: Official Authority Exercise Ongoing
+  dpv:OfficialAuthorityExercisePending:
+    category: other
+    label: Official Authority Exercise Pending
+  dpv:OfficialAuthorityExerciseStatus:
+    category: other
+    label: Official Authority Exercise Status
+  dpv:OfficialAuthorityOfController:
+    category: legal-basis
+    label: Official Authority of Controller
+  dpv:OftenFrequency:
+    category: other
+    label: Often Frequency
+  dpv:OperatingSystemSecurity:
+    category: tom
+    label: Operating System Security
+  dpv:OptimisationForConsumer:
+    category: purpose
+    label: Optimisation for Consumer
+  dpv:OptimisationForController:
+    category: purpose
+    label: Optimisation for Controller
+  dpv:OptimiseUserInterface:
+    category: purpose
+    label: Optimise User Interface
+  dpv:OptingInToProcess:
+    category: other
+    label: Opting in to Process
+  dpv:OptingOutFromProcess:
+    category: other
+    label: Opting out of Process
+  dpv:Optional:
+    category: other
+    label: Optional
+  dpv:OralNotice:
+    category: tom
+    label: Oral Notice
+  dpv:Organisation:
+    category: entity
+    label: Organisation
+  dpv:OrganisationComplianceManagement:
+    category: purpose
+    label: Organisation Compliance Management
+  dpv:OrganisationGovernance:
+    category: purpose
+    label: Organisation Governance
+  dpv:OrganisationRiskManagement:
+    category: purpose
+    label: Organisation Risk Management
+  dpv:OrganisationalMeasure:
+    category: tom
+    label: Organisational Measure
+  dpv:OrganisationalUnit:
+    category: entity
+    label: Organisational Unit
+  dpv:Organise:
+    category: processing
+    label: Organise
+  dpv:PIA:
+    category: tom
+    label: Privacy Impact Assessment (PIA)
+  dpv:ParentLegalEntity:
+    category: entity
+    label: Parent Legal Entity
+  dpv:ParentOfDataSubject:
+    category: data-subject
+    label: Parent(s) of Data Subject
+  dpv:ParentOfHuman:
+    category: data-subject
+    label: Parent of Human
+  dpv:PartialAutomation:
+    category: other
+    label: Partial Automation
+  dpv:PartiallyCompliant:
+    category: other
+    label: Partially Compliant
+  dpv:Participant:
+    category: data-subject
+    label: Participant
+  dpv:PassiveRight:
+    category: other
+    label: Passive Right
+  dpv:PassivelyInvolved:
+    category: other
+    label: Passively Involved
+  dpv:PasswordAuthentication:
+    category: tom
+    label: Password Authentication
+  dpv:Patient:
+    category: data-subject
+    label: Patient
+  dpv:PaymentManagement:
+    category: purpose
+    label: Payment Management
+  dpv:PenetrationTestingMethods:
+    category: tom
+    label: Penetration Testing Methods
+  dpv:Permission:
+    category: other
+    label: Permission
+  dpv:PermissionManagement:
+    category: tom
+    label: Permission Management
+  dpv:PermissionNotUtilised:
+    category: other
+    label: Permission Not Utilised
+  dpv:PermissionUtilised:
+    category: other
+    label: Permission Utilised
+  dpv:PersonalData:
+    category: personal-data
+    label: Personal Data
+  dpv:PersonalDataAudit:
+    category: tom
+    label: Personal Data Audit
+  dpv:PersonalDataHandling:
+    category: other
+    label: Personal Data Handling
+  dpv:PersonalDataProcess:
+    category: other
+    label: Personal Data Process
+  dpv:Personalisation:
+    category: purpose
+    label: Personalisation
+  dpv:PersonalisedAdvertising:
+    category: purpose
+    label: Personalised Advertising
+  dpv:PersonalisedBenefits:
+    category: purpose
+    label: Personalised Benefits
+  dpv:PersonnelBehaviourMonitoring:
+    category: purpose
+    label: Personnel Behaviour Monitoring
+  dpv:PersonnelHiring:
+    category: purpose
+    label: Personnel Hiring
+  dpv:PersonnelManagement:
+    category: purpose
+    label: Personnel Management
+  dpv:PersonnelMonitoring:
+    category: purpose
+    label: Personnel Monitoring
+  dpv:PersonnelOffboarding:
+    category: purpose
+    label: Personnel Offboarding
+  dpv:PersonnelOnboarding:
+    category: purpose
+    label: Personnel Onboarding
+  dpv:PersonnelPayment:
+    category: purpose
+    label: Personnel Payment
+  dpv:PersonnelPerformanceEvaluation:
+    category: purpose
+    label: Personnel Performance Evaluation
+  dpv:PersonnelPerformanceManagement:
+    category: purpose
+    label: Personnel Performance Management
+  dpv:PersonnelPerformanceMonitoring:
+    category: purpose
+    label: Personnel Performance Monitoring
+  dpv:PersonnelPerformancePrediction:
+    category: purpose
+    label: Personnel Performance Prediction
+  dpv:PersonnelPromotionManagement:
+    category: purpose
+    label: Personnel Promotion Management
+  dpv:PersonnelTerminationManagement:
+    category: purpose
+    label: Personnel Termination Management
+  dpv:PersonnelWorkloadManagement:
+    category: purpose
+    label: Personnel Workload Management
+  dpv:PhysicalAccessControlMethod:
+    category: tom
+    label: Physical Access Control Method
+  dpv:PhysicalAuthentication:
+    category: tom
+    label: Physical Authentication
+  dpv:PhysicalAuthorisation:
+    category: tom
+    label: Physical Authorisation
+  dpv:PhysicalDeviceSecurity:
+    category: tom
+    label: Physical Device Security
+  dpv:PhysicalInterceptionProtection:
+    category: tom
+    label: Physical Interception Protection
+  dpv:PhysicalInterruptionProtection:
+    category: tom
+    label: Physical Interruption Protection
+  dpv:PhysicalMeasure:
+    category: tom
+    label: Physical Measure
+  dpv:PhysicalNetworkSecurity:
+    category: tom
+    label: Physical Network Security
+  dpv:PhysicalSecureStorage:
+    category: tom
+    label: Physical Secure Storage
+  dpv:PhysicalSupplySecurity:
+    category: tom
+    label: Physical Supply Security
+  dpv:PhysicalSurveillance:
+    category: tom
+    label: Physical Surveillance
+  dpv:Policy:
+    category: tom
+    label: Policy
+  dpv:PoliticalCampaign:
+    category: purpose
+    label: Political Campaign
+  dpv:PostQuantumCryptography:
+    category: tom
+    label: Post-Quantum Cryptography
+  dpv:PostedNotice:
+    category: tom
+    label: Posted Notice
+  dpv:PrimaryImportance:
+    category: other
+    label: Primary Importance
+  dpv:Principle:
+    category: tom
+    label: Principle
+  dpv:PrintedNotice:
+    category: tom
+    label: Printed Notice
+  dpv:PrivacyByDefault:
+    category: tom
+    label: Privacy by Default
+  dpv:PrivacyByDesign:
+    category: tom
+    label: Privacy by Design
+  dpv:PrivacyNotice:
+    category: tom
+    label: Privacy Notice
+  dpv:PrivacyPreservingProtocol:
+    category: tom
+    label: Privacy Preserving Protocol
+  dpv:PrivateInformationRetrieval:
+    category: tom
+    label: Private Information Retrieval
+  dpv:PrivateLocation:
+    category: other
+    label: Private Location
+  dpv:PrivateSectorBody:
+    category: entity
+    label: Private Sector Body
+  dpv:Process:
+    category: other
+    label: Process
+  dpv:Processing:
+    category: processing
+    label: Processing
+  dpv:ProcessingCondition:
+    category: other
+    label: Processing Condition
+  dpv:ProcessingContext:
+    category: other
+    label: Processing Context
+  dpv:ProcessingDuration:
+    category: other
+    label: Processing Duration
+  dpv:ProcessingLocation:
+    category: other
+    label: Processing Location
+  dpv:ProcessingScale:
+    category: other
+    label: Processing Scale
+  dpv:ProfessionalTraining:
+    category: tom
+    label: Professional Training
+  dpv:Profiling:
+    category: processing
+    label: Profiling
+  dpv:Prohibition:
+    category: other
+    label: Prohibition
+  dpv:ProhibitionFulfilled:
+    category: other
+    label: Prohibition Fulfilled
+  dpv:ProhibitionViolated:
+    category: other
+    label: Prohibition Violated
+  dpv:ProtectionOfIPR:
+    category: purpose
+    label: Protection of Intellectual Property Rights
+  dpv:ProtectionOfNationalSecurity:
+    category: purpose
+    label: Protection of National Security
+  dpv:ProtectionOfPublicSecurity:
+    category: purpose
+    label: Protection of Public Security
+  dpv:ProvideConsent:
+    category: other
+    label: Provide Consent
+  dpv:ProvideEventRecommendations:
+    category: purpose
+    label: Provide Event Recommendations
+  dpv:ProvideOfficialStatistics:
+    category: purpose
+    label: Provide Official Statistics
+  dpv:ProvidePersonalisedRecommendations:
+    category: purpose
+    label: Provide Personalised Recommendations
+  dpv:ProvideProductRecommendations:
+    category: purpose
+    label: Provide Product Recommendations
+  dpv:ProvidedData:
+    category: other
+    label: Provided Data
+  dpv:ProvidedPersonalData:
+    category: personal-data
+    label: Provided Personal Data
+  dpv:ProviderStandardFormContract:
+    category: legal-basis
+    label: Provider Standard Form Contract
+  dpv:Pseudonymisation:
+    category: tom
+    label: Pseudonymisation
+  dpv:Pseudonymise:
+    category: processing
+    label: Pseudonymise
+  dpv:PseudonymisedData:
+    category: personal-data
+    label: Pseudonymised Data
+  dpv:PublicBenefit:
+    category: purpose
+    label: Public Benefit
+  dpv:PublicDataSource:
+    category: other
+    label: Public Data Source
+  dpv:PublicInterest:
+    category: legal-basis
+    label: Public Interest
+  dpv:PublicInterestCompleted:
+    category: other
+    label: Public Interest Completed
+  dpv:PublicInterestObjected:
+    category: other
+    label: Public Interest Objected
+  dpv:PublicInterestOngoing:
+    category: other
+    label: Public Interest Ongoing
+  dpv:PublicInterestPending:
+    category: other
+    label: Public Interest Pending
+  dpv:PublicInterestStatus:
+    category: other
+    label: Public Interest Status
+  dpv:PublicLocation:
+    category: other
+    label: Public Location
+  dpv:PublicPolicyMaking:
+    category: purpose
+    label: Public Policy Making
+  dpv:PublicRegisterOfEntities:
+    category: other
+    label: Public Register of Entities
+  dpv:PublicRelations:
+    category: purpose
+    label: Public Relations
+  dpv:PublicSectorBody:
+    category: entity
+    label: Public Sector Body
+  dpv:Purpose:
+    category: purpose
+    label: Purpose
+  dpv:QuantumCryptography:
+    category: tom
+    label: Quantum Cryptography
+  dpv:Query:
+    category: processing
+    label: Query
+  dpv:RNGPseudonymisation:
+    category: tom
+    label: RNG Pseudonymisation
+  dpv:ROPA:
+    category: tom
+    label: Records of Processing Activities
+  dpv:RandomLocation:
+    category: other
+    label: Random Location
+  dpv:ReaffirmConsent:
+    category: other
+    label: Reaffirm Consent
+  dpv:RecertificationPolicy:
+    category: tom
+    label: Recertification Policy
+  dpv:Recipient:
+    category: entity
+    label: Recipient
+  dpv:RecipientInformed:
+    category: other
+    label: Recipient Informed
+  dpv:RecipientUninformed:
+    category: other
+    label: Recipient Uninformed
+  dpv:Record:
+    category: processing
+    label: Record
+  dpv:RecordManagement:
+    category: purpose
+    label: Record Management
+  dpv:RecordsOfActivities:
+    category: tom
+    label: Records of Activities
+  dpv:RecruitmentAdvertising:
+    category: purpose
+    label: Recruitment Advertising
+  dpv:RecruitmentApplicantBackgroundCheck:
+    category: purpose
+    label: Recruitment Applicant Background Check
+  dpv:RecruitmentApplicantCriminalBackgroundCheck:
+    category: purpose
+    label: Recruitment Applicant Criminal Background Check
+  dpv:RecruitmentApplicantInformationAuthentication:
+    category: purpose
+    label: Recruitment Applicant Information Authentication
+  dpv:RecruitmentApplicantSelection:
+    category: purpose
+    label: Recruitment Applicant Selection
+  dpv:RecruitmentApplicationAnalysis:
+    category: purpose
+    label: Recruitment Application Analysis
+  dpv:RecruitmentApplicationManagement:
+    category: purpose
+    label: Recruitment Application Management
+  dpv:RecruitmentApplicationScreening:
+    category: purpose
+    label: Recruitment Application Screening
+  dpv:RecruitmentInterviewAnalysis:
+    category: purpose
+    label: Recruitment Interview Analysis
+  dpv:RecruitmentInterviewAssessment:
+    category: purpose
+    label: Recruitment Interview Assessment
+  dpv:RecruitmentInterviewManagement:
+    category: purpose
+    label: Recruitment Interview Management
+  dpv:RecruitmentInterviewScheduling:
+    category: purpose
+    label: Recruitment Interview Scheduling
+  dpv:RecruitmentManagement:
+    category: purpose
+    label: Recruitment Management
+  dpv:RecruitmentTargetedAdvertising:
+    category: purpose
+    label: Targeted Recruitment Advertising
+  dpv:Reformat:
+    category: processing
+    label: Reformat
+  dpv:RefuseConsent:
+    category: other
+    label: Refuse Consent
+  dpv:RefuseContract:
+    category: other
+    label: Refuse Contract
+  dpv:Region:
+    category: other
+    label: Region
+  dpv:RegionalAuthority:
+    category: entity
+    label: Regional Authority
+  dpv:RegionalScale:
+    category: other
+    label: Regional Scale
+  dpv:RegulatorySandbox:
+    category: tom
+    label: Regulatory Sandbox
+  dpv:ReligiousAssociations:
+    category: entity
+    label: Religious Associations
+  dpv:RemoteLocation:
+    category: other
+    label: Remote Location
+  dpv:Remove:
+    category: processing
+    label: Remove
+  dpv:RenewedConsentGiven:
+    category: other
+    label: Renewed Consent Given
+  dpv:RepairImpairments:
+    category: purpose
+    label: Repair Impairments
+  dpv:Representative:
+    category: entity
+    label: Representative
+  dpv:RequestAccepted:
+    category: other
+    label: Request Accepted
+  dpv:RequestAcknowledged:
+    category: other
+    label: Request Acknowledged
+  dpv:RequestActionDelayed:
+    category: other
+    label: Request Action Delayed
+  dpv:RequestFulfilled:
+    category: other
+    label: Request Fulfilled
+  dpv:RequestInitiated:
+    category: other
+    label: Request Initiated
+  dpv:RequestRejected:
+    category: other
+    label: Request Rejected
+  dpv:RequestRequiredActionPerformed:
+    category: other
+    label: Request Required Action Performed
+  dpv:RequestRequiresAction:
+    category: other
+    label: Request Requires Action
+  dpv:RequestStatus:
+    category: other
+    label: Request Status
+  dpv:RequestStatusQuery:
+    category: other
+    label: Request Status Query
+  dpv:RequestUnfulfilled:
+    category: other
+    label: Request Unfulfilled
+  dpv:RequestedServiceProvision:
+    category: purpose
+    label: Requested Service Provision
+  dpv:Required:
+    category: other
+    label: Required
+  dpv:ResearchAndDevelopment:
+    category: purpose
+    label: Research and Development
+  dpv:ResidualRisk:
+    category: other
+    label: Residual Risk
+  dpv:Restrict:
+    category: processing
+    label: Restrict
+  dpv:Retrieve:
+    category: processing
+    label: Retrieve
+  dpv:ReversingProcessEffects:
+    category: other
+    label: Reversing Process Effects
+  dpv:ReversingProcessInput:
+    category: other
+    label: Reversing Process Input
+  dpv:ReversingProcessOutput:
+    category: other
+    label: Reversing Process Output
+  dpv:ReviewImpactAssessment:
+    category: tom
+    label: Review Impact Assessment
+  dpv:ReviewProcedure:
+    category: tom
+    label: Review Procedure
+  dpv:Right:
+    category: other
+    label: Right
+  dpv:RightExerciseActivity:
+    category: tom
+    label: Right Exercise Activity
+  dpv:RightExerciseNotice:
+    category: tom
+    label: Right Exercise Notice
+  dpv:RightExerciseRecord:
+    category: tom
+    label: Right Exercise Record
+  dpv:RightFulfilmentNotice:
+    category: tom
+    label: Right Fulfilment Notice
+  dpv:RightNonFulfilmentNotice:
+    category: tom
+    label: Right Non-Fulfilment Notice
+  dpv:RightNotice:
+    category: tom
+    label: Right Notice
+  dpv:RightsFulfillment:
+    category: purpose
+    label: Rights Fulfillment
+  dpv:RightsImpactAssessment:
+    category: tom
+    label: Rights Impact Assessment
+  dpv:RightsManagement:
+    category: tom
+    label: Rights Management
+  dpv:Risk:
+    category: other
+    label: Risk
+  dpv:RiskAssessment:
+    category: tom
+    label: Risk Assessment
+  dpv:RiskConcept:
+    category: other
+    label: Risk Concept
+  dpv:RiskLevel:
+    category: other
+    label: Risk Level
+  dpv:RiskMitigationMeasure:
+    category: tom
+    label: Risk Mitigation Measure
+  dpv:Rule:
+    category: other
+    label: Rule
+  dpv:RuleFulfilled:
+    category: other
+    label: Rule Fulfilled
+  dpv:RuleFulfilmentStatus:
+    category: other
+    label: Rule Fulfilment Status
+  dpv:RuleUnfulfilled:
+    category: other
+    label: Rule Unfulfilled
+  dpv:RuleViolated:
+    category: other
+    label: Rule Violated
+  dpv:SMEOrganisation:
+    category: entity
+    label: SME Organisation
+  dpv:Safeguard:
+    category: tom
+    label: Safeguard
+  dpv:SafeguardForDataTransfer:
+    category: tom
+    label: Safeguard for Data Transfer
+  dpv:Scale:
+    category: other
+    label: Scale
+  dpv:ScientificResearch:
+    category: purpose
+    label: Scientific Research
+  dpv:Scope:
+    category: other
+    label: Scope
+  dpv:ScoringOfIndividuals:
+    category: other
+    label: Scoring of Individuals
+  dpv:Screen:
+    category: processing
+    label: Screen
+  dpv:Seal:
+    category: tom
+    label: Seal
+  dpv:SearchFunctionalities:
+    category: purpose
+    label: Search Functionalities
+  dpv:SecondaryImportance:
+    category: other
+    label: Secondary Importance
+  dpv:SecretSharingSchemes:
+    category: tom
+    label: Secret Sharing Schemes
+  dpv:Sector:
+    category: other
+    label: Sector
+  dpv:SecureMultiPartyComputation:
+    category: tom
+    label: Secure Multi-Party Computation
+  dpv:SecureProcessingEnvironment:
+    category: tom
+    label: Secure Processing Environment
+  dpv:SecurityAssessment:
+    category: tom
+    label: Security Assessment
+  dpv:SecurityAudit:
+    category: tom
+    label: Security Audit
+  dpv:SecurityIncidentNotice:
+    category: tom
+    label: Security Incident Notice
+  dpv:SecurityIncidentNotification:
+    category: tom
+    label: Security Incident Notification
+  dpv:SecurityIncidentRecord:
+    category: tom
+    label: Security Incident Record
+  dpv:SecurityKnowledgeTraining:
+    category: tom
+    label: Security Knowledge Training
+  dpv:SecurityMethod:
+    category: tom
+    label: Security Method
+  dpv:SecurityProcedure:
+    category: tom
+    label: Security Procedure
+  dpv:SecurityRoleProcedures:
+    category: tom
+    label: Security Role Procedures
+  dpv:SellDataToThirdParties:
+    category: purpose
+    label: Sell Data to Third Parties
+  dpv:SellInsightsFromData:
+    category: purpose
+    label: Sell Insights from Data
+  dpv:SellProducts:
+    category: purpose
+    label: Sell Products
+  dpv:SellProductsToDataSubject:
+    category: purpose
+    label: Sell Products to Data Subject
+  dpv:SensitiveData:
+    category: other
+    label: Sensitive Data
+  dpv:SensitiveNonPersonalData:
+    category: other
+    label: Sensitive Non Personal Data
+  dpv:SensitivePersonalData:
+    category: personal-data
+    label: Sensitive Personal Data
+  dpv:SensitivityLevel:
+    category: other
+    label: Sensitivity Level
+  dpv:Service:
+    category: other
+    label: Service
+  dpv:ServiceConsumer:
+    category: entity
+    label: Service Consumer
+  dpv:ServiceLevelAgreement:
+    category: legal-basis
+    label: Service Legvel Agreement (SLA)
+  dpv:ServiceOptimisation:
+    category: purpose
+    label: Service Optimisation
+  dpv:ServicePersonalisation:
+    category: purpose
+    label: Service Personalisation
+  dpv:ServiceProvider:
+    category: entity
+    label: Service Provider
+  dpv:ServiceProvision:
+    category: purpose
+    label: Service Provision
+  dpv:ServiceRegistration:
+    category: purpose
+    label: Service Registration
+  dpv:ServiceUsageAnalytics:
+    category: purpose
+    label: Service Usage Analytics
+  dpv:Severity:
+    category: other
+    label: Severity
+  dpv:Share:
+    category: processing
+    label: Share
+  dpv:SingleSignOn:
+    category: tom
+    label: Single Sign On
+  dpv:SingularDataVolume:
+    category: other
+    label: Singular Data Volume
+  dpv:SingularFrequency:
+    category: other
+    label: Singular Frequency
+  dpv:SingularScaleOfDataSubjects:
+    category: other
+    label: Singular Scale Of Data Subjects
+  dpv:SmallDataVolume:
+    category: other
+    label: Small Data Volume
+  dpv:SmallScaleOfDataSubjects:
+    category: other
+    label: Small Scale Of Data Subjects
+  dpv:SmallScaleProcessing:
+    category: other
+    label: Small Scale Processing
+  dpv:SocialMediaMarketing:
+    category: purpose
+    label: Social Media Marketing
+  dpv:SpecialCategoryPersonalData:
+    category: personal-data
+    label: Special Category Personal Data
+  dpv:SporadicDataVolume:
+    category: other
+    label: Sporadic Data Volume
+  dpv:SporadicFrequency:
+    category: other
+    label: Sporadic Frequency
+  dpv:SporadicScaleOfDataSubjects:
+    category: other
+    label: Sporadic Scale Of Data Subjects
+  dpv:StaffTraining:
+    category: tom
+    label: Staff Training
+  dpv:Standard:
+    category: tom
+    label: Standard
+  dpv:StandardFormContract:
+    category: legal-basis
+    label: Standard Form Contract
+  dpv:StandardsConformance:
+    category: tom
+    label: Standards Conformance
+  dpv:StartupOrganisation:
+    category: entity
+    label: Startup Organisation
+  dpv:StatisticalConfidentialityAgreement:
+    category: tom
+    label: Statistical Confidentiality Agreement
+  dpv:StatisticallyConfidentialData:
+    category: other
+    label: Statistically Confidential Data
+  dpv:Status:
+    category: other
+    label: Status
+  dpv:StorageCondition:
+    category: other
+    label: Storage Condition
+  dpv:StorageDeletion:
+    category: other
+    label: Storage Deletion
+  dpv:StorageDuration:
+    category: other
+    label: Storage Duration
+  dpv:StorageLocation:
+    category: other
+    label: Storage Location
+  dpv:StorageRestoration:
+    category: other
+    label: Storage Restoration
+  dpv:Store:
+    category: processing
+    label: Store
+  dpv:Structure:
+    category: processing
+    label: Structure
+  dpv:Student:
+    category: data-subject
+    label: Student
+  dpv:SubProcessorAgreement:
+    category: legal-basis
+    label: Sub-Processor Agreement
+  dpv:Subscriber:
+    category: data-subject
+    label: Subscriber
+  dpv:SubsidiaryLegalEntity:
+    category: entity
+    label: Subsidiary Legal Entity
+  dpv:SupportContractNegotiation:
+    category: tom
+    label: Support Contract Negotiation
+  dpv:SupportEntityDecisionMaking:
+    category: tom
+    label: Support Entity Decision Making
+  dpv:SupportExchangeOfViews:
+    category: tom
+    label: Support Exchange of Views
+  dpv:SupportInformedConsentDecision:
+    category: tom
+    label: Support Informed Consent Decision
+  dpv:SupraNationalAuthority:
+    category: entity
+    label: Supranational Authority
+  dpv:SupraNationalUnion:
+    category: other
+    label: Supranational Union
+  dpv:SymmetricCryptography:
+    category: tom
+    label: Symmetric Cryptography
+  dpv:SymmetricEncryption:
+    category: tom
+    label: Symmetric Encryption
+  dpv:SyntheticData:
+    category: other
+    label: Synthetic Data
+  dpv:SystematicMonitoring:
+    category: other
+    label: Systematic Monitoring
+  dpv:TargetedAdvertising:
+    category: purpose
+    label: Targeted Advertising
+  dpv:TechnicalMeasure:
+    category: tom
+    label: Technical Measure
+  dpv:TechnicalOrganisationalMeasure:
+    category: tom
+    label: Technical and Organisational Measure
+  dpv:TechnicalServiceProvision:
+    category: purpose
+    label: Technical Service Provision
+  dpv:TechnicalStandard:
+    category: tom
+    label: Technical Standard
+  dpv:Technology:
+    category: other
+    label: Technology
+  dpv:TemporalDuration:
+    category: other
+    label: Temporal Duration
+  dpv:TerminateContract:
+    category: other
+    label: Terminate Contract
+  dpv:TermsOfService:
+    category: other
+    label: Terms of Service
+  dpv:ThirdCountry:
+    category: other
+    label: Third Country
+  dpv:ThirdParty:
+    category: entity
+    label: Third Party
+  dpv:ThirdPartyAgreement:
+    category: legal-basis
+    label: Third-Party Agreement
+  dpv:ThirdPartyContract:
+    category: legal-basis
+    label: Third Party Contract
+  dpv:ThirdPartyDataSource:
+    category: other
+    label: Third Party as Data Source
+  dpv:ThirdPartySecurityProcedures:
+    category: tom
+    label: Third Party Security Procedures
+  dpv:Tourist:
+    category: data-subject
+    label: Tourist
+  dpv:Tracking:
+    category: processing
+    label: Tracking
+  dpv:TrackingByFirstParty:
+    category: processing
+    label: Tracking by First Party
+  dpv:TrackingByThirdParty:
+    category: processing
+    label: Tracking by Third Party
+  dpv:Transfer:
+    category: processing
+    label: Transfer
+  dpv:Transform:
+    category: processing
+    label: Transform
+  dpv:Transmit:
+    category: processing
+    label: Transmit
+  dpv:TrustedComputing:
+    category: tom
+    label: Trusted Computing
+  dpv:TrustedExecutionEnvironment:
+    category: tom
+    label: Trusted Execution Environment
+  dpv:Unexpected:
+    category: other
+    label: Unexpected
+  dpv:UninformedConsent:
+    category: legal-basis
+    label: Uninformed Consent
+  dpv:Unintended:
+    category: other
+    label: Unintended
+  dpv:UnknownApplicability:
+    category: other
+    label: Unknown Applicability
+  dpv:Unlawful:
+    category: other
+    label: Unlawful
+  dpv:UntilEventDuration:
+    category: other
+    label: Until Event Duration
+  dpv:UntilTimeDuration:
+    category: other
+    label: Until Time Duration
+  dpv:UnverifiedData:
+    category: other
+    label: Unverified Data
+  dpv:UsageControl:
+    category: tom
+    label: Usage Control
+  dpv:Use:
+    category: processing
+    label: Use
+  dpv:UseSyntheticData:
+    category: tom
+    label: Use of Synthetic Data
+  dpv:User:
+    category: data-subject
+    label: User
+  dpv:UserInterfacePersonalisation:
+    category: purpose
+    label: User Interface Personalisation
+  dpv:VariableLocation:
+    category: other
+    label: Variable Location
+  dpv:VendorManagement:
+    category: purpose
+    label: Vendor Management
+  dpv:VendorPayment:
+    category: purpose
+    label: Vendor Payment
+  dpv:VendorRecordsManagement:
+    category: purpose
+    label: Vendor Records Management
+  dpv:VendorSelectionAssessment:
+    category: purpose
+    label: Vendor Selection Assessment
+  dpv:Verification:
+    category: purpose
+    label: Verification
+  dpv:VerifiedData:
+    category: other
+    label: Verified Data
+  dpv:VirtualisationSecurity:
+    category: tom
+    label: Virtualisation Security
+  dpv:Visitor:
+    category: data-subject
+    label: Visitor
+  dpv:VitalInterest:
+    category: legal-basis
+    label: Vital Interest
+  dpv:VitalInterestCompleted:
+    category: other
+    label: Vital Interest Completed
+  dpv:VitalInterestObjected:
+    category: other
+    label: Vital Interest Objected
+  dpv:VitalInterestOfDataSubject:
+    category: legal-basis
+    label: Vital Interest of Data Subject
+  dpv:VitalInterestOfNaturalPerson:
+    category: legal-basis
+    label: Vital Interest of Natural Person
+  dpv:VitalInterestOngoing:
+    category: other
+    label: Vital Interest Ongoing
+  dpv:VitalInterestPending:
+    category: other
+    label: Vital Interest Pending
+  dpv:VitalInterestStatus:
+    category: other
+    label: Vital Interest Status
+  dpv:VulnerabilityTestingMethods:
+    category: tom
+    label: Vulnerability Testing Methods
+  dpv:VulnerableDataSubject:
+    category: data-subject
+    label: Vulnerable Data Subject
+  dpv:VulnerableHuman:
+    category: data-subject
+    label: Vulnerable Human
+  dpv:WebBrowserSecurity:
+    category: tom
+    label: WebBrowser Security
+  dpv:WebSecurityProtocols:
+    category: tom
+    label: Web Security Protocols
+  dpv:WirelessSecurityProtocols:
+    category: tom
+    label: Wireless Security Protocols
+  dpv:WithdrawConsent:
+    category: other
+    label: Withdraw Consent
+  dpv:WithdrawingFromProcess:
+    category: other
+    label: Withdrawing from Process
+  dpv:WithinDevice:
+    category: other
+    label: Within Device
+  dpv:WithinPhysicalEnvironment:
+    category: other
+    label: Within Physical Environment
+  dpv:WithinVirtualEnvironment:
+    category: other
+    label: Within Virtual Environment
+  dpv:ZeroKnowledgeAuthentication:
+    category: tom
+    label: Zero Knowledge Authentication
+  eu-gdpr:A13:
+    category: other
+    label: A13 Right to be Informed
+  eu-gdpr:A13-Denied:
+    category: other
+    label: A13 Denied
+  eu-gdpr:A13-Eroded:
+    category: other
+    label: A13 Eroded
+  eu-gdpr:A13-ExercisePrevented:
+    category: other
+    label: A13 ExercisePrevented
+  eu-gdpr:A13-Impact:
+    category: other
+    label: Impact on A13 Right to be Informed
+  eu-gdpr:A13-Limited:
+    category: other
+    label: A13 Limited
+  eu-gdpr:A13-Obstructed:
+    category: other
+    label: A13 Obstructed
+  eu-gdpr:A13-Unfulfilled:
+    category: other
+    label: A13 Unfulfilled
+  eu-gdpr:A13-Violated:
+    category: other
+    label: A13 Violated
+  eu-gdpr:A14:
+    category: other
+    label: A14 Right to be Informed
+  eu-gdpr:A14-Impact:
+    category: other
+    label: Impact on A14 Right to be Informed
+  eu-gdpr:A15:
+    category: other
+    label: A15 Right of Access
+  eu-gdpr:A15-Impact:
+    category: other
+    label: Impact on A15 Right of Access
+  eu-gdpr:A16:
+    category: other
+    label: A16 Right to Rectification
+  eu-gdpr:A16-Impact:
+    category: other
+    label: Impact on A16 Right to Rectification
+  eu-gdpr:A17:
+    category: other
+    label: A17 Right to Erasure
+  eu-gdpr:A17-Impact:
+    category: other
+    label: Impact on A17 Right to Erasure
+  eu-gdpr:A18:
+    category: other
+    label: A18 Right to Restrict Processing
+  eu-gdpr:A18-Impact:
+    category: other
+    label: Impact on A18 Right to Restrict Processing
+  eu-gdpr:A19:
+    category: other
+    label: A19 Right to Rectification Notification
+  eu-gdpr:A19-Impact:
+    category: other
+    label: Impact on A19 Right to Rectification Notification
+  eu-gdpr:A20:
+    category: other
+    label: A20 Right to Data Portability
+  eu-gdpr:A20-Impact:
+    category: other
+    label: Impact on A20 Right to Data Portability
+  eu-gdpr:A21:
+    category: other
+    label: A21 Right to object
+  eu-gdpr:A21-Impact:
+    category: other
+    label: Impact on A21 Right to object
+  eu-gdpr:A22:
+    category: other
+    label: A22 Right to object to automated decision making
+  eu-gdpr:A22-3-a:
+    category: other
+    label: A22 Right to human intervention
+  eu-gdpr:A22-3-b:
+    category: other
+    label: A22 Right to express point of view
+  eu-gdpr:A22-3-c:
+    category: other
+    label: A22 Right to contest decision
+  eu-gdpr:A22-Impact:
+    category: other
+    label: Impact on A22 Right to object to automated decision making
+  eu-gdpr:A45-3:
+    category: legal-basis
+    label: Art 45(3) adequacy decision
+  eu-gdpr:A46-2-a:
+    category: legal-basis
+    label: Art 46(2-a) legal instrument
+  eu-gdpr:A46-2-b:
+    category: legal-basis
+    label: Art 46(2-b) Binding Corporate Rules (BCR)
+  eu-gdpr:A46-2-c:
+    category: legal-basis
+    label: Art 46(2-c) Standard Contractual Clauses (SCC) by EC
+  eu-gdpr:A46-2-d:
+    category: legal-basis
+    label: Art 46(2-d) Standard Contractual Clauses (SCC) by DPA
+  eu-gdpr:A46-2-e:
+    category: legal-basis
+    label: Art 46(2-e) code of conduct
+  eu-gdpr:A46-2-f:
+    category: legal-basis
+    label: Art 46(2-f) certification
+  eu-gdpr:A46-3-a:
+    category: legal-basis
+    label: Art 46(3-a) contractual clauses
+  eu-gdpr:A46-3-b:
+    category: legal-basis
+    label: Art 46(3-b) administrative arrangements
+  eu-gdpr:A49-1-a:
+    category: legal-basis
+    label: Art 49(1-a) explicit consent
+  eu-gdpr:A49-1-b:
+    category: legal-basis
+    label: Art 49(1-b) performance of contract
+  eu-gdpr:A49-1-c:
+    category: legal-basis
+    label: Art 49(1-c) conclusion of contract
+  eu-gdpr:A49-1-d:
+    category: legal-basis
+    label: Art 49(1-d) public interest
+  eu-gdpr:A49-1-e:
+    category: legal-basis
+    label: Art 49(1-e) legal claims
+  eu-gdpr:A49-1-f:
+    category: legal-basis
+    label: Art 49(1-f) protect vital interests
+  eu-gdpr:A49-1-g:
+    category: legal-basis
+    label: Art 49(1-g) public register
+  eu-gdpr:A49-2:
+    category: legal-basis
+    label: Art 49(2) legitimate interests
+  eu-gdpr:A6-1-a:
+    category: legal-basis
+    label: Art.6(1-a) consent
+  eu-gdpr:A6-1-a-explicit-consent:
+    category: legal-basis
+    label: Art 6(1-a) explicit consent
+  eu-gdpr:A6-1-a-non-explicit-consent:
+    category: legal-basis
+    label: Art.6(1-a) regular consent
+  eu-gdpr:A6-1-b:
+    category: legal-basis
+    label: Art 6(1-b) contract
+  eu-gdpr:A6-1-b-contract-performance:
+    category: legal-basis
+    label: Art 6(1-b) contract performance
+  eu-gdpr:A6-1-b-enter-into-contract:
+    category: legal-basis
+    label: Art 6(1-b) enter into contract
+  eu-gdpr:A6-1-c:
+    category: legal-basis
+    label: Art 6(1-c) legal obligation
+  eu-gdpr:A6-1-d:
+    category: legal-basis
+    label: Art 6(1-d) protect vital interests
+  eu-gdpr:A6-1-d-data-subject:
+    category: legal-basis
+    label: Art 6(1-d) protect vital interests of data subject
+  eu-gdpr:A6-1-d-natural-person:
+    category: legal-basis
+    label: Art 6(1-d) protect vital interests of natural person
+  eu-gdpr:A6-1-e:
+    category: legal-basis
+    label: Art 6(1-e) public interest or official authority
+  eu-gdpr:A6-1-e-official-authority:
+    category: legal-basis
+    label: Art 6(1-e) official authority
+  eu-gdpr:A6-1-e-public-interest:
+    category: legal-basis
+    label: Art 6(1-e) public interest
+  eu-gdpr:A6-1-f:
+    category: legal-basis
+    label: Art 6(1-f) legitimate interest
+  eu-gdpr:A6-1-f-controller:
+    category: legal-basis
+    label: Art 6(1-f) legitimate interest of controller
+  eu-gdpr:A6-1-f-third-party:
+    category: legal-basis
+    label: Art 6(1-f) legitimate interest of third party
+  eu-gdpr:A7-3:
+    category: other
+    label: A7-3 Right to Withdraw Consent
+  eu-gdpr:A7-3-Impact:
+    category: other
+    label: Impact on A7-3 Right to Withdraw Consent
+  eu-gdpr:A77:
+    category: other
+    label: A77 Right to Complaint
+  eu-gdpr:A77-Impact:
+    category: other
+    label: Impact on A77 Right to Complaint
+  eu-gdpr:A78:
+    category: other
+    label: A78 Right to an effective judicial remedy against a supervisory authority
+  eu-gdpr:A79:
+    category: other
+    label: A79 Right to an effective judicial remedy against a controller or processor
+  eu-gdpr:A9-2-a:
+    category: legal-basis
+    label: Art 9(2-a) explicit consent
+  eu-gdpr:A9-2-b:
+    category: legal-basis
+    label: Art 9(2-b) employment, social security, social protection law
+  eu-gdpr:A9-2-c:
+    category: legal-basis
+    label: Art 9(2-c) protect vital interest
+  eu-gdpr:A9-2-d:
+    category: legal-basis
+    label: Art 9(2-d) legitimate activities
+  eu-gdpr:A9-2-e:
+    category: legal-basis
+    label: Art 9(2-e) data made public
+  eu-gdpr:A9-2-f:
+    category: legal-basis
+    label: Art 9(2-f) judicial process
+  eu-gdpr:A9-2-g:
+    category: legal-basis
+    label: Art 9(2-g) public interest
+  eu-gdpr:A9-2-h:
+    category: legal-basis
+    label: Art 9(2-h) health & medicine
+  eu-gdpr:A9-2-i:
+    category: legal-basis
+    label: Art 9(2-i) public interest in public health
+  eu-gdpr:A9-2-j:
+    category: legal-basis
+    label: Art 9(2-j) public interest, scientific research, statistical purpose
+  eu-gdpr:AccountabilityPrinciple:
+    category: tom
+    label: Accountability Principle
+  eu-gdpr:AccuracyPrinciple:
+    category: tom
+    label: Accuracy Principle
+  eu-gdpr:AdHocContractualClauses:
+    category: tom
+    label: AdHoc Contractual Clauses
+  eu-gdpr:AdequacyDecision:
+    category: legal-basis
+    label: Adequacy Decision
+  eu-gdpr:AvailabilityBreach:
+    category: other
+    label: Availability Breach
+  eu-gdpr:BindingCorporateRules:
+    category: tom
+    label: Binding Corporate Rules (BCR)
+  eu-gdpr:BiometricData:
+    category: personal-data
+    label: Biometric Data
+  eu-gdpr:BreachNotificationNotNeeded:
+    category: other
+    label: Breach Notification Not Needed
+  eu-gdpr:CertificationMechanismsForDataTransfers:
+    category: tom
+    label: Certification Mechanisms for Data Transfers
+  eu-gdpr:CodesOfConductForDataTransfers:
+    category: tom
+    label: Codes of Conduct for Data Transfers
+  eu-gdpr:ConcernedSupervisoryAuthority:
+    category: entity
+    label: Concerned Supervisory Authority
+  eu-gdpr:ConfidentialityBreach:
+    category: other
+    label: Confidentiality Breach
+  eu-gdpr:Consent:
+    category: legal-basis
+    label: Consent
+  eu-gdpr:Controller:
+    category: entity
+    label: Controller
+  eu-gdpr:ControllerBreachNotice:
+    category: tom
+    label: Controller Breach Notice
+  eu-gdpr:ControllerBreachNotificationNeeded:
+    category: other
+    label: Controller Breach Notification Needed
+  eu-gdpr:CrossBorderDataBreach:
+    category: other
+    label: Cross-Border Data Breach
+  eu-gdpr:CrossBorderProcessing:
+    category: processing
+    label: Cross Border Processing
+  eu-gdpr:DBIAIndicatesHighRisk:
+    category: other
+    label: DBIA Indicates High Risk
+  eu-gdpr:DBIAIndicatesLowRisk:
+    category: other
+    label: DBIA Indicates Low Risk
+  eu-gdpr:DBIAIndicatesNoRisk:
+    category: other
+    label: DBIA Indicates No Risk
+  eu-gdpr:DBIARiskStatus:
+    category: other
+    label: DBIA Risk Status
+  eu-gdpr:DPABreachInitialNotice:
+    category: tom
+    label: DPA Breach Initial Notice
+  eu-gdpr:DPABreachNotice:
+    category: tom
+    label: DPA Breach Notice
+  eu-gdpr:DPABreachNotificationNeeded:
+    category: other
+    label: DPA Breach Notification Needed
+  eu-gdpr:DPABundledBreachNotice:
+    category: tom
+    label: DPA Bundled Breach Notice
+  eu-gdpr:DPAPhasedBreachNotice:
+    category: tom
+    label: DPA Phased Breach Notice
+  eu-gdpr:DPIAConformant:
+    category: other
+    label: DPIA Conformant
+  eu-gdpr:DPIAConformity:
+    category: other
+    label: DPIA Conformity
+  eu-gdpr:DPIAIndicatesHighRisk:
+    category: other
+    label: DPIA Indicates High Risk
+  eu-gdpr:DPIAIndicatesLowRisk:
+    category: other
+    label: DPIA Indicates Low Risk
+  eu-gdpr:DPIAIndicatesNoRisk:
+    category: other
+    label: DPIA Indicates No Risk
+  eu-gdpr:DPIANecessityAssessment:
+    category: tom
+    label: DPIA Necessity Assessment
+  eu-gdpr:DPIANecessityStatus:
+    category: other
+    label: DPIA Necessity Status
+  eu-gdpr:DPIANonConformant:
+    category: other
+    label: DPIA Non-Conformant
+  eu-gdpr:DPIANotRequired:
+    category: other
+    label: DPIA Not Required
+  eu-gdpr:DPIAOutcome:
+    category: tom
+    label: DPIA Outcome
+  eu-gdpr:DPIAOutcomeDPAConsultation:
+    category: other
+    label: DPIA Outcome DPA Consultation
+  eu-gdpr:DPIAOutcomeHighResidualRisk:
+    category: other
+    label: DPIA Outcome High Residual Risk
+  eu-gdpr:DPIAOutcomeRisksAcceptable:
+    category: other
+    label: DPIA Outcome Risks Acceptable
+  eu-gdpr:DPIAOutcomeRisksMitigated:
+    category: other
+    label: DPIA Outcome Risks Mitigated
+  eu-gdpr:DPIAOutcomeStatus:
+    category: other
+    label: DPIA Outcome Status
+  eu-gdpr:DPIAProcedure:
+    category: tom
+    label: DPIA Procedure
+  eu-gdpr:DPIAProcessingRecommendation:
+    category: other
+    label: DPIA Processing Recommendation
+  eu-gdpr:DPIARecommendsProcessingContinue:
+    category: other
+    label: DPIA Recommends Processing Continue
+  eu-gdpr:DPIARecommendsProcessingNotContinue:
+    category: other
+    label: DPIA Recommends Processing Not Continue
+  eu-gdpr:DPIARequired:
+    category: other
+    label: DPIA Required
+  eu-gdpr:DPIARiskStatus:
+    category: other
+    label: DPIA Risk Status
+  eu-gdpr:DataBreach:
+    category: other
+    label: Data Breach
+  eu-gdpr:DataBreachConcludingReport:
+    category: other
+    label: Data Breach Concluding Report
+  eu-gdpr:DataBreachDetectionReport:
+    category: other
+    label: Data Breach Detection Report
+  eu-gdpr:DataBreachJustification:
+    category: other
+    label: Data Breach Justification
+  eu-gdpr:DataBreachNotice:
+    category: tom
+    label: Data Breach Notice
+  eu-gdpr:DataBreachNoticeRequirement:
+    category: other
+    label: Data Breach Notice Requirement
+  eu-gdpr:DataBreachOngoingReport:
+    category: other
+    label: Data Breach Ongoing Report
+  eu-gdpr:DataBreachPreliminaryReport:
+    category: other
+    label: Data Breach Preliminary Report
+  eu-gdpr:DataBreachRegister:
+    category: tom
+    label: Data Breach Register
+  eu-gdpr:DataBreachReport:
+    category: other
+    label: Data Breach Report
+  eu-gdpr:DataMinimisationPrinciple:
+    category: tom
+    label: Data Minimisation Principle
+  eu-gdpr:DataProtectionAuthority:
+    category: entity
+    label: Data Protection Authority
+  eu-gdpr:DataSubject:
+    category: data-subject
+    label: Data Subject
+  eu-gdpr:DataSubjectBreachNotice:
+    category: tom
+    label: Data Subject Breach Notice
+  eu-gdpr:DataSubjectBreachNotificationNeeded:
+    category: other
+    label: Data Subject Breach Notification Needed
+  eu-gdpr:DataTransferTool:
+    category: tom
+    label: Data Transfer Tool
+  eu-gdpr:DirectDataCollectionNotice:
+    category: tom
+    label: Direct Data Collection Notice
+  eu-gdpr:Establishment:
+    category: entity
+    label: Establishment
+  eu-gdpr:FairnessPrinciple:
+    category: tom
+    label: Fairness Principle
+  eu-gdpr:GDPRComplianceUnknown:
+    category: other
+    label: GDPR Compliance Unknown
+  eu-gdpr:GDPRCompliant:
+    category: other
+    label: GDPR Compliant
+  eu-gdpr:GDPRLawfulness:
+    category: other
+    label: GDPR Lawfulness
+  eu-gdpr:GDPRNonCompliant:
+    category: other
+    label: GDPR Non-compliant
+  eu-gdpr:GDPRRightsImpact:
+    category: other
+    label: GDPR Rights Impact
+  eu-gdpr:GeneticData:
+    category: personal-data
+    label: Genetic Data
+  eu-gdpr:HealthData:
+    category: personal-data
+    label: Health Data
+  eu-gdpr:IndirectDataCollectionNotice:
+    category: tom
+    label: Indirect Data Collection Notice
+  eu-gdpr:InformationSocietyService:
+    category: other
+    label: Information Society Service
+  eu-gdpr:IntegrityBreach:
+    category: other
+    label: Integrity Breach
+  eu-gdpr:IntegrityConfidentialityPrinciple:
+    category: tom
+    label: Integrity Confidentiality Principle
+  eu-gdpr:InternationalOrganisation:
+    category: entity
+    label: International Organisation
+  eu-gdpr:JustificationA12Complexity:
+    category: other
+    label: Justification A12 - Complexity
+  eu-gdpr:JustificationA12Delay:
+    category: other
+    label: Justification A12 - Delay
+  eu-gdpr:JustificationA12HighVolume:
+    category: other
+    label: Justification A12 - High Volume
+  eu-gdpr:JustificationA12IdentityFailure:
+    category: other
+    label: Justification A12 - Identity Failure
+  eu-gdpr:JustificationA12IdentityRequired:
+    category: other
+    label: Justification A12 - Identity Required
+  eu-gdpr:JustificationA12InformationRequired:
+    category: other
+    label: Justification A12 - Information Required
+  eu-gdpr:JustificationA12LackOfIntent:
+    category: other
+    label: Justification A12 - Lack Of Intent
+  eu-gdpr:JustificationA12MaliciousIntent:
+    category: other
+    label: Justification A12 - Malicious Intent
+  eu-gdpr:JustificationA12ManifestlyExcessive:
+    category: other
+    label: Justification A12 - Manifestly Excessive
+  eu-gdpr:JustificationA12ManifestlyUnfounded:
+    category: other
+    label: Justification A12 - Manifestly Unfounded
+  eu-gdpr:JustificationA13EntityAlreadyInformed:
+    category: other
+    label: Justification A13 - Entity Already Informed
+  eu-gdpr:JustificationA14ConfidentialityCompromised:
+    category: other
+    label: Justification A14 - Confidentiality Compromised
+  eu-gdpr:JustificationA14DisproportionateEffort:
+    category: other
+    label: Justification A14 - Disproportionate Effort
+  eu-gdpr:JustificationA14EntityAlreadyInformed:
+    category: other
+    label: Justification A14 - Entity Already Informed
+  eu-gdpr:JustificationA14FulfilmentImpossible:
+    category: other
+    label: Justification A14 - Fulfilment Impossible
+  eu-gdpr:JustificationA14LegallyExempted:
+    category: other
+    label: Justification A14 - Legally Exempted
+  eu-gdpr:JustificationA14ObjectivesImpaired:
+    category: other
+    label: Justification A14 - Objectives Impaired
+  eu-gdpr:JustificationA17Archiving:
+    category: other
+    label: Justification A17 - Archiving
+  eu-gdpr:JustificationA17ChildData:
+    category: other
+    label: Justification A17 - Child Data
+  eu-gdpr:JustificationA17FreedomOfExpression:
+    category: other
+    label: Justification A17 - Freedom Of Expression
+  eu-gdpr:JustificationA17LegalClaims:
+    category: other
+    label: Justification A17 - Legal Claims
+  eu-gdpr:JustificationA17LegalErasure:
+    category: other
+    label: Justification A17 - Legal Erasure
+  eu-gdpr:JustificationA17LegallyRequired:
+    category: other
+    label: Justification A17 - Legally Required
+  eu-gdpr:JustificationA17NoLegalBasis:
+    category: other
+    label: Justification A17 - No Legal Basis
+  eu-gdpr:JustificationA17NonNecessity:
+    category: other
+    label: Justification A17 - Non-Necessity
+  eu-gdpr:JustificationA17ObjectA21:
+    category: other
+    label: Justification A17 - Object A21
+  eu-gdpr:JustificationA17OfficialAuthority:
+    category: other
+    label: Justification A17 - Official Authority
+  eu-gdpr:JustificationA17PublicHealth:
+    category: other
+    label: Justification A17 - Public Health
+  eu-gdpr:JustificationA17PublicInterest:
+    category: other
+    label: Justification A17 - Public Interest
+  eu-gdpr:JustificationA17UnlawfulProcessing:
+    category: other
+    label: Justification A17 - Unlawful Processing
+  eu-gdpr:JustificationA33BreachedDataIneffective:
+    category: other
+    label: Justification A33 - Breached Data Ineffective
+  eu-gdpr:JustificationA33DisproportionateEffort:
+    category: other
+    label: Justification A33 - Disproportionate Effort
+  eu-gdpr:JustificationA33NotificationDelay:
+    category: other
+    label: Justification A33 - Notification Delay
+  eu-gdpr:JustificationA33RiskMitigated:
+    category: other
+    label: Justification A33 - Risk Mitigated
+  eu-gdpr:JustificationA33RiskUnlikely:
+    category: other
+    label: Justification A33 - Risk Unlikely
+  eu-gdpr:LawfulnessPrinciple:
+    category: tom
+    label: Lawfulness Principle
+  eu-gdpr:LeadSupervisoryAuthority:
+    category: entity
+    label: Lead Supervisory Authority
+  eu-gdpr:LocalSupervisoryAuthority:
+    category: entity
+    label: Local Supervisory Authority
+  eu-gdpr:MainEstablishment:
+    category: entity
+    label: Main Establishment
+  eu-gdpr:PersonalData:
+    category: personal-data
+    label: Personal Data
+  eu-gdpr:Processing:
+    category: processing
+    label: Processing
+  eu-gdpr:Processor:
+    category: entity
+    label: Processor
+  eu-gdpr:ProcessorBreachNotice:
+    category: tom
+    label: Processor Breach Notice
+  eu-gdpr:ProcessorBreachNotificationNeeded:
+    category: other
+    label: Processor Breach Notification Needed
+  eu-gdpr:Profiling:
+    category: processing
+    label: Profiling
+  eu-gdpr:Pseudonymisation:
+    category: tom
+    label: Pseudonymisation
+  eu-gdpr:PurposeLimitationPrinciple:
+    category: tom
+    label: Purpose Limitation Principle
+  eu-gdpr:Recipient:
+    category: entity
+    label: Recipient
+  eu-gdpr:Representative:
+    category: entity
+    label: Representative
+  eu-gdpr:RightsRecipientsNotice:
+    category: tom
+    label: Rights Recipients Notice
+  eu-gdpr:SARNotice:
+    category: tom
+    label: SAR Notice
+  eu-gdpr:SCCByCommission:
+    category: tom
+    label: SCCs adopted by Commission
+  eu-gdpr:SCCBySupervisoryAuthority:
+    category: tom
+    label: SCCs adopted by Supervisory Authority
+  eu-gdpr:SingleEstablishment:
+    category: entity
+    label: Single Establishment
+  eu-gdpr:StandardContractualClauses:
+    category: tom
+    label: Standard Contractual Clauses (SCC)
+  eu-gdpr:StorageLimitationPrinciple:
+    category: tom
+    label: Storage Limitation Principle
+  eu-gdpr:SupplementaryMeasure:
+    category: tom
+    label: Supplementary Measure
+  eu-gdpr:ThirdParty:
+    category: entity
+    label: Third Party
+  eu-gdpr:TransparencyPrinciple:
+    category: tom
+    label: Transparency Principle
+  pd:Accent:
+    category: personal-data
+    label: Accent
+  pd:AccountIdentifier:
+    category: personal-data
+    label: Account Identifier
+  pd:Acquantaince:
+    category: personal-data
+    label: Acquaintance
+  pd:Age:
+    category: personal-data
+    label: Age
+  pd:AgeExact:
+    category: personal-data
+    label: Age Exact
+  pd:AgeRange:
+    category: personal-data
+    label: Age Range
+  pd:ApartmentOwned:
+    category: personal-data
+    label: Apartment Owned
+  pd:Association:
+    category: personal-data
+    label: Association
+  pd:Attitude:
+    category: personal-data
+    label: Attitude
+  pd:Authenticating:
+    category: personal-data
+    label: Authenticating
+  pd:AuthenticationHistory:
+    category: personal-data
+    label: Authentication History
+  pd:BankAccount:
+    category: personal-data
+    label: Bank Account
+  pd:Behavioral:
+    category: personal-data
+    label: Behavioral
+  pd:Biometric:
+    category: personal-data
+    label: Biometric
+  pd:BirthCountry:
+    category: personal-data
+    label: Birth Country
+  pd:BirthDate:
+    category: personal-data
+    label: Birth Date
+  pd:BirthPlace:
+    category: personal-data
+    label: Birth Place
+  pd:BloodType:
+    category: personal-data
+    label: Blood Type
+  pd:BrowserFingerprint:
+    category: personal-data
+    label: Browser Fingerprint
+  pd:BrowserHistory:
+    category: personal-data
+    label: Browser History
+  pd:BrowsingBehavior:
+    category: personal-data
+    label: Browsing Behavior
+  pd:BrowsingReferral:
+    category: personal-data
+    label: Browsing Referral
+  pd:CallLog:
+    category: personal-data
+    label: Call Log
+  pd:CarOwned:
+    category: personal-data
+    label: Car Owned
+  pd:Character:
+    category: personal-data
+    label: Character
+  pd:Citizenship:
+    category: personal-data
+    label: Citizenship
+  pd:City:
+    category: personal-data
+    label: City
+  pd:Communication:
+    category: personal-data
+    label: Communication
+  pd:CommunicationsMetadata:
+    category: personal-data
+    label: Communications Metadata
+  pd:Connection:
+    category: personal-data
+    label: Connection
+  pd:Contact:
+    category: personal-data
+    label: Contact
+  pd:Country:
+    category: personal-data
+    label: Country
+  pd:Credit:
+    category: personal-data
+    label: Credit
+  pd:CreditCapacity:
+    category: personal-data
+    label: Credit Capacity
+  pd:CreditCardNumber:
+    category: personal-data
+    label: Credit Card Number
+  pd:CreditRecord:
+    category: personal-data
+    label: Credit Record
+  pd:CreditScore:
+    category: personal-data
+    label: Credit Score
+  pd:CreditStanding:
+    category: personal-data
+    label: Credit Standing
+  pd:CreditWorthiness:
+    category: personal-data
+    label: Credit Worthiness
+  pd:Criminal:
+    category: personal-data
+    label: Criminal
+  pd:CriminalCharge:
+    category: personal-data
+    label: Criminal Charge
+  pd:CriminalConviction:
+    category: personal-data
+    label: Criminal Conviction
+  pd:CriminalOffense:
+    category: personal-data
+    label: Criminal Offense
+  pd:CriminalPardon:
+    category: personal-data
+    label: Criminal Pardon
+  pd:CurrentEmployment:
+    category: personal-data
+    label: Current Employment
+  pd:DNACode:
+    category: personal-data
+    label: DNA Code
+  pd:Demeanor:
+    category: personal-data
+    label: Demeanor
+  pd:Demographic:
+    category: personal-data
+    label: Demographic
+  pd:DeviceApplications:
+    category: personal-data
+    label: Device Applications
+  pd:DeviceBased:
+    category: personal-data
+    label: Device Based
+  pd:DeviceOperatingSystem:
+    category: personal-data
+    label: Device Operating System
+  pd:DeviceSoftware:
+    category: personal-data
+    label: Device Software
+  pd:Dialect:
+    category: personal-data
+    label: Dialect
+  pd:DigitalFingerprint:
+    category: personal-data
+    label: Digital Fingerprint
+  pd:Disability:
+    category: personal-data
+    label: Disability
+  pd:DisciplinaryAction:
+    category: personal-data
+    label: Disciplinary Action
+  pd:Dislike:
+    category: personal-data
+    label: Dislike
+  pd:Divorce:
+    category: personal-data
+    label: Divorce
+  pd:Domicile:
+    category: personal-data
+    label: Domicile
+  pd:DrugTestResult:
+    category: personal-data
+    label: Drug Test Result
+  pd:Education:
+    category: personal-data
+    label: Education
+  pd:EducationExperience:
+    category: personal-data
+    label: Education Experience
+  pd:EducationQualification:
+    category: personal-data
+    label: Education Qualification
+  pd:EmailAddress:
+    category: personal-data
+    label: Email Address
+  pd:EmailAddressPersonal:
+    category: personal-data
+    label: Email Address Personal
+  pd:EmailAddressWork:
+    category: personal-data
+    label: Email Address Work
+  pd:EmailContent:
+    category: personal-data
+    label: Email Content
+  pd:Emotion:
+    category: personal-data
+    label: Emotion
+  pd:EmploymentHistory:
+    category: personal-data
+    label: Employment History
+  pd:EthnicOrigin:
+    category: personal-data
+    label: Ethnic Origin
+  pd:Ethnicity:
+    category: personal-data
+    label: Ethnicity
+  pd:External:
+    category: personal-data
+    label: External
+  pd:FacialExpression:
+    category: personal-data
+    label: Facial Expression
+  pd:FacialPrint:
+    category: personal-data
+    label: Facial Print
+  pd:Family:
+    category: personal-data
+    label: Family
+  pd:FamilyHealthHistory:
+    category: personal-data
+    label: Family Health History
+  pd:FamilyStructure:
+    category: personal-data
+    label: Family Structure
+  pd:Favorite:
+    category: personal-data
+    label: Favorite
+  pd:FavoriteColor:
+    category: personal-data
+    label: Favorite Color
+  pd:FavoriteFood:
+    category: personal-data
+    label: Favorite Food
+  pd:FavoriteMusic:
+    category: personal-data
+    label: Favorite Music
+  pd:Fetish:
+    category: personal-data
+    label: Fetish
+  pd:Financial:
+    category: personal-data
+    label: Financial
+  pd:FinancialAccount:
+    category: personal-data
+    label: Financial Account
+  pd:FinancialAccountNumber:
+    category: personal-data
+    label: Financial Account Number
+  pd:FinancialStatus:
+    category: personal-data
+    label: Financial Status
+  pd:Fingerprint:
+    category: personal-data
+    label: Fingerprint
+  pd:Friend:
+    category: personal-data
+    label: Friend
+  pd:GPSCoordinate:
+    category: personal-data
+    label: GPS Coordinate
+  pd:Gender:
+    category: personal-data
+    label: Gender
+  pd:GeneralReputation:
+    category: personal-data
+    label: General Reputation
+  pd:Genetic:
+    category: personal-data
+    label: Genetic
+  pd:Geographic:
+    category: personal-data
+    label: Geographic
+  pd:GroupMembership:
+    category: personal-data
+    label: Group Membership
+  pd:GroupProfile:
+    category: personal-data
+    label: Group Profile
+  pd:HairColor:
+    category: personal-data
+    label: Hair Color
+  pd:Health:
+    category: personal-data
+    label: Health
+  pd:HealthHistory:
+    category: personal-data
+    label: Health History
+  pd:HealthRecord:
+    category: personal-data
+    label: Health Record
+  pd:Height:
+    category: personal-data
+    label: Height
+  pd:Historical:
+    category: personal-data
+    label: Historical
+  pd:HouseNumber:
+    category: personal-data
+    label: House Number
+  pd:HouseOwned:
+    category: personal-data
+    label: House Owned
+  pd:Household:
+    category: personal-data
+    label: Household
+  pd:IPAddress:
+    category: personal-data
+    label: IP Address
+  pd:Identifier:
+    category: personal-data
+    label: Identifier
+  pd:Identifying:
+    category: personal-data
+    label: Identifying
+  pd:Income:
+    category: personal-data
+    label: Income
+  pd:IncomeBracket:
+    category: personal-data
+    label: Income Bracket
+  pd:IndividualHealthHistory:
+    category: personal-data
+    label: Individual Health History
+  pd:IndividualProfile:
+    category: personal-data
+    label: Individual Profile
+  pd:Insurance:
+    category: personal-data
+    label: Insurance
+  pd:Intention:
+    category: personal-data
+    label: Intention
+  pd:Interaction:
+    category: personal-data
+    label: Interaction
+  pd:Interest:
+    category: personal-data
+    label: Interest
+  pd:Internal:
+    category: personal-data
+    label: Internal
+  pd:Job:
+    category: personal-data
+    label: Job
+  pd:KnowledgeBelief:
+    category: personal-data
+    label: Knowledge and Beliefs
+  pd:Language:
+    category: personal-data
+    label: Language
+  pd:LifeHistory:
+    category: personal-data
+    label: Life History
+  pd:Like:
+    category: personal-data
+    label: Like
+  pd:LinkClicked:
+    category: personal-data
+    label: Link Clicked
+  pd:LoanRecord:
+    category: personal-data
+    label: Loan Record
+  pd:Locality:
+    category: personal-data
+    label: Locality
+  pd:Location:
+    category: personal-data
+    label: Location
+  pd:MACAddress:
+    category: personal-data
+    label: MAC Address
+  pd:MaritalStatus:
+    category: personal-data
+    label: Marital Status
+  pd:Marriage:
+    category: personal-data
+    label: Marriage
+  pd:MedicalHealth:
+    category: personal-data
+    label: Medical Health
+  pd:MentalHealth:
+    category: personal-data
+    label: Mental Health
+  pd:Mood:
+    category: personal-data
+    label: Mood
+  pd:Name:
+    category: personal-data
+    label: Name
+  pd:Nationality:
+    category: personal-data
+    label: Nationality
+  pd:OfficialID:
+    category: personal-data
+    label: Official ID
+  pd:Offspring:
+    category: personal-data
+    label: Offspring
+  pd:Opinion:
+    category: personal-data
+    label: Opinion
+  pd:Ownership:
+    category: personal-data
+    label: Ownership
+  pd:PINCode:
+    category: personal-data
+    label: PIN Code
+  pd:Parent:
+    category: personal-data
+    label: Parent
+  pd:Passport:
+    category: personal-data
+    label: Passport
+  pd:Password:
+    category: personal-data
+    label: Password
+  pd:PastEmployment:
+    category: personal-data
+    label: Past Employment
+  pd:PaymentCard:
+    category: personal-data
+    label: Payment Card
+  pd:PaymentCardExpiry:
+    category: personal-data
+    label: Payment Card Expiry
+  pd:PaymentCardNumber:
+    category: personal-data
+    label: Payment Card Number
+  pd:PerformanceAtWork:
+    category: personal-data
+    label: Performance at Work
+  pd:PersonalDocuments:
+    category: personal-data
+    label: Personal Documents
+  pd:PersonalPossession:
+    category: personal-data
+    label: Personal Possession
+  pd:Personality:
+    category: personal-data
+    label: Personality
+  pd:PhilosophicalBelief:
+    category: personal-data
+    label: Philosophical Belief
+  pd:PhysicalAddress:
+    category: personal-data
+    label: Physical Address
+  pd:PhysicalCharacteristic:
+    category: personal-data
+    label: Physical Characteristic
+  pd:PhysicalHealth:
+    category: personal-data
+    label: Physical Health
+  pd:PhysicalTrait:
+    category: personal-data
+    label: Physical Trait
+  pd:Picture:
+    category: personal-data
+    label: Picture
+  pd:Piercing:
+    category: personal-data
+    label: Piercing
+  pd:PoliticalAffiliation:
+    category: personal-data
+    label: Political Affiliation
+  pd:PoliticalOpinion:
+    category: personal-data
+    label: Political Opinion
+  pd:PostalCode:
+    category: personal-data
+    label: Postal Code
+  pd:Preference:
+    category: personal-data
+    label: Preference
+  pd:Prescription:
+    category: personal-data
+    label: Prescription
+  pd:PrivacyPreference:
+    category: personal-data
+    label: Privacy Preference
+  pd:Proclivity:
+    category: personal-data
+    label: Proclivity
+  pd:Professional:
+    category: personal-data
+    label: Professional
+  pd:ProfessionalCertification:
+    category: personal-data
+    label: Professional Certification
+  pd:ProfessionalEvaluation:
+    category: personal-data
+    label: Professional Evaluation
+  pd:ProfessionalInterview:
+    category: personal-data
+    label: Professional Interview
+  pd:Profile:
+    category: personal-data
+    label: Profile
+  pd:PublicLife:
+    category: personal-data
+    label: Public Life
+  pd:PubliclyAvailableSocialMedia:
+    category: personal-data
+    label: Publicly Available Social Media
+  pd:Purchase:
+    category: personal-data
+    label: Purchase
+  pd:PurchasesAndSpendingHabit:
+    category: personal-data
+    label: Purchases and Spending Habit
+  pd:Race:
+    category: personal-data
+    label: Race
+  pd:Reference:
+    category: personal-data
+    label: Reference
+  pd:Region:
+    category: personal-data
+    label: Region
+  pd:Relationship:
+    category: personal-data
+    label: Relationship
+  pd:Reliability:
+    category: personal-data
+    label: Reliability
+  pd:Religion:
+    category: personal-data
+    label: Religion
+  pd:ReligiousBelief:
+    category: personal-data
+    label: Religious Belief
+  pd:Residency:
+    category: personal-data
+    label: Residency
+  pd:Retina:
+    category: personal-data
+    label: Retina
+  pd:RoomNumber:
+    category: personal-data
+    label: Room Number
+  pd:Salary:
+    category: personal-data
+    label: Salary
+  pd:Sale:
+    category: personal-data
+    label: Sale
+  pd:School:
+    category: personal-data
+    label: School
+  pd:SecretText:
+    category: personal-data
+    label: Secret Text
+  pd:ServiceConsumptionBehavior:
+    category: personal-data
+    label: Service Consumption Behavior
+  pd:Sexual:
+    category: personal-data
+    label: Sexual
+  pd:SexualHistory:
+    category: personal-data
+    label: Sexual History
+  pd:SexualPreference:
+    category: personal-data
+    label: Sexual Preference
+  pd:Sibling:
+    category: personal-data
+    label: Sibling
+  pd:SkinTone:
+    category: personal-data
+    label: Skin Tone
+  pd:Social:
+    category: personal-data
+    label: Social
+  pd:SocialMedia:
+    category: personal-data
+    label: Social Media
+  pd:SocialMediaCommunication:
+    category: personal-data
+    label: Social Media Communication
+  pd:SocialNetwork:
+    category: personal-data
+    label: Social Network
+  pd:SocialStatus:
+    category: personal-data
+    label: Social Status
+  pd:Street:
+    category: personal-data
+    label: Street
+  pd:TVViewingBehavior:
+    category: personal-data
+    label: TV Viewing Behavior
+  pd:Tattoo:
+    category: personal-data
+    label: Tattoo
+  pd:Tax:
+    category: personal-data
+    label: Tax
+  pd:TelephoneNumber:
+    category: personal-data
+    label: Telephone Number
+  pd:Thought:
+    category: personal-data
+    label: Thought
+  pd:Tracking:
+    category: personal-data
+    label: Tracking
+  pd:TradeUnionMembership:
+    category: personal-data
+    label: Trade Union Membership
+  pd:Transaction:
+    category: personal-data
+    label: Transaction
+  pd:Transactional:
+    category: personal-data
+    label: Transactional
+  pd:TravelHistory:
+    category: personal-data
+    label: Travel History
+  pd:UID:
+    category: personal-data
+    label: UID
+  pd:UserAgent:
+    category: personal-data
+    label: User agent
+  pd:Username:
+    category: personal-data
+    label: Username
+  pd:VehicalLicenseNumber:
+    category: personal-data
+    label: Vehicle License Number
+  pd:VehicalLicenseRegistration:
+    category: personal-data
+    label: Vehicle License Registration
+  pd:Vehicle:
+    category: personal-data
+    label: Vehicle
+  pd:VehicleLicense:
+    category: personal-data
+    label: Vehicle License
+  pd:VehicleUsage:
+    category: personal-data
+    label: Vehicle Usage
+  pd:VoiceCommunicationRecording:
+    category: personal-data
+    label: Voice Communication Recording
+  pd:VoiceMail:
+    category: personal-data
+    label: Voice Mail
+  pd:Weight:
+    category: personal-data
+    label: Weight
+  pd:WorkEnvironment:
+    category: personal-data
+    label: Work Environment
+  pd:WorkHistory:
+    category: personal-data
+    label: Work History
+dpv_version: '2.1'
+fetched: '2026-08-25'
+license: CC BY 4.0 — W3C Data Privacy Vocabularies and Controls Community Group (DPVCG)
+namespaces:
+  dpv: https://w3id.org/dpv#
+  eu-gdpr: https://w3id.org/dpv/legal/eu/gdpr#
+  pd: https://w3id.org/dpv/pd#
+source_repo: https://github.com/w3c/dpv (2.1/ release tree, raw.githubusercontent.com, master branch)
+sources:
+- path: 2.1/dpv/dpv.csv
+  sha256: 0cddb3a106f485e3f67489b62b1900229de1637e432d2aacde0095b68f2c602b
+- path: 2.1/legal/eu/gdpr/eu-gdpr.csv
+  sha256: e372b2be67170a7ec7e3bc01ca3db3d9c1b0a955db7e19f991594d97e8f84189
+- path: 2.1/pd/pd.csv
+  sha256: e8257076eaad591a8b3183e6b1435d9e072f7ba3456f0ec3ba20b784d38f7f60
