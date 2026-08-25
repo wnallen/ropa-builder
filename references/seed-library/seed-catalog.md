@@ -69,8 +69,13 @@ which the user must confirm:
   xlsx), Cayman Ombudsman (model xlsx — non-GDPR overlay candidate) templates.
 - UK university and council RoPAs (Sussex, Liverpool, Derby, Manchester) — controller-side
   breadth: HR, alumni, research, CCTV.
-- W3C Data Privacy Vocabulary (DPV) — machine-readable purpose/category/basis/TOM taxonomies;
-  candidate controlled vocabulary for a future schema version (roadmap).
+- W3C Data Privacy Vocabulary (DPV) — now vendored (`references/dpv/`, v2.1 snapshot) and
+  powering the optional `concepts:` annotation layer plus `export_ropa.py`. Fifteen seeds
+  carry conservative DPV purpose/data-subject/processing tags (annotations, never facts —
+  the free text remains the record; five seeds carry none because no vendored concept fits
+  cleanly, which is the correct outcome, not a gap to fill). New seeds may add tags only
+  where the mapping is obvious; the regression suite validates every tag against the
+  snapshot via the instantiation check.
 
 Harvest rule: fetch the source via web tools, extract only structure and typical values,
 paraphrase descriptions, keep the citation, and never copy an organisation's TOMs into a

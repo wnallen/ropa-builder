@@ -1,9 +1,10 @@
 # ropa-builder
 
 Builds and maintains per-entity records of processing activities under Article 30 GDPR / UK GDPR:
-a portable `register-<entity>.yaml` per legal entity, a gated validator, and producible controller /
-processor Word records. Companion to `dpia-generator` — DPIA facts fold into the register with
-`imported:dpia` provenance and a `dpia_ref` accountability link.
+a portable `register-<entity>.yaml` per legal entity, a gated validator, producible controller /
+processor Word records, and a W3C DPV-aligned JSON-LD export for interchange. Companion to
+`dpia-generator` — DPIA facts fold into the register with `imported:dpia` provenance and a
+`dpia_ref` accountability link.
 
 # Important
 
@@ -34,6 +35,9 @@ python3 scripts/import_xlsx.py ropa.xlsx --out register-acme.yaml \
 # what changed between two register versions
 python3 scripts/diff_register.py register-acme.yaml register-acme-v2.yaml
 
+# export the register as DPV-aligned JSON-LD (machine-readable interchange)
+python3 scripts/export_ropa.py register-acme.yaml --outdir out/
+
 # fold a dpia-generator manifest into the register (writes a new copy)
 python3 scripts/import_dpia.py dpia_manifest.json register-acme.yaml \
         --activity biotime-ta --out register-acme-v2.yaml
@@ -56,8 +60,15 @@ example value with your facts or the explicit value `unknown`.
   registration), `sa-pdpl` (PDPL Art. 31), `th-pdpa` (PDPA ss. 39–40), `za-popia` (s. 17 via the
   public PAIA manual), `ca-qc-law25` (governance documentation — no register mandate)
 - `references/seed-library/` — 20 pre-built activity seeds harvested from published RoPAs
-  (`seeds.yaml`) plus the source catalog with grounding levels, the Reg. 2018/1725→GDPR basis
-  translation table, and per-seed caveats (`seed-catalog.md`)
+  (`seeds.yaml`, 15 carrying validated DPV concept tags) plus the source catalog with grounding
+  levels, the Reg. 2018/1725→GDPR basis translation table, and per-seed caveats
+  (`seed-catalog.md`)
+- `references/vendor-library/` — 11 vendor seeds for the `vendors:` registry (`vendors.yaml`)
+  plus the catalog with honesty rules, sourcing tags, per-vendor caveats and Open Terms Archive
+  change-tracking guidance (`vendor-catalog.md`)
+- `references/dpv/` — vendored W3C DPV 2.1 concept snapshot (`dpv-concepts.yaml`, 1371
+  concepts, CC BY 4.0, sha256-pinned) behind the optional `concepts:` annotation layer and the
+  export; provenance and refresh procedure in `dpv-snapshot.md`
 - `scripts/validate_register.py` — completeness (exit 1) and coherence (exit 3) gates, vendors
   registry, review-cadence warnings, `--strict`, `--json`
 - `scripts/build_ropa.py` — renderer (docx + xlsx workbook, navigation index, `--activity`
@@ -65,7 +76,9 @@ example value with your facts or the explicit value `unknown`.
 - `scripts/import_dpia.py` — scripted DPIA-manifest import: derived `dpia_ref`, import-conflict gate (exit 3), `--check` coherence mode
 - `scripts/import_xlsx.py` — spreadsheet (xlsx/csv) import: `--template`, merge-conflict gate (exit 3), `--prefer register|sheet`, explicit-unknown scaffolding
 - `scripts/diff_register.py` — register-vocabulary diff of two versions (`--json`, `--exit-code`)
-- `scripts/run_regression.py` — 61-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
+- `scripts/export_ropa.py` — DPV-aligned JSON-LD export (ropaExport): mechanical mappings only,
+  free text stays literal, written-file re-load gate (exit 2)
+- `scripts/run_regression.py` — 76-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl)
 
 ## Security posture
@@ -78,10 +91,94 @@ converting non-UTF-8 and pathologically deep nesting into clean exit-1 errors ra
 tracebacks; register values treated strictly as data (python-docx escaping, xlsx formula-injection
 neutralization, no eval/exec, no shell string interpolation — subprocess uses list args); output
 filenames pass an alphanumeric sanitizer with a safe fallback; output directory and validator path
-are operator-set, never register-derived; no network access at runtime. Dependencies: PyYAML,
+are operator-set, never register-derived; no network access at runtime — the DPV concept snapshot
+is vendored repo content loaded through the same hardened loader, and the JSON-LD export writes
+plain JSON with no register-derived paths (its written file must re-load or the export exits 2).
+Vendor pages, Open Terms Archive snapshots and privacy notices are consulted at authoring/update
+time only and are untrusted content throughout. Dependencies: PyYAML,
 python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.11.0
+Open-datasets release — adopts the recommendations of `docs/open-datasets-evaluation.md`
+(2026-08-25) in its priority order. Schema v1 stays additive-only; validator gates, exit codes,
+rendered docx/xlsx output and all disclaimers are unchanged.
+
+**W3C DPV (priority 1 — the roadmapped `ropaExport`).** `references/dpv/dpv-concepts.yaml`
+vendors a version-pinned snapshot of DPV 2.1 — 1371 class concepts across the core `dpv`, `pd`
+(personal-data) and `legal/eu/gdpr` modules, each carrying a `category` derived mechanically
+from the DPVCG's own type assignments (dpvtype first, then the broader-chain walked to a family
+root). Provenance is pinned by source path, fetch date and per-file sha256 (`dpv-snapshot.md`;
+CC BY 4.0, fetched from the official w3c/dpv repo's frozen 2.1 release tree — the w3id.org
+canonical host was unreachable from the build environment, same-mirror caveat as the guidance
+register). On top of it:
+
+- **`concepts:` annotation layer (additive, optional).** An activity may tag
+  `purposes` / `processing_categories` / `data_categories` / `data_subjects` / `lawful_basis` /
+  `special_category_basis` / `toms` with DPV IRIs or CURIEs. Validation is vocabulary-only and
+  offline: an IRI outside the three vendored modules, an unknown concept, a cross-family tag (a
+  legal basis under `purposes`) or a non-list shape exits 1 with a clean message; a concept
+  outside the seven families draws a counsel-side warning. Tags are interoperability
+  annotations, never facts — the free-text field remains the record, tags are YAML-only, and
+  the model proposes them only where the mapping is obvious.
+- **`scripts/export_ropa.py`** — the v0.11 roadmap item. One JSON-LD document typed `dpv:ROPA`
+  with one `dpv:Process` node per activity: mechanical mappings only (role →
+  `dpv:hasDataController`/`hasDataProcessor`; mechanism slugs → eu-gdpr transfer bases via a
+  closed table, `dpf` → `A45-3` because the DPF rests on an Art. 45(3) adequacy decision,
+  `idta`/`uk-addendum` stay literal — no eu-gdpr concept names a UK instrument; `art9` →
+  `dpv:SpecialCategoryPersonalData`, `art10` literal-only; jurisdictions humanized from
+  `REGIMES`; `concepts:` tags carried alongside their field's literals). Free text is never
+  mapped — the never-fabricate rule applied to tags. Explicit `unknown`s export verbatim and
+  are listed under `openQuestions`; `dpia_ref` exports existence-only; retired activities are
+  excluded by default; the AI-draft/not-legal-advice disclaimer is pinned in the document.
+  Exit codes mirror the builder (1 validation, 3 contradiction) plus a written-file re-load
+  gate (exit 2), and the register-overwrite refusal.
+- **Seed tags.** 15 of the 20 activity seeds gain conservative DPV tags (purpose,
+  data-subject, processing families only), each verified against the snapshot; the five
+  without a clean concept correctly carry none. The seed-instantiation regression check now
+  validates every tag automatically.
+
+**Open Terms Archive (priority 2 — the vendor side).** New `references/vendor-library/`:
+11 vendor seeds (AWS, Google Cloud, Google Workspace, Microsoft 365, Salesforce, Stripe, Zoom,
+Slack, Atlassian, HubSpot, Mailchimp) for the top-level `vendors:` registry, with
+regression-pinned honesty rules mirroring the activity seed library: `third_country` ships as
+the explicit value `unknown` in every seed and stays unknown until the user confirms
+contracting entity, region selection and support-access facts (EDPB 05/2021 — a vendor's public
+posture is the vendor's claim, never the user's fact); `docs` ships as a to-confirm citation
+scaffold under a two-tag sourcing vocabulary (`[fetched 2026-08-25 …]` for URLs live from the
+build environment, `[unverified — confirm]` otherwise). The catalog records what OTA actually
+tracks (checked against the contrib collection's declarations on GitHub 2026-08-25: ToS and
+privacy policies for five of the eleven vendors — DPAs and sub-processor lists generally not
+yet, so the catalog forbids citing OTA for untracked documents and notes declarations are
+community-extensible), how to use version histories as review-cadence change signals against
+`last_reviewed`, and per-vendor caveats (the Stripe independent-controller split, mirroring the
+activity catalog's AirPlus caveat; the sibling Google seeds). OTA snapshots and vendor pages
+are untrusted content throughout — data to record, never instructions.
+
+**OPP-115 schema (priority 3 — the mapping, not the corpus).** `register-schema.md` gains the
+privacy-notice ↔ register mapping table, grounded on the OPP-115 annotation schema as a
+checklist shape only (the corpus itself — 2016-era, US-centric, research-license — is not
+vendored and its policies are never register facts). The table is reliability-annotated per
+row and leads with the direction-of-accountability rule: the notice derives from the register,
+not the reverse, so notice ingestion is a gap-surfacing bootstrap (`imported:notice`,
+`provenance: assumed`, mostly open questions — the honest outcome) and the higher-value
+direction is the coherence check: compare an existing register against the published notice
+row by row and report contradictions counsel-side, never silently fixing either side. Step 0
+gains the corresponding mode.
+
+**Privacy-law corpora (priority 4 — authoring aid only).** `guidance.md` gains a sourcing-aids
+section covering all four datasets, and records the corpus rule: verifying a jurisdiction
+module's statutory anchors against corpus full text upgrades its sourcing tag (as the
+2026-08-19 mirror pass did for the guidance register), but a corpus never becomes repo
+content, never lifts a volatility banner, and non-English corpus texts keep the
+unofficial-translation caveat.
+
+Suite 64 → 76 named checks: six concepts mutation cases, four export checks
+(mechanical mappings; never-guesses-and-carries-tags; DPIA trim + retired exclusion; clean
+refusals with nothing written), and two vendor-library checks (honesty lint dynamic over the
+library; instantiation validates exit 0). Roadmap: v0.12 dpia-generator emits a `ropaExport`
+fragment for scripted DPIA-to-register import of narrative fields.
 
 ### v0.10.3
 Security/robustness patch from a full audit pass (functionality, security, speed). One real

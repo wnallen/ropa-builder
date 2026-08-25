@@ -150,6 +150,38 @@ def m_review_bad_date(reg):
     reg["activities"][0]["last_reviewed"] = "January 2026"
 
 
+def m_concepts_valid(reg):
+    reg["activities"][0]["concepts"] = {
+        "purposes": ["dpv:PersonnelHiring",
+                     "https://w3id.org/dpv#HumanResourceManagement"],
+        "data_subjects": ["dpv:JobApplicant"],
+        "lawful_basis": ["eu-gdpr:A6-1-b", "eu-gdpr:A6-1-c"],
+    }
+
+
+def m_concepts_unknown_concept(reg):
+    reg["activities"][0]["concepts"] = {"purposes": ["dpv:NotARealConceptXyz"]}
+
+
+def m_concepts_cross_family(reg):
+    reg["activities"][0]["concepts"] = {"purposes": ["eu-gdpr:A6-1-b"]}
+
+
+def m_concepts_uncovered_namespace(reg):
+    reg["activities"][0]["concepts"] = {
+        "data_categories": ["https://w3id.org/dpv/tech#Thing"]}
+
+
+def m_concepts_nonlist(reg):
+    reg["activities"][0]["concepts"] = {"purposes": "dpv:PersonnelHiring"}
+
+
+def m_concepts_other_category(reg):
+    # dpv:StorageDeletion sits outside the seven families ("other") — a
+    # counsel-side warning, never an error.
+    reg["activities"][0]["concepts"] = {"toms": ["dpv:StorageDeletion"]}
+
+
 def m_review_due_past(reg):
     reg["activities"][0]["review_due"] = "2020-01-01"
 
@@ -186,6 +218,12 @@ CASES = [
     ("transfer-recipient-dangling-link-rejected", m_transfer_link_dangling, [], 1),
     ("review-date-malformed-rejected", m_review_bad_date, [], 1),
     ("review-due-past-warns-not-errors", m_review_due_past, [], 0),
+    ("concepts-valid-tags-accepted", m_concepts_valid, [], 0),
+    ("concepts-unknown-concept-rejected", m_concepts_unknown_concept, [], 1),
+    ("concepts-cross-family-rejected", m_concepts_cross_family, [], 1),
+    ("concepts-uncovered-namespace-rejected", m_concepts_uncovered_namespace, [], 1),
+    ("concepts-nonlist-rejected", m_concepts_nonlist, [], 1),
+    ("concepts-other-category-warns-not-errors", m_concepts_other_category, [], 0),
 ]
 
 
@@ -943,6 +981,179 @@ def run_v10(tmp):
     return ok
 
 
+def run_export(tmp):
+    """export_ropa.py: mechanical DPV mappings only, tags carried, no guessed
+    concepts, hygiene mirrored from the renderer, clean refusals."""
+    import json as _json
+    ok = True
+    EXPORT = ROOT / "scripts" / "export_ropa.py"
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(str(s))
+            ok = False
+
+    def export(reg, outdir, *extra):
+        path = tmp / "exp-in.yaml"
+        path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+        return subprocess.run(
+            [sys.executable, EXPORT, str(path), "--outdir", str(tmp / outdir),
+             *extra], capture_output=True, text=True,
+        )
+
+    def load_doc(outdir):
+        files = list((tmp / outdir).glob("*.jsonld"))
+        return _json.loads(files[0].read_text()) if len(files) == 1 else None
+
+    # Mechanical mappings: dpv:ROPA type, entity roles, dpf → A45-3, sccs →
+    # A46-2-c, disclaimer pinned, written file re-loads.
+    proc = export(base(), "oute")
+    doc = load_doc("oute")
+    procs = (doc or {}).get("dpv:hasProcess", [])
+    ctrl = next((p for p in procs if p.get("role") == "controller"), {})
+    prc = next((p for p in procs if p.get("role") == "processor"), {})
+    check("export-jsonld-mechanical-mappings",
+          proc.returncode == 0 and doc is not None
+          and doc.get("@type") == "dpv:ROPA"
+          and sorted(doc["entity"]["@type"]) == ["dpv:DataController", "dpv:DataProcessor"]
+          and {"@id": "eu-gdpr:A45-3"} in ctrl["transfers"][0]["dpv:hasLegalBasis"]
+          and {"@id": "eu-gdpr:A46-2-c"} in prc["transfers"][0]["dpv:hasLegalBasis"]
+          and "not legal advice" in doc.get("disclaimer", "")
+          and "re-load check passed" in proc.stdout,
+          proc.stdout, proc.stderr)
+
+    # Never guess: an untagged register exports free text as literals with NO
+    # concept references beyond the mechanical transfer mapping; a tagged one
+    # carries its tags NEXT TO the literals; unknowns export verbatim and land
+    # in openQuestions; the "other"-category tag warns counsel-side only.
+    blob = _json.dumps((ctrl or {}).get("dpv:hasPurpose", []) +
+                       ctrl.get("dpv:hasDataSubject", []) +
+                       ctrl.get("dpv:hasPersonalData", []))
+    no_guess = "@id" not in blob and "Assessing candidate suitability" in blob
+    reg = base()
+    reg["activities"][0]["concepts"] = {"purposes": ["dpv:PersonnelHiring"],
+                                        "toms": ["dpv:StorageDeletion"]}
+    reg["activities"][0]["toms"] = "unknown"
+    proc = export(reg, "oute2")
+    doc2 = load_doc("oute2")
+    ctrl2 = next((p for p in (doc2 or {}).get("dpv:hasProcess", [])
+                  if p.get("role") == "controller"), {})
+    purp = ctrl2.get("dpv:hasPurpose", [])
+    toms = ctrl2.get("dpv:hasTechnicalOrganisationalMeasure", [])
+    check("export-never-guesses-and-carries-tags",
+          no_guess and proc.returncode == 0
+          and {"@id": "dpv:PersonnelHiring"} in purp
+          and "Assessing candidate suitability for open roles" in purp
+          and "unknown" in toms and {"@id": "dpv:StorageDeletion"} in toms
+          and any(g.endswith(".toms") for g in doc2.get("openQuestions", []))
+          and "WARNING (counsel-side)" in proc.stderr,
+          proc.stdout, proc.stderr, blob[:400])
+
+    # Hygiene mirrors the renderer: dpia_ref exports existence-only, retired
+    # activities are excluded by default, art9/art10 flags carried.
+    reg = base()
+    reg["activities"][0]["dpia_ref"] = {
+        "file": "DPIA_X.docx", "date": "2026-07-01", "screen": "mandatory",
+        "residual_summary": "one High residual", "art36": True,
+    }
+    reg["activities"][1]["status"] = "retired"
+    proc = export(reg, "oute3")
+    doc3 = load_doc("oute3")
+    raw3 = _json.dumps(doc3)
+    a0 = (doc3 or {}).get("dpv:hasProcess", [{}])[0]
+    check("export-dpia-trim-and-retired-excluded",
+          proc.returncode == 0 and len(doc3.get("dpv:hasProcess", [])) == 1
+          and a0.get("dpiaRef") == {"file": "DPIA_X.docx", "date": "2026-07-01"}
+          and "residual" not in raw3 and "mandatory" not in raw3
+          and "excluded from export" in proc.stdout
+          and any(n.get("specialCategory") == "art10"
+                  for n in a0.get("dpv:hasPersonalData", [])
+                  if isinstance(n, dict)),
+          proc.stdout, proc.stderr)
+
+    # Refusals: invalid register exit 1, --strict with gaps exit 1, unknown
+    # --activity id exit 1 — each clean, nothing written.
+    bad = base()
+    del bad["activities"][0]["retention"]
+    p1 = export(bad, "oute4")
+    gap = base()
+    gap["activities"][0]["toms"] = "unknown"
+    p2 = export(gap, "oute5", "--strict")
+    p3 = export(base(), "oute6", "--activity", "nope")
+    check("export-refusals-clean",
+          p1.returncode == 1 and p2.returncode == 1 and p3.returncode == 1
+          and not list((tmp / "oute4").glob("*.jsonld"))
+          and not list((tmp / "oute5").glob("*.jsonld"))
+          and not list((tmp / "oute6").glob("*.jsonld"))
+          and all("Traceback" not in p.stderr for p in (p1, p2, p3)),
+          p1.stderr, p2.stderr, p3.stderr)
+    return ok
+
+
+def run_vendor_library(tmp):
+    """Vendor library: honesty invariants lint (dynamic over the library) and
+    instantiation into a valid register."""
+    ok = True
+    lib = yaml.safe_load(
+        (ROOT / "references" / "vendor-library" / "vendors.yaml").read_text())
+    vendors = lib.get("vendors", [])
+    ALLOWED_ENTRY_KEYS = {"name", "third_country", "contact", "docs"}
+
+    problems, seen = [], set()
+    for v in vendors:
+        slug = v.get("vendor_slug", "?")
+        entry = v.get("entry", {})
+        if slug in seen:
+            problems.append(f"{slug}: duplicate slug")
+        seen.add(slug)
+        if not (isinstance(slug, str)
+                and __import__("re").match(r"^[a-z0-9][a-z0-9-]*$", slug)):
+            problems.append(f"{slug}: bad slug")
+        if not (isinstance(v.get("role_hint"), str) and v["role_hint"].strip()):
+            problems.append(f"{slug}: role_hint missing")
+        if not (v.get("ota_service") is None or isinstance(v.get("ota_service"), str)):
+            problems.append(f"{slug}: ota_service must be a string or null")
+        if set(entry) - ALLOWED_ENTRY_KEYS:
+            problems.append(f"{slug}: entry keys outside the registry schema")
+        if not (isinstance(entry.get("name"), str) and entry["name"].strip()):
+            problems.append(f"{slug}: entry.name missing")
+        # The load-bearing honesty rules: third_country is NEVER resolved in a
+        # seed, and docs is a to-confirm scaffold, never an asserted fact.
+        if entry.get("third_country") != "unknown":
+            problems.append(f"{slug}: third_country must ship as 'unknown'")
+        if "confirm" not in str(entry.get("docs", "")).lower():
+            problems.append(f"{slug}: docs must carry to-confirm language")
+    lint = not problems and len(vendors) >= 5
+    print(f"{'PASS' if lint else 'FAIL'}  vendor-library-honesty-invariants "
+          f"({len(vendors)} vendor seeds)")
+    if not lint:
+        sys.stderr.write("\n".join(problems) + "\n")
+        ok = False
+
+    # Instantiation: all seeds into a vendors: registry, one activity
+    # referencing each — validates at exit 0 (unknown flags are gaps, and no
+    # transfer entries are required because nothing is flagged true).
+    reg = base()
+    reg["vendors"] = {v["vendor_slug"]: dict(v["entry"]) for v in vendors}
+    reg["activities"][0]["recipients"] = [
+        {"vendor": s} for s in sorted(reg["vendors"])]
+    reg["activities"][0]["transfers"] = "none"
+    path = tmp / "vendor-instantiation.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run(
+        [sys.executable, VALIDATE, str(path)], capture_output=True, text=True)
+    inst = proc.returncode == 0 and "Traceback" not in proc.stderr
+    print(f"{'PASS' if inst else 'FAIL'}  vendor-library-instantiates-valid "
+          f"(exit {proc.returncode}, want 0)")
+    if not inst:
+        sys.stderr.write(proc.stderr)
+        ok = False
+    return ok
+
+
 def run_overlay(tmp):
     """Overlay regimes: module-routing warning is counsel-side; the record
     carries humanized regime labels, never raw codes or module text."""
@@ -1010,14 +1221,19 @@ def main():
             failures += 1
         if not run_v10(tmp):
             failures += 1
+        if not run_export(tmp):
+            failures += 1
+        if not run_vendor_library(tmp):
+            failures += 1
         if not run_overlay(tmp):
             failures += 1
         if not run_seed_checks(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 2 + 2
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
-    # run_overlay two, run_seed_checks two; a False return counts once here
-    # but each failed check is already reported by name above.
+    # run_export four, run_vendor_library two, run_overlay two,
+    # run_seed_checks two; a False return counts once here but each failed
+    # check is already reported by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")
     else:
