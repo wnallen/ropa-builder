@@ -206,7 +206,8 @@ by recipient name, entity gaps by the record's own row labels — never list ind
 paths);
 `--strict` refuses to render while gaps remain (use for submission-ready output). Transfer-mechanism
 slugs render humanized to instrument names (the YAML keeps the vocabulary; a mechanism list joins with
-"+"), the optional per-transfer `recipient` link renders as "covers: …", and rendering onto an existing
+"+"), the optional per-transfer `recipient` link renders as "covers: …" with a vendor slug resolved to
+the vendor's registry name, and rendering onto an existing
 same-named file prints an overwrite note. Every rendered record self-identifies as an AI-generated draft that is not
 legal advice at three points — page footer, cover line, and the closing DPO adoption block ("not adopted
 until a human reviews and signs it") — and the regression suite pins that text: never strip or soften it
@@ -263,7 +264,8 @@ filename and tri-state art36, conflict gate, coherence check, incoherent-manifes
 in-place-write refusal), the v0.10 checks (xlsx render and sheet layout, navigation index and
 vendor resolution in the docx, activity-filter subset and unknown-id refusal, mirror transfer
 warning, xlsx template-import roundtrip, bad-mechanism refusal, merge-conflict gate + `--prefer` +
-in-place refusal, register diff clean/changed/`--exit-code`), the vendor-registry and
+in-place refusal, register diff clean/changed/`--exit-code`, the vendor-slug `covers` link resolving
+in docx, xlsx and export), the vendor-registry and
 review-cadence mutation cases, the overlay checks (module-routing warning and humanized rendering,
 iterated dynamically over every overlay code in the `REGIMES` registry — a registry entry without
 its module file fails), the seed-library checks (honesty invariants; all seeds — DPV tags
@@ -291,6 +293,15 @@ review — not legal advice."
 
 Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
 must not contradict this section.
+
+- **v0.11.1** — Transfer-link patch from a cross-border test pass (US, DE, AU controller
+  registers). A `transfers[].recipient` link written as a vendor slug rendered the raw slug into
+  the producible record ("covers: crm-saas") and exported a `covers` value that joined nothing;
+  both now resolve through the vendors registry — the record shows the vendor's name, the export
+  shows the same label the recipient carries under `dpv:hasRecipient`. Shared resolver
+  `covers_labels()` in `validate_register.py`; new `covers-link-resolves-vendor-slug` check (the
+  suite's printed total was one short of its arithmetic, so it stays 76 and is now truthful).
+  Schema v1, validator gates, exit codes and disclaimers unchanged.
 
 - **v0.11.0** — Open-datasets release (adopts `docs/open-datasets-evaluation.md`). **DPV:**
   vendored W3C DPV 2.1 concept snapshot (`references/dpv/` — 1371 concepts across the dpv, pd

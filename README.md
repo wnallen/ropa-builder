@@ -100,6 +100,38 @@ python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
 
+### v0.11.1
+Transfer-link patch from a cross-border test pass — three synthetic controller registers (a US
+webshop operator under Art. 3(2), a German manufacturer with a Swiss branch and a US parent, an
+Australian health-research controller with an EU/UK panel and a processor-side platform), each
+exercised end to end: validate → render docx/xlsx → export JSON-LD, plus the negative gates.
+
+**Vendor slug leaked into the producible record (fixed).** A `transfers[].recipient` link may name
+its recipient by name or by vendor slug (the validator accepts both). The recipients row resolved
+slugs to vendor names and the Open Questions section humanized them, but the Art. 30(1)(e)/(2)(c)
+transfers row printed the link verbatim — a register using the documented `vendors:` registry
+rendered "covers: stripe, aws" into a document produced to a supervisory authority, contradicting
+the skill's own rule that the record never shows register vocabulary. The JSON-LD export had the
+same gap from the other side: `covers: ["stripe"]` matched no `rdfs:label` under
+`dpv:hasRecipient`, so a consuming GRC tool could not join a transfer to its recipient. Both now
+resolve through a shared `covers_labels()` in `validate_register.py` — the record shows the
+registry name, the export shows the same label as the recipient node (note included) so the join
+holds. Pinned by `covers-link-resolves-vendor-slug` (docx + xlsx + export) and by the v0.10
+fixture, which now carries a slug link so the existing "slugs stay in the YAML" assertion covers
+this path too.
+
+**Suite count corrected.** `run_regression.py` hard-codes its per-runner totals; run_v10's was one
+higher than the checks it printed, so the suite reported 76 while emitting 75. The new check makes
+76 truthful — printed and reported now agree.
+
+**Also documented:** the spreadsheet importer's multi-entry `transfers` cell separator (`;`), which
+was implied but never stated in the schema reference.
+
+No functional regressions: all 76 checks pass, every rendered artifact re-validated against the
+public OOXML validator, and the counsel-side flags (Art. 49 derogation, overlay-module routing,
+mirror transfer) stayed out of every record, workbook and export. Schema v1, validator gates, exit
+codes and disclaimers unchanged.
+
 ### v0.11.0
 Open-datasets release — adopts the recommendations of `docs/open-datasets-evaluation.md`
 (2026-08-25) in its priority order. Schema v1 stays additive-only; validator gates, exit codes,

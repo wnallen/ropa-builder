@@ -34,6 +34,7 @@ from validate_register import (  # noqa: E402
     load_dpv_snapshot,
     normalize_dpv,
     resolve_recipient,
+    covers_labels,
     validate,
     REGIMES,
     _is_unknown,
@@ -124,7 +125,10 @@ def _personal_data(act, namespaces):
     return nodes + _tags(act, "data_categories", namespaces)
 
 
-def _transfers(act):
+def _transfers(act, vendors=None):
+    # A recipient link written as a vendor slug exports as the same label the
+    # recipient carries under dpv:hasRecipient, so `covers` joins the two.
+    slug_labels = covers_labels(act, vendors, with_note=True)
     transfers = act.get("transfers")
     if not isinstance(transfers, list):
         return None if transfers in (None, "none") else str(transfers)
@@ -140,7 +144,10 @@ def _transfers(act):
             if bases:
                 node["dpv:hasLegalBasis"] = bases
         if t.get("recipient") is not None:
-            node["covers"] = _listify(t.get("recipient"))
+            node["covers"] = [
+                slug_labels.get(r, r) if isinstance(r, str) else r
+                for r in _listify(t.get("recipient"))
+            ]
         if t.get("docs") is not None:
             node["docs"] = str(t.get("docs"))
         out.append(node)
@@ -230,7 +237,7 @@ def activity_node(act, vendors, namespaces):
         node["controllers"] = _labels(act.get("controllers"))
         node["dpv:hasProcessing"] = _field(act, "processing_categories", namespaces)
     node["dpv:hasRecipient"] = _recipients(act, vendors)
-    transfers = _transfers(act)
+    transfers = _transfers(act, vendors)
     if transfers is not None:
         node["transfers"] = transfers
     node["dpv:hasTechnicalOrganisationalMeasure"] = _field(act, "toms", namespaces)

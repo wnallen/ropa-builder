@@ -369,6 +369,26 @@ def resolve_recipient(recipient, vendors):
     return recipient
 
 
+def covers_labels(act, vendors, with_note=False):
+    """slug -> vendor label, for this activity's own `{vendor: slug}` recipients.
+
+    A `transfers[].recipient` link may name its recipient by vendor slug (the
+    validator accepts a name or a slug). The slug is register vocabulary, so
+    renderers resolve it: the producible record shows the vendor's registry
+    name, and the export shows the same label it gives that recipient under
+    `dpv:hasRecipient` (`with_note=True`) so the two join. A token that is not
+    a slug of this activity passes through unchanged at the call site.
+    """
+    labels = {}
+    for raw in act.get("recipients") or []:
+        if not (isinstance(raw, dict) and isinstance(raw.get("vendor"), str)):
+            continue
+        resolved = resolve_recipient(raw if with_note else {"vendor": raw["vendor"]}, vendors)
+        if isinstance(resolved, dict) and isinstance(resolved.get("name"), str):
+            labels[raw["vendor"]] = resolved["name"]
+    return labels
+
+
 def validate(register_path):
     """Return (errors, contradictions, gaps, warnings, register_dict_or_None)."""
     errors, contradictions, gaps, warnings = [], [], [], []
