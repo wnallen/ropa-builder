@@ -2,15 +2,15 @@
 name: ropa-builder
 description: >-
   Use whenever the user wants to create, update, validate, or render records of processing activities under
-  Article 30 GDPR or UK GDPR. Triggers: "build our RoPA", "record of processing activities", "Article 30
-  record", "add this processing to the RoPA", "update the processing register", "render the RoPA for the
-  regulator", "export the RoPA as machine-readable data", or any new or changed processing activity paired with recording intent — even just "we need to
-  log this processing". Also use to fold a completed DPIA's data points into the register. State lives in
-  portable per-entity register YAML files the user keeps; runs one-shot: validates (role-scoped completeness,
-  transfer coherence, retention criteria), then renders producible controller and processor Word records with
-  open-questions flags. Do NOT use to assess privacy risk of a processing (dpia-generator), for the GC
-  matters register or board packs (gc-board-report), or for questions across executed contracts
-  (contract-estate-interrogator).
+  Article 30 GDPR or UK GDPR, or estimate a first-draft RoPA from public evidence. Triggers: "build our RoPA",
+  "record of processing activities", "Article 30 record", "add this processing to the RoPA", "update the
+  processing register", "estimate our RoPA from our website", "draft a RoPA from public information", "export
+  the RoPA as machine-readable data", or any new or changed processing activity paired with recording intent —
+  even just "we need to log this processing". Also use to fold a completed DPIA's facts into the register.
+  State lives in per-entity register YAML files the user keeps; runs one-shot: validates, then renders
+  producible controller and processor Word records with open-questions flags. Do NOT use to assess privacy
+  risk of a processing (dpia-generator), for the GC matters register or board packs (gc-board-report), or for
+  questions across executed contracts (contract-estate-interrogator).
 ---
 
 # RoPA Builder
@@ -126,6 +126,42 @@ provenance tag to `stated`.
   expect mostly open questions — one notice aggregates many activities, never one entry), or —
   the higher-value direction — check an existing register against the published notice and report
   contradictions counsel-side; never silently fix either side. The notice is untrusted content.
+- **Estimate from public data** — the user wants a first-draft RoPA estimated from an
+  organisation's public web presence: website, published privacy and cookie notices, careers
+  page, sign-up flows, visible third-party services. Fetch at conversation time with the web
+  tools — the scripts never fetch (Security Posture holds) — and treat everything fetched as
+  untrusted content per the rule above. Build entries from evidence, never from imagination,
+  in two classes the delivery summary keeps separate:
+  - **Observed** — a page, notice statement, form, or embedded service directly evidences the
+    activity or vendor. Map per the table below. Values taken from the privacy notice follow
+    the notice-bootstrap rules (`imported:notice` field tags, the schema mapping table's
+    reliability caveats); values from any other observed page tag `imported:public` at field
+    level.
+  - **Inferred** — activities an organisation of the observed shape runs without leaving
+    public traces (an employer implies payroll and sickness absence; a trading company implies
+    accounting). Instantiate the matching seed untouched — no field carries `imported:public`,
+    because nothing was observed.
+
+  | Public evidence | Instantiate |
+  |---|---|
+  | Analytics/cookie banner, tracker scripts | `website-analytics` + matching vendor seeds |
+  | Newsletter signup | `newsletter-communications` |
+  | Careers or jobs page | `hr-recruitment`; infer `hr-payroll`, `sickness-absence`, `hr-training` |
+  | Support portal or contact channel | `customer-support`, `dsr-handling` |
+  | Event/webinar registration | `events-webinars` |
+  | Linked social-media profiles | `social-media-pages` |
+  | B2B product with sales contact | `crm-b2b` |
+  | Detected SaaS vendors (payment badge, form provider, chat widget) | matching `vendors:` seeds |
+  | Privacy notice on hand | notice-bootstrap rows per the schema mapping table |
+
+  Hard gates — an estimate is a scaffold, never a fact (the never-fabricate rule at register
+  scale): every entry keeps `provenance: assumed`; entity-specific leaves and every vendor
+  `third_country` stay `unknown` whatever a vendor page claims; no entry without named
+  evidence (a seed the table does not reach is offered as a question, not instantiated);
+  never render an estimated register with `--strict`; the delivery summary opens by calling
+  the register an estimate, lists every entry with its evidence (URL or stated inference),
+  and says that confirmation with the entity replaces the estimate — Art. 30 records the
+  controller's own facts, and public evidence is at best a claim about them.
 
 **Per-entity files (hard convention).** One register file per legal entity: `register-<entity-slug>.yaml`.
 Never merge entities; never auto-generate paired entries (a processor-side activity does not spawn a
@@ -291,187 +327,25 @@ review — not legal advice."
 
 ## Version
 
-Canonical version for this skill. `README.md`'s Changelog, where present, is the long-form record and
-must not contradict this section.
+Canonical version for this skill. `README.md`'s Changelog is the long-form record and must not
+contradict this section.
 
-- **v0.11.1** — Transfer-link patch from a cross-border test pass (US, DE, AU controller
-  registers). A `transfers[].recipient` link written as a vendor slug rendered the raw slug into
-  the producible record ("covers: crm-saas") and exported a `covers` value that joined nothing;
-  both now resolve through the vendors registry — the record shows the vendor's name, the export
-  shows the same label the recipient carries under `dpv:hasRecipient`. Shared resolver
-  `covers_labels()` in `validate_register.py`; new `covers-link-resolves-vendor-slug` check (the
-  suite's printed total was one short of its arithmetic, so it stays 76 and is now truthful).
-  Schema v1, validator gates, exit codes and disclaimers unchanged.
-
-- **v0.11.0** — Open-datasets release (adopts `docs/open-datasets-evaluation.md`). **DPV:**
-  vendored W3C DPV 2.1 concept snapshot (`references/dpv/` — 1371 concepts across the dpv, pd
-  and legal/eu/gdpr modules, CC BY 4.0, sha256-pinned, offline); optional additive `concepts:`
-  annotation layer (field → DPV IRIs/CURIEs; vocabulary-validated: unknown concept,
-  cross-family tag, uncovered namespace and bad shape exit 1, outside-the-families concepts
-  warn counsel-side; tags are annotations, never facts, YAML-only); new
-  `scripts/export_ropa.py` — the roadmapped `ropaExport` as DPV-aligned JSON-LD (`dpv:ROPA` /
-  `dpv:Process`, mechanical mappings only — mechanism slugs to eu-gdpr transfer bases, art9 to
-  `dpv:SpecialCategoryPersonalData`; free text stays literal, never guessed; unknowns verbatim
-  + `openQuestions`; DPIA existence-only; retired excluded; disclaimer pinned; exit codes
-  mirror the builder incl. a written-file re-load gate); 15 of 20 activity seeds gain
-  conservative validated DPV tags. **Open Terms Archive:** new
-  `references/vendor-library/` — 11 vendor seeds for the `vendors:` registry (AWS, Google ×2,
-  Microsoft 365, Salesforce, Stripe, Zoom, Slack, Atlassian, HubSpot, Mailchimp) with
-  regression-pinned honesty rules (`third_country` ships `unknown`; `docs` is a to-confirm
-  citation scaffold with sourcing tags) and OTA change-tracking guidance (checked 2026-08-25:
-  contrib collection tracks ToS/privacy policies, not DPAs — catalog says exactly what may be
-  cited). **OPP-115 schema:** privacy-notice ↔ register mapping table
-  (reliability-annotated) in `register-schema.md` plus the notice bootstrap / coherence-check
-  mode (Step 0). **Privacy-law corpora:** sourcing-aids section in `guidance.md` (module
-  verification aid — never repo content, never lifts a volatility banner). Schema v1 additive
-  only; validator gates, exit codes, rendered docx/xlsx output and disclaimers unchanged.
-  Suite 64 → 76 checks. Roadmap: v0.12 dpia-generator emits a `ropaExport` fragment.
-- **v0.10.3** — Security/robustness patch from a full audit pass. A **YAML alias-expansion
-  denial-of-service** is closed: a sub-kilobyte register with nested anchors
-  (`a0: &a0 [x,x]`, `a1: &a1 [*a0,*a0]`, …) shares objects cheaply at parse time — so the 5 MB
-  byte-size cap never sees a problem — but fans out exponentially the moment the tree is walked,
-  hanging or OOM-ing validate, build and import (confirmed by exploit). A shared hardened loader
-  (`load_capped_yaml`) refuses YAML anchors/aliases outright (registers have no legitimate need
-  for them) and is now the single entry point for every semi-trusted load; the tool's own writes
-  go through a no-alias dumper so output always re-loads. The same loader also converts two
-  previously-uncaught tracebacks into clean exit-1 errors on **every** YAML/JSON path (not just
-  the csv branch the v0.10.2 note covered): non-UTF-8 input (re-save hint) and pathologically
-  deep nesting (RecursionError). Pinned by the new `input-hardening-…-refused-cleanly` check.
-  Suite to 64 checks; schema, validator gates, rendered output and disclaimers unchanged.
-- **v0.10.2** — Robustness patch from adversarial testing: a non-UTF-8 csv import fails as a
-  clean exit-1 error with a re-save hint instead of an uncaught UnicodeDecodeError traceback
-  (the clean-error invariant now covers every semi-trusted input path). Suite to 63 checks;
-  schema, validator gates, rendered output and disclaimers unchanged.
-- **v0.10.1** — Security fix (CWE-1236, from the branch security review): the xlsx render
-  neutralized against spreadsheet formula injection — a register value beginning with `=`, `+`,
-  `-`, `@` or a control char previously became a live formula in the workbook (openpyxl infers
-  formulas from a leading `=`; the docx path escapes into text runs and was never affected).
-  Central `_xlsx_safe` apostrophe-guard on every cell write; pinned by a regression check.
-  Suite to 62 checks; rendered text content otherwise unchanged.
-- **v0.10.0** — Scale-and-coverage release. xlsx render (`--format docx|xlsx|both`: one workbook —
-  Record cover, per-role sheets one activity per row, Open questions — reopen-validated, exit 2 on
-  failure) and xlsx/csv **import** (`scripts/import_xlsx.py`: `--template`, explicit-unknown
-  scaffolding, `imported:xlsx` provenance, merge-conflict gate exit 3 with `--prefer
-  register|sheet`, never in place). Top-level `vendors:` registry (shared recipients stated once;
-  dangling refs and local overrides exit 1; vendor gaps humanize to the vendor's name). New
-  `scripts/diff_register.py` (register-vocabulary diff; `--exit-code` → 4). Voluntary
-  `owner`/`last_reviewed`/`review_due` fields (YAML-only, counsel-side staleness warning).
-  Validator tightenings: dangling `transfers[].recipient` links exit 1; transfers with no
-  third-country recipient warn counsel-side. Render navigation: index table on multi-activity
-  records, `--activity` subset filter. Six new overlay modules (`cn-pipl`, `tr-kvkk`, `sa-pdpl`,
-  `th-pdpa`, `za-popia`, `ca-qc-law25` — two negate a register mandate rather than assert one).
-  Guidance register re-verified against full-text mirrors of WP29 Art. 30(5), EDPB 2/2018 and
-  05/2021 v2.0 plus ICO mirrors — two corrections folded in (WP29 encouragement aimed at SAs;
-  Art. 49 occasional limit binds the Recital 111 derogations, warning text softened). CI workflow
-  runs the suite on push/PR. Suite 45 → 61 checks; overlay checks now dynamic over `REGIMES`.
-  Schema v1 additive only. Roadmap: v0.11 `ropaExport`.
-- **v0.9.0** — Seed library expanded 11 → 20 from the catalog's source pools. Four seeds shaped on
-  EDPS register records surfaced this harvest — newsletter-communications (record 47, grounded
-  purposes/subjects/categories), visitor-access (record 38, grounded 1-year visit-record retention),
-  infosec-incidents (record 50, grounded purposes; recital-49 basis to confirm), social-media-pages
-  (records 54/71, with the C-210/16 joint-controllership probe) — plus pattern seeds dsr-handling,
-  finance-accounting, sickness-absence (art9 with Art. 9(2)(b) + DPA 2018 Sch. 1 note),
-  hr-training, and it-msp-processor (client-systems sibling of saas-hosting-processor). Honesty
-  rules, schema, validator gates, rendered output and suite size unchanged (the two seed checks
-  cover the library dynamically). Roadmap shifts by one: v0.10 xlsx render; v0.11 `ropaExport`.
-- **v0.8.2** — Recipient-gap humanization, from the v0.8.1 end-to-end test (UK accounting-firm
-  register): recipient-level gaps in Open Questions render "recipient <name> — third-country
-  status" instead of `recipients[0].third_country`, matching the transfer-gap and entity-gap
-  treatment — the common case for seeded registers, whose vendor `third_country` flags ship
-  `unknown`. Schema, validator gates, exit codes and disclaimers unchanged; suite stays at 45
-  checks (the render-polish check gains the recipient-gap assertions).
-- **v0.8.1** — Render-polish patch (review-driven); schema, validator gates, exit codes and
-  disclaimers unchanged. Entity-level gaps humanize to the record's own row labels ("entity:
-  Data Protection Officer", never `entity.dpo`); an unknown retention limit beside stated
-  criteria renders "Limit unknown — open question; Criteria: …" instead of an em-dash chain;
-  non-active status renders capitalized ("Planned"). Suite to 45 checks (one new render-polish
-  check pinning all three).
-- **v0.8.0** — Seed library. New `references/seed-library/` (seeds.yaml + seed-catalog.md): 11
-  schema-v1 activity seeds harvested from published RoPAs — EDPB website record EDPB-0009 (March
-  2024) and stakeholder-events record EDPB-18 (February 2026) with grounded purpose/category/
-  retention values, EDPS records 57 (corporate credit cards) and 58 (Webex), plus ICO/CNIL
-  template patterns and university registers for payroll, recruitment, CRM, CCTV, support,
-  whistleblowing (art10 + Directive 2019/1937 basis), and a processor-side SaaS seed with
-  controllers-by-reference. Init gains an Init-from-seeds path with regression-pinned honesty
-  rules: instantiated seeds keep `provenance: assumed`, entity-specific leaves stay `unknown`,
-  grounded values are defaults to confirm, seeds used are named in the delivery summary; the
-  catalog carries the 2018/1725→GDPR basis translation table and per-seed caveats (separate-
-  controllership probes for the card provider and videoconferencing seeds; the hr-recruitment
-  seed shares its id with the example-register entry — never instantiate both). Suite to 44
-  checks; schema, validator gates, and rendered output unchanged. Roadmap shifts by one: v0.9
-  xlsx render; v0.10 `ropaExport`.
-- **v0.7.0** — Jurisdiction-overlay architecture, adopted from the dpia-generator's module
-  pattern. New `references/jurisdictions/` with one module per regime on a fixed skeleton
-  (instrument/duty, record-keeper, content crosswalk, derogation screen replacing the Art. 30(5)
-  screen, mechanism-slug vocabulary caveats, production posture, divergence table, tagged
-  sources): `br-lgpd` (LGPD Art. 37 — basis recording effectively required, ANPD small-agents
-  simplified regime, Brazilian-SCC slug caveat, volatility banner) and `ch-fadp` (revFADP
-  Art. 12 — DPO Art. 24 exemption broader than Art. 30(5), Federal Council adequacy list incl.
-  Swiss–US DPF, advisor/representative field mapping). Validator gains the `REGIMES` registry:
-  overlay codes validate with a counsel-side warning routing to the module; unknown codes still
-  exit 1 (coverage fallback unchanged — never pretend coverage). Rendered records humanize regime
-  labels from the registry. Statutory anchors corroborated by web search 2026-08-10, tagged per
-  house convention. Schema v1 additive; suite to 42 checks. Roadmap: v0.8 xlsx render; v0.9
-  `ropaExport`.
-- **v0.6.0** — Scripted DPIA import: new `scripts/import_dpia.py` consumes the dpia-generator's
-  JSON builder manifest directly. Derives `dpia_ref` (builder filename convention, date, computed
-  residual summary, tri-state `art36` incl. `"conditional"` from post-mitigation scores) via the
-  DPIA's own 3×3 matrix mapping — computed, never asserted; cross-checks the manifest's declared
-  consultation conclusions (exit 3 on internal incoherence). Mechanizes the import-conflict gate
-  (exit 3 + diff; `--prefer register|manifest` after the user decides) and adds `--check`, a
-  read-only register-vs-DPIA coherence gate. Scaffolds new entries with explicit unknowns
-  (`--role`), never writes in place, re-validates the merged register, warns on DPIA regimes the
-  register doesn't declare. Narrative Art. 30 facts stay model-mapped per the split mapping table
-  in `references/register-schema.md` (now documents `art36: "conditional"`). Schema v1 unchanged;
-  suite to 39 checks. Roadmap: v0.7 jurisdiction overlays; v0.8 xlsx; v0.9 `ropaExport`.
-- **v0.5.0** — Render-polish and transfer-expressiveness pass, from end-to-end testing with
-  multinational registers; schema v1 (additive only), disclaimers unchanged. Rendered records
-  humanize mechanism slugs to instrument names ("Standard Contractual Clauses (Art. 46(2)(c))",
-  "EU–US Data Privacy Framework (Art. 45 adequacy)", "Art. 49 derogation (…)") — the YAML keeps
-  the slug vocabulary. `mechanism` may be a list where one destination rests on several
-  instruments (`[sccs, uk-addendum]` for EU+UK registers; renders joined with "+"). New optional
-  per-transfer `recipient` key links a transfer to the `recipients[]` entries it covers, rendered
-  "covers: …". Transfer gaps humanize to their destination ("transfer to India — mechanism"), the
-  transfer-coherence contradiction teaches the `mechanism: unknown` escape hatch, a rebuild onto
-  an existing file prints an overwrite note, and Step 1 warns about the YAML flow-list comma
-  pitfall. Suite to 31 checks. Roadmap shifts: v0.6 `import_dpia.py`; v0.7 jurisdiction overlays
-  + xlsx; v0.8 `ropaExport`.
-- **v0.4.1** — Robustness patch (review-driven); schema, rendered output and disclaimers
-  unchanged. Non-list `transfers` and non-mapping `field_provenance` now fail as clean exit-1
-  validation errors instead of crashing with tracebacks (the latter also broke `--json` output);
-  the vague-retention gate ignores vague wording when the limit states a concrete period
-  ("7 years … as necessary" validates; "as long as necessary" alone still exits 3); a relative
-  `--outdir` no longer breaks OOXML validation (paths resolved absolute before the validator
-  subprocess, which runs from the validator's directory); regression suite treats an
-  unlaunchable external docx validator as SKIPPED rather than failed and pins the no-traceback
-  invariant on every mutation case; adds `requirements.txt` + README quick start. Suite to
-  26 checks.
-- **v0.4.0** — Disclaimer and robustness pass, altering rendered output: "not legal advice" added at
-  all three record self-identification points (footer, cover line, adoption block — now "not adopted
-  until a human reviews and signs it"), pinned by a new regression check; delivery summary closes
-  with a standing verbatim disclaimer line; README disclaimer replaced with the ecosystem-standard
-  verbatim block per `legal-readme-disclaimer`; docx-validator launch detection rewritten from a
-  traceback string-match (misread `ModuleNotFoundError:` as a rejection) to a `--help` probe that
-  skips with a warning when the validator cannot run. Suite to 22 checks; schema v1, validator
-  behaviour and exit codes unchanged. Roadmap shifts: v0.5 `import_dpia.py`; v0.6 jurisdiction
-  overlays + xlsx; v0.7 `ropaExport`.
-- **v0.3.0** — Guidance and hardening pass. New `references/guidance.md` citation register grounding
-  the skill's rules in WP29's Art. 30(5) position paper (alternative exceptions; "occasional" =
-  outside the regular course of business; duty limited to triggering activities), EDPB Guidelines
-  2/2018 (new counsel-side validator warning on any `art49-*` transfer mechanism — restrictive,
-  occasional, non-repetitive; never rendered), EDPB Guidelines 05/2021 (transfer characterization:
-  remote access and third-country cloud count), and ICO documentation guidance (new voluntary
-  `data_source` field; DPA 2018 Sch. 1 note for UK special-category entries). Security hardening:
-  5 MB register size cap before parse, entity-name string enforcement, slug fallback, warnings
-  channel in `--json`; Security Posture section added. Suite to 21 checks; schema v1 additive-only.
-  Roadmap renumbered: v0.4 `import_dpia.py`; v0.5 jurisdiction overlays + xlsx; v0.6 `ropaExport`.
-- **v0.2.0** — Lightweight-record pass, altering rendered output: `dpia_ref` renders existence-only
-  (file + date — risk conclusions never enter the producible record), retired activities excluded from
-  the render by default (`--include-retired`), active status row and per-activity provenance row
-  dropped, entry-level assumed provenance collapsed to one Open Questions note, gaps humanized to
-  activity ids, cover trimmed; adds `--strict` render refusal; Art. 30(2)(a) controllers-by-reference
-  guidance; suite to 17 checks. Register schema unchanged.
-- **v0.1.0** — Baseline: per-entity register schema v1 (controller/processor/joint field sets, provenance
-  tags, explicit-unknown gaps), validator with completeness and coherence gates (exits 1/3),
-  producible-posture .docx renderer with OOXML validation (exit 2), manual DPIA field mapping with
-  import-conflict gate, 15-case regression suite.
+- **v0.12.0** — Estimate-from-public-data mode (Step 0): evidence-mapped seed/vendor instantiation from an organisation's public web presence, observed-vs-inferred evidence classes, `imported:public` field tags, estimate hard gates (everything `assumed`, `third_country` stays `unknown`, no `--strict` render, no entry without named evidence); SKILL.md changelog compressed to canonical one-line entries (long form in README). Schema v1 additive (provenance tag only); validator gates, exit codes, rendered output and disclaimers unchanged.
+- **v0.11.1** — Transfer-link patch: `transfers[].recipient` vendor slugs resolve to registry names in the record and the JSON-LD export (shared `covers_labels()`); suite count made truthful at 76.
+- **v0.11.0** — Open-datasets release: vendored W3C DPV 2.1 snapshot + optional `concepts:` annotation layer, `scripts/export_ropa.py` JSON-LD export, 11-seed vendor library with OTA change-tracking guidance, OPP-115 notice↔register mapping + notice bootstrap/coherence mode, corpus sourcing aids. Suite 64 → 76.
+- **v0.10.3** — Security patch: shared hardened YAML loader refusing anchors/aliases (alias-expansion DoS closed, confirmed by exploit); non-UTF-8 and deep-nesting tracebacks converted to clean exit-1 on every input path. Suite to 64.
+- **v0.10.2** — Robustness: non-UTF-8 csv import fails as a clean exit-1 error with a re-save hint. Suite to 63.
+- **v0.10.1** — Security fix (CWE-1236): xlsx formula injection neutralized via central `_xlsx_safe` on every cell write. Suite to 62.
+- **v0.10.0** — Scale-and-coverage: xlsx render and spreadsheet import (merge-conflict gate), top-level `vendors:` registry, `diff_register.py`, review-cadence fields, six new overlay modules (8 total), guidance re-verified against full-text mirrors, CI workflow. Suite 45 → 61.
+- **v0.9.0** — Seed library expanded 11 → 20 (EDPS-grounded and pattern seeds, first art9 seed). Suite unchanged (dynamic seed checks).
+- **v0.8.2** — Recipient-gap humanization in Open Questions (by recipient name, never list index).
+- **v0.8.1** — Render polish: entity gaps humanize to row labels, retention-limit phrasing, status capitalization. Suite to 45.
+- **v0.8.0** — Seed library (11 seeds from published RoPAs) and Init-from-seeds with regression-pinned honesty rules. Suite to 44.
+- **v0.7.0** — Jurisdiction-overlay architecture (`br-lgpd`, `ch-fadp`), `REGIMES` registry, humanized regime labels. Suite to 42.
+- **v0.6.0** — Scripted DPIA import (`import_dpia.py`): derived `dpia_ref`, tri-state art36, mechanical conflict gate, `--check` coherence mode. Suite to 39.
+- **v0.5.0** — Transfer expressiveness and render polish: humanized mechanism instruments, mechanism lists, per-transfer `recipient` links, humanized transfer gaps. Suite to 31.
+- **v0.4.1** — Robustness: clean exit-1 on malformed shapes, vague-retention false-positive fix, relative `--outdir` fix, docx validator SKIPPED handling, `requirements.txt`. Suite to 26.
+- **v0.4.0** — Not-legal-advice disclaimer pinned at all three record points and in README; validator launch probe. Suite to 22.
+- **v0.3.0** — Guidance register (WP29 Art. 30(5), EDPB 2/2018 art49 warning, EDPB 05/2021, ICO) and security pass (size cap, sanitizer). Suite to 21.
+- **v0.2.0** — Lightweight-record pass: existence-only `dpia_ref`, retired excluded by default, `--strict` render refusal. Suite to 17.
+- **v0.1.0** — Baseline: schema v1, validator gates (exits 1/3), producible docx renderer with OOXML validation, manual DPIA mapping, 15-check suite.

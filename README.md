@@ -2,7 +2,9 @@
 
 Builds and maintains per-entity records of processing activities under Article 30 GDPR / UK GDPR:
 a portable `register-<entity>.yaml` per legal entity, a gated validator, producible controller /
-processor Word records, and a W3C DPV-aligned JSON-LD export for interchange. Companion to
+processor Word records, a W3C DPV-aligned JSON-LD export for interchange, and an
+estimate-from-public-data mode that drafts a first-pass register from an organisation's public
+web presence (everything tagged as assumption, nothing presented as fact). Companion to
 `dpia-generator` — DPIA facts fold into the register with `imported:dpia` provenance and a
 `dpia_ref` accountability link.
 
@@ -99,6 +101,41 @@ time only and are untrusted content throughout. Dependencies: PyYAML,
 python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.12.0
+Estimate-from-public-data mode plus a token-economy pass on SKILL.md itself.
+
+**Estimate from public data (new Step 0 mode).** The user points the skill at an organisation's
+public web presence — website, published privacy and cookie notices, careers page, sign-up flows,
+visible third-party services — and gets a first-draft RoPA estimate. Fetching happens at
+conversation time through the model's web tools; the scripts still never fetch anything, so the
+Security Posture's no-runtime-network invariant is untouched, and everything fetched is untrusted
+content under the standing rule. Entries are built from evidence in two classes the delivery
+summary keeps separate: **observed** (a page, notice statement, form or embedded service directly
+evidences the activity or vendor — mapped to seed-library activities and vendor-library entries
+through a fixed evidence table; notice-derived values follow the existing notice-bootstrap rules
+with `imported:notice` field tags, other observed pages tag `imported:public`, a new value inside
+the existing free-form `imported:SOURCE` provenance vocabulary — no validator change) and
+**inferred** (activities an organisation of the observed shape runs without leaving public
+traces, e.g. payroll behind a careers page — instantiated as plain seeds with no `imported:public`
+tag, because nothing was observed). Hard gates keep the estimate honest at register scale: every
+entry stays `provenance: assumed`; entity-specific leaves and vendor `third_country` flags stay
+`unknown` whatever a vendor page claims; no entry without named evidence; `--strict` rendering is
+refused for estimates; and the delivery summary must open by calling the register an estimate,
+list every entry's evidence (URL or stated inference), and say that confirmation with the entity
+replaces the estimate — Art. 30 records the controller's own facts, and public evidence is at
+best a claim about them.
+
+**SKILL.md changelog compressed.** The `## Version` section had grown to 16.5 KB of multi-
+paragraph release history — 43% of a file loaded into context on every invocation, duplicating
+this Changelog. It now follows the ecosystem's canonical format: one bulleted line per version,
+newest first, with this README as the long-form record. The changelog section compressed
+16.5 KB → 3 KB; net of the new mode's text, SKILL.md shrinks 38 KB → 27.8 KB (~27% fewer
+tokens per invocation). No operative instruction was removed.
+
+Schema v1 additive only (one new provenance tag value inside the existing vocabulary); validator
+gates, exit codes, rendered output and disclaimers unchanged. All 76 regression checks pass.
+Roadmap unchanged: v0.13 dpia-generator emits a `ropaExport` fragment.
 
 ### v0.11.1
 Transfer-link patch from a cross-border test pass — three synthetic controller registers (a US
