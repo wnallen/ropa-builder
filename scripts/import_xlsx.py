@@ -28,7 +28,15 @@ Multi-value cells split on ";" or newlines. data_categories entries suffixed
 "Destination: mechanism" entries (mechanism list joins with "+"; omitted
 mechanism = unknown). Recipients named in third_country_recipients get
 third_country: true; all others get the explicit value 'unknown' — the sheet
-being silent on third-country status is a gap, not a fact.
+being silent on third-country status is a gap, not a fact. role is mandatory
+per row (it selects the Art. 30(1) vs 30(2) field set); a blank status
+defaults to active for a new entry only.
+
+Merging (--into): only the fields a row actually states are compared with
+and written over the existing entry. Blank cells are the sheet's silence —
+they never raise a conflict and never replace a register value, and an empty
+third_country_recipients cell leaves the register's third-country flags as
+they are.
 
 Exit codes:
     0  imported (register written and re-validated; gaps allowed)
@@ -57,8 +65,8 @@ except ImportError:  # pragma: no cover
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
-    validate, MAX_REGISTER_BYTES, ROLES, STATUSES, TRANSFER_MECHANISMS, ISO_DATE,
-    RegisterInputError, load_capped_yaml, dump_yaml,
+    MAX_REGISTER_BYTES, ROLES, STATUSES, TRANSFER_MECHANISMS, ART49_DEROGATIONS,
+    is_iso_date, RegisterInputError, load_capped_yaml, write_validated_register,
 )
 
 MAX_SHEET_BYTES = MAX_REGISTER_BYTES  # same 5 MB pre-parse cap, same reason
@@ -209,7 +217,12 @@ def parse_row(cells, colmap, row_no):
     aid = get("id")
     if not aid:
         _fail(1, f"row {row_no}: id is mandatory")
-    role = get("role").lower() or "controller"
+    # Role selects the Art. 30(1) vs 30(2) field set — a legal fact the sheet
+    # must state, never a default this script invents.
+    role = get("role").lower()
+    if not role:
+        _fail(1, f"row {row_no}: role is mandatory (one of {sorted(ROLES)}) — "
+                 f"the sheet must state it; never guess")
     if role not in ROLES:
         _fail(1, f"row {row_no}: role must be one of {sorted(ROLES)} (got {role!r})")
     status = get("status").lower() or "active"
@@ -218,6 +231,15 @@ def parse_row(cells, colmap, row_no):
 
     act = {"id": aid, "name": get("name") or "unknown", "role": role,
            "status": status, "provenance": "imported:xlsx"}
+    # Fields the sheet actually states. Everything else this function writes
+    # (the explicit 'unknown's below, the default status) is the sheet's
+    # silence made visible — never a fact to merge over a register value.
+    stated = {"id", "role"}
+    if get("name"):
+        stated.add("name")
+    if get("status"):
+        stated.add("status")
+    third_stated = bool(get("third_country_recipients"))
 
     for field in LIST_FIELDS:
         values = _split(get(field))
@@ -262,7 +284,8 @@ def parse_row(cells, colmap, row_no):
             if not TRANSFER_MECHANISMS.match(m):
                 _fail(1, f"row {row_no}: transfer mechanism {m!r} is not in the "
                          f"vocabulary (adequacy|dpf|sccs|bcrs|art49-DEROGATION|"
-                         f"idta|uk-addendum|unknown) — fix the cell, never guess")
+                         f"idta|uk-addendum|unknown; DEROGATION one of "
+                         f"{', '.join(ART49_DEROGATIONS)}) — fix the cell, never guess")
         transfers.append({"destination": dest,
                           "mechanism": mechs[0] if len(mechs) == 1 else mechs})
     if transfers:
@@ -285,10 +308,12 @@ def parse_row(cells, colmap, row_no):
         if not val:
             continue
         val = val.split("T")[0].split(" ")[0]  # openpyxl may hand back datetimes
-        if not ISO_DATE.match(val):
-            _fail(1, f"row {row_no}: {field} must be an ISO date YYYY-MM-DD "
+        if not is_iso_date(val):
+            _fail(1, f"row {row_no}: {field} must be a real ISO date YYYY-MM-DD "
                      f"(got {get(field)!r})")
         act[field] = val
+
+    stated.update(k for k in act if k not in ("provenance", "status", "name"))
 
     # Mandatory Art. 30 fields the sheet left blank become explicit unknowns —
     # the sheet's silence is a gap to surface, never a value to invent.
@@ -299,7 +324,33 @@ def parse_row(cells, colmap, row_no):
         mandatory.append("joint_controllers")
     for field in mandatory:
         act.setdefault(field, "unknown")
-    return act
+    return act, stated, third_stated
+
+
+def _reconcile_recipients(existing, sheet, third_stated):
+    """Return the sheet's recipients list with the register's per-recipient
+    facts carried over where the sheet did not state them.
+
+    A recipients cell states names. Only a third_country_recipients cell states
+    third-country status; when it is empty the sheet is silent on the flag, so
+    a matching register entry keeps its own third_country (and any vendor
+    reference, docs or note) instead of being compared against a manufactured
+    'unknown'."""
+    if not isinstance(existing, list) or not isinstance(sheet, list):
+        return sheet
+    by_name = {r.get("name"): r for r in existing
+               if isinstance(r, dict) and isinstance(r.get("name"), str)}
+    out = []
+    for r in sheet:
+        prior = by_name.get(r.get("name"))
+        if prior is None:
+            out.append(r)
+            continue
+        merged = dict(prior)
+        if third_stated:
+            merged["third_country"] = r.get("third_country", "unknown")
+        out.append(merged)
+    return out
 
 
 def main():
@@ -363,13 +414,16 @@ def main():
                  f"generate the canonical layout with --template")
 
     activities, seen = [], set()
+    stated_by_id, third_by_id = {}, {}
     for i, cells in enumerate(rows, 2):
         if not any(str(c or "").strip() for c in cells):
             continue
-        act = parse_row(list(cells), colmap, i)
+        act, stated, third_stated = parse_row(list(cells), colmap, i)
         if act["id"] in seen:
             _fail(1, f"row {i}: duplicate id {act['id']!r} in sheet")
         seen.add(act["id"])
+        stated_by_id[act["id"]] = stated
+        third_by_id[act["id"]] = third_stated
         activities.append(act)
     if not activities:
         _fail(1, "sheet has no activity rows")
@@ -404,10 +458,19 @@ def main():
             report["imported"].append(act["id"])
             continue
         # Merge gate: a sheet value that disagrees with the register stops the
-        # run — never silently overwrite either source.
+        # run — never silently overwrite either source. Only fields the sheet
+        # actually states take part: a blank cell is silence, and the explicit
+        # 'unknown' parse_row wrote for it is never a sheet fact to compare or
+        # to write over a register value (a stray 'unknown' on recipients
+        # would disarm the third-country → transfer gate).
+        stated = stated_by_id[act["id"]]
+        if "recipients" in stated:
+            act["recipients"] = _reconcile_recipients(
+                existing.get("recipients"), act["recipients"], third_by_id[act["id"]])
+        for field in list(act):
+            if field not in stated:
+                del act[field]
         for field, value in act.items():
-            if field in ("provenance",):
-                continue
             if field in existing and existing[field] != value \
                     and existing[field] != "unknown":
                 conflicts.append({"activity": act["id"], "field": field,
@@ -429,8 +492,6 @@ def main():
         if existing is None:
             continue
         for field, value in act.items():
-            if field == "provenance":
-                continue
             if field not in existing or existing[field] == "unknown" \
                     or args.prefer == "sheet":
                 if existing.get(field) != value:
@@ -442,16 +503,27 @@ def main():
     for c in conflicts:
         report["resolutions"].append({**c, "kept": args.prefer})
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(dump_yaml(reg), encoding="utf-8")
-    report["wrote"] = str(out_path)
-
-    errors, contradictions, gaps, warnings, _ = validate(str(out_path))
+    # Validate before the register lands at --out: an import that breaks the
+    # register is an error, not a delivery, and must leave no file behind.
+    try:
+        errors, contradictions, gaps, warnings, written = \
+            write_validated_register(out_path, reg)
+    except RegisterInputError as exc:
+        _fail(1, str(exc))
     report["validation"] = {"errors": errors, "contradictions": contradictions,
                             "gaps": len(gaps), "warnings": warnings}
+    if written:
+        report["wrote"] = str(out_path)
     if args.json:
         print(json.dumps(report, indent=2, default=str))
-    else:
+    if errors or contradictions:
+        for e in errors:
+            print(f"ERROR: imported register failed validation: {e}", file=sys.stderr)
+        for c in contradictions:
+            print(f"CONTRADICTION: imported register: {c}", file=sys.stderr)
+        print("import_xlsx: nothing was written", file=sys.stderr)
+        sys.exit(1 if errors else 3)
+    if not args.json:
         print(f"imported {len(report['imported'])} new and merged "
               f"{len(report['merged'])} existing activit"
               f"{'y' if len(activities) == 1 else 'ies'} -> {out_path}")
@@ -461,12 +533,6 @@ def main():
             print(f"WARNING (counsel-side): {w}", file=sys.stderr)
         print(f"open gaps: {len(gaps)} (explicit unknowns — the sheet's "
               f"silence, surfaced)")
-    if errors or contradictions:
-        for e in errors:
-            print(f"ERROR: imported register failed validation: {e}", file=sys.stderr)
-        for c in contradictions:
-            print(f"CONTRADICTION: imported register: {c}", file=sys.stderr)
-        sys.exit(1 if errors else 3)
     sys.exit(0)
 
 

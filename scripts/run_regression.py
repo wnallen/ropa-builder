@@ -313,22 +313,20 @@ def run_build(tmp):
         [sys.executable, BUILD, str(EXAMPLE), "--outdir", str(tmp / "out")],
         capture_output=True, text=True,
     )
-    # build_ropa deliberately skips OOXML validation (with a warning) when the
-    # external validator cannot launch — the suite mirrors that: full PASS when
-    # the validator ran, SKIP-as-pass when the environment lacks it.
-    validator_skipped = (
-        "docx validator cannot run" in proc.stderr
-        or "docx validator not found" in proc.stderr
-    )
+    # Both records must pass an OOXML check — the full validator where the
+    # environment has it, the bundled well-formedness check otherwise
+    # (build_ropa never skips; v0.12.3). The label says which one ran.
+    fallback = "well-formedness check" in proc.stdout
     both = (
         proc.returncode == 0
         and "Controller" in proc.stdout
         and "Processor" in proc.stdout
-        and (validator_skipped or proc.stdout.count("docx validation passed") == 2)
+        and proc.stdout.count("docx validation passed") == 2
+        and "skipping" not in proc.stderr
     )
     label = "build-example-both-records-ooxml-validated"
-    if both and validator_skipped:
-        label += " (OOXML check SKIPPED: validator unavailable in this environment)"
+    if both and fallback:
+        label += " (bundled well-formedness check: full validator unavailable here)"
     print(f"{'PASS' if both else 'FAIL'}  {label} (exit {proc.returncode})")
     if not both:
         sys.stderr.write(proc.stdout + proc.stderr)
@@ -1042,11 +1040,15 @@ def run_v10(tmp):
         wbi = _lwb(list((tmp / "outinj").glob("*.xlsx"))[0])
         cells = [c for wsx in wbi.worksheets for row in wsx.iter_rows() for c in row]
         # No cell is stored as a formula, and the payloads survive as text
-        # (apostrophe-guarded) so the record is not silently altered.
+        # byte-for-byte — v0.12.3: the earlier apostrophe prefix was stored in
+        # the string, so a phone number rendered as "'+44…" in the record.
+        values = [c.value for c in cells if isinstance(c.value, str)]
         no_formula = (
             all(c.data_type != "f" for c in cells)
-            and any(isinstance(c.value, str) and "HYPERLINK" in c.value for c in cells)
-            and any(isinstance(c.value, str) and "cmd|" in c.value for c in cells)
+            and any(v.startswith('=HYPERLINK("https://evil.example') for v in values)
+            and any(v.startswith("=cmd|") for v in values)
+            and "+441234567890 support line" in values
+            and not any(v.startswith("'") for v in values)
         )
     check("xlsx-formula-injection-neutralized",
           proc.returncode == 0 and no_formula, proc.stdout, proc.stderr)
@@ -1553,6 +1555,239 @@ def run_hardening(tmp):
     return ok
 
 
+def run_v12_3(tmp):
+    """v0.12.3: the review-pass fixes — sheet silence is never a merge fact,
+    blank role refused, dpia_ref shape and the closed Art. 49 vocabulary
+    validated, calendar dates, xlsx text fidelity, clean errors on an
+    unwritable --outdir, importers leave nothing behind on a failed
+    validation, non-tri-state DPIA conclusions refused, and the bundled
+    OOXML well-formedness check that replaces "skip" in CI."""
+    import json as _json
+    import zipfile
+    ok = True
+    CHECK = ROOT / "scripts" / "check_ooxml.py"
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(s)
+            ok = False
+
+    def clean(proc):
+        return "Traceback" not in proc.stderr
+
+    # 1. A sheet stating only id/role/name must not conflict with, or overwrite,
+    #    the register's values for the fields it is silent on — and the
+    #    recipient third-country flag survives (the transfer gate stays armed).
+    sparse = tmp / "v123-sparse.csv"
+    sparse.write_text("id,name,role,purposes\nhr-recruitment,"
+                      "Recruitment and candidate management,controller,\n")
+    out = tmp / "v123-sparse.yaml"
+    proc = subprocess.run(
+        [sys.executable, IMPORT_XLSX, str(sparse), "--into", str(EXAMPLE),
+         "--out", str(out)], capture_output=True, text=True,
+    )
+    entry = {}
+    if out.exists():
+        entry = next((a for a in yaml.safe_load(out.read_text())["activities"]
+                      if a.get("id") == "hr-recruitment"), {})
+    check("xlsx-merge-sheet-silence-is-not-a-conflict",
+          proc.returncode == 0 and "CONFLICT" not in proc.stderr
+          and isinstance(entry.get("purposes"), list)
+          and any(r.get("third_country") is True
+                  for r in entry.get("recipients", []) if isinstance(r, dict))
+          and "field_provenance" not in entry and clean(proc),
+          proc.stdout, proc.stderr)
+
+    # 2. A blank role is a fact the sheet must state, never a default.
+    norole = tmp / "v123-norole.csv"
+    norole.write_text("id,name\nx-act,Something\n")
+    proc = subprocess.run(
+        [sys.executable, IMPORT_XLSX, str(norole), "--out", str(tmp / "v123-norole.yaml")],
+        capture_output=True, text=True,
+    )
+    check("xlsx-import-blank-role-refused",
+          proc.returncode == 1 and "role is mandatory" in proc.stderr and clean(proc),
+          proc.stdout, proc.stderr)
+
+    # 3. dpia_ref shape: wrong types and unknown keys are validation errors.
+    reg = base()
+    reg["activities"][0]["dpia_ref"] = {"file": ["a"], "date": 20260101,
+                                        "art36": {"nested": True}, "bogus": 1}
+    p = tmp / "v123-dpiaref.yaml"
+    p.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run([sys.executable, VALIDATE, str(p)], capture_output=True, text=True)
+    check("dpia-ref-shape-validated",
+          proc.returncode == 1 and "dpia_ref.file" in proc.stderr
+          and "dpia_ref.date" in proc.stderr and "dpia_ref.art36" in proc.stderr
+          and "unknown key(s) ['bogus']" in proc.stderr and clean(proc),
+          proc.stdout, proc.stderr)
+
+    # 4. Art. 49 derogation slugs are a closed set.
+    reg = base()
+    reg["activities"][0]["transfers"][0]["mechanism"] = "art49-because-we-said-so"
+    p = tmp / "v123-art49.yaml"
+    p.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run([sys.executable, VALIDATE, str(p)], capture_output=True, text=True)
+    reg2 = base()
+    reg2["activities"][0]["transfers"][0]["mechanism"] = "art49-legal-claims"
+    p2 = tmp / "v123-art49-ok.yaml"
+    p2.write_text(yaml.safe_dump(reg2, sort_keys=False, allow_unicode=True))
+    proc2 = subprocess.run([sys.executable, VALIDATE, str(p2)], capture_output=True, text=True)
+    check("art49-derogation-vocabulary-closed",
+          proc.returncode == 1 and "mechanism must match" in proc.stderr
+          and proc2.returncode == 0 and clean(proc) and clean(proc2),
+          proc.stdout, proc.stderr, proc2.stderr)
+
+    # 5. A regex-valid but impossible calendar date, or a date with a trailing
+    #    newline, is refused.
+    reg = base()
+    reg["activities"][0]["review_due"] = "2026-13-45"
+    p = tmp / "v123-baddate.yaml"
+    p.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    proc = subprocess.run([sys.executable, VALIDATE, str(p)], capture_output=True, text=True)
+    reg2 = base()
+    reg2["activities"][0]["last_reviewed"] = "2026-01-05\n"
+    p2 = tmp / "v123-nldate.yaml"
+    p2.write_text(yaml.safe_dump(reg2, sort_keys=False, allow_unicode=True))
+    proc2 = subprocess.run([sys.executable, VALIDATE, str(p2)], capture_output=True, text=True)
+    check("dates-must-be-real-calendar-dates",
+          proc.returncode == 1 and "real ISO date" in proc.stderr
+          and proc2.returncode == 1 and clean(proc) and clean(proc2),
+          proc.stderr, proc2.stderr)
+
+    # 6. --outdir naming an existing file is a clean exit 1 for build and export.
+    afile = tmp / "v123-afile"
+    afile.write_text("x")
+    proc = subprocess.run(
+        [sys.executable, BUILD, str(EXAMPLE), "--outdir", str(afile)],
+        capture_output=True, text=True,
+    )
+    proc2 = subprocess.run(
+        [sys.executable, EXPORT, str(EXAMPLE), "--outdir", str(afile)],
+        capture_output=True, text=True,
+    )
+    check("outdir-is-a-file-clean-error",
+          proc.returncode == 1 and "cannot use --outdir" in proc.stderr and clean(proc)
+          and proc2.returncode == 1 and "cannot use --outdir" in proc2.stderr and clean(proc2),
+          proc.stderr, proc2.stderr)
+
+    # 7. An import whose merged register fails validation writes nothing —
+    #    no invalid register and no temp file left where a deliverable belongs.
+    bad = tmp / "v123-badimport.csv"
+    bad.write_text("id,name,role,recipients,third_country_recipients\n"
+                   "new-act,New,controller,US vendor,US vendor\n")
+    out = tmp / "v123-badimport.yaml"
+    proc = subprocess.run(
+        [sys.executable, IMPORT_XLSX, str(bad), "--out", str(out)],
+        capture_output=True, text=True,
+    )
+    check("import-invalid-result-leaves-no-file",
+          proc.returncode == 3 and not out.exists()
+          and not list(tmp.glob("v123-badimport.yaml*"))
+          and "nothing was written" in proc.stderr and clean(proc),
+          proc.stdout, proc.stderr)
+
+    # 8. A declared consultation conclusion that is not true/false/"conditional"
+    #    is refused instead of being copied verbatim into dpia_ref.art36.
+    manifest = {"systemName": "Loose Ends", "date": "2026-07-25",
+                "jurisdictions": ["eu-gdpr"],
+                "regulatorConclusions": {"eu-gdpr": {"priorConsultation": "maybe later"}},
+                "blocks": []}
+    mpath = tmp / "v123-loose.json"
+    mpath.write_text(_json.dumps(manifest))
+    proc = subprocess.run(
+        [sys.executable, IMPORT, str(mpath), str(EXAMPLE), "--activity", "loose",
+         "--role", "controller", "--out", str(tmp / "v123-loose.yaml")],
+        capture_output=True, text=True,
+    )
+    check("dpia-import-non-tristate-conclusion-refused",
+          proc.returncode == 1 and "not true, false or" in proc.stderr and clean(proc),
+          proc.stdout, proc.stderr)
+
+    # 9. The bundled well-formedness check rejects a docx whose XML carries a
+    #    character XML 1.0 forbids, and accepts the built records.
+    built = sorted((tmp / "out").glob("*.docx"))
+    good = subprocess.run([sys.executable, str(CHECK), *map(str, built)],
+                          capture_output=True, text=True) if built else None
+    broken = tmp / "v123-broken.docx"
+    if built:
+        with zipfile.ZipFile(built[0]) as src, zipfile.ZipFile(broken, "w") as dst:
+            for item in src.infolist():
+                data = src.read(item.filename)
+                if item.filename == "word/document.xml":
+                    data = data.replace(b"</w:body>", b"<w:p><w:r><w:t>\x0b</w:t></w:r></w:p></w:body>")
+                dst.writestr(item, data)
+    badproc = subprocess.run([sys.executable, str(CHECK), str(broken)],
+                             capture_output=True, text=True) if built else None
+    check("bundled-ooxml-check-accepts-good-rejects-control-char",
+          bool(built) and good.returncode == 0
+          and badproc.returncode == 1 and "not well-formed" in badproc.stderr,
+          good.stderr if good else "no built records found\n",
+          badproc.stderr if badproc else "")
+
+    # 10. Without the external validator the build still validates (bundled
+    #     check) and never prints "skipping".
+    proc = subprocess.run(
+        [sys.executable, BUILD, str(EXAMPLE), "--outdir", str(tmp / "v123-novalidator"),
+         "--validator", str(tmp / "no-such-validator.py")],
+        capture_output=True, text=True,
+    )
+    check("build-never-skips-ooxml-check",
+          proc.returncode == 0
+          and proc.stdout.count("docx validation passed") == 2
+          and "well-formedness check" in proc.stdout
+          and "skipping" not in proc.stderr and clean(proc),
+          proc.stdout, proc.stderr)
+
+    # 11. seed.py instantiates seeds and vendor seeds into a register that
+    #     validates, keeps the honesty invariants, refuses unknown ids and
+    #     duplicate activity ids, and never writes in place.
+    SEED = ROOT / "scripts" / "seed.py"
+    out = tmp / "v123-seeded.yaml"
+    proc = subprocess.run(
+        [sys.executable, str(SEED), "--seeds", "website-analytics,hr-payroll",
+         "--vendors", "aws,stripe", "--entity-name", "Seed Test", "--out", str(out)],
+        capture_output=True, text=True,
+    )
+    seeded = yaml.safe_load(out.read_text()) if out.exists() else {}
+    acts = seeded.get("activities", []) if isinstance(seeded, dict) else []
+    listing = subprocess.run([sys.executable, str(SEED), "--list"],
+                             capture_output=True, text=True)
+    dup = subprocess.run(
+        [sys.executable, str(SEED), "--seeds", "website-analytics", "--into", str(out),
+         "--out", str(tmp / "v123-seeded2.yaml")], capture_output=True, text=True)
+    unknown = subprocess.run(
+        [sys.executable, str(SEED), "--seeds", "no-such-seed", "--out", str(tmp / "v123-x.yaml")],
+        capture_output=True, text=True)
+    inplace = subprocess.run(
+        [sys.executable, str(SEED), "--vendors", "zoom", "--into", str(out), "--out", str(out)],
+        capture_output=True, text=True)
+    check("seed-script-instantiates-honestly",
+          proc.returncode == 0 and len(acts) == 2
+          and all(a.get("provenance") == "assumed" and a.get("toms") == "unknown" for a in acts)
+          and set(seeded.get("vendors", {})) == {"aws", "stripe"}
+          and all(v.get("third_country") == "unknown" for v in seeded["vendors"].values())
+          and listing.returncode == 0 and listing.stdout.count("\n") >= 25
+          and dup.returncode == 1 and "already has" in dup.stderr
+          and unknown.returncode == 1 and "unknown seed id" in unknown.stderr
+          and inplace.returncode == 1 and "in place" in inplace.stderr
+          and all(clean(p) for p in (proc, listing, dup, unknown, inplace)),
+          proc.stdout, proc.stderr, dup.stderr, unknown.stderr, inplace.stderr)
+
+    # 12. The pinned DPV namespaces/version the export uses agree with the
+    #     vendored snapshot (the loader refuses a drift; this pins it in CI).
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from validate_register import DPV_NAMESPACES, DPV_VERSION  # noqa: E402
+    snap = yaml.safe_load((ROOT / "references" / "dpv" / "dpv-concepts.yaml").read_text())
+    check("dpv-pinned-namespaces-match-snapshot",
+          snap.get("namespaces") == DPV_NAMESPACES
+          and str(snap.get("dpv_version")) == DPV_VERSION)
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1578,11 +1813,13 @@ def main():
             failures += 1
         if not run_hardening(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5
+        if not run_v12_3(tmp):
+            failures += 1
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 12
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_export four, run_vendor_library two, run_overlay two,
     # run_seed_checks two, run_dpia_contract seven (live parity may SKIP),
-    # run_hardening five;
+    # run_hardening five, run_v12_3 twelve;
     # a False return counts once here but each failed
     # check is already reported by name above.
     if failures:

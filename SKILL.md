@@ -52,8 +52,16 @@ provenance tag to `stated`.
   payroll, recruitment, CRM, CCTV, support, expenses, videoconferencing, whistleblowing, newsletters,
   visitor access, infosec incidents, social-media pages, DSR handling, accounting, sickness absence,
   training, SaaS hosting, managed IT services),
-  instantiate matching entries from `references/seed-library/seeds.yaml` instead of drafting from scratch —
-  read `references/seed-library/seed-catalog.md` first for source grounding, the 2018/1725→GDPR basis
+  instantiate matching entries with the seed script instead of drafting from scratch — never read
+  `seeds.yaml` to copy entries out by hand (it is ~8k tokens; the script emits a validated register):
+
+  ```
+  python3 scripts/seed.py --list                       # one line per seed / vendor seed
+  python3 scripts/seed.py --seeds a,b [--vendors x,y] --out register-<slug>.yaml \
+          [--into EXISTING.yaml] [--entity-name ... --entity-contact ...] [--jurisdictions ...]
+  ```
+
+  Read `references/seed-library/seed-catalog.md` for source grounding, the 2018/1725→GDPR basis
   translation, and per-seed caveats. Seed honesty rules (regression-pinned): instantiated seeds keep
   `provenance: assumed` until the user confirms values; entity-specific leaves (`toms`, most retention
   limits, vendor `third_country` flags) stay `unknown`; grounded values are another organisation's
@@ -85,8 +93,9 @@ provenance tag to `stated`.
   the vendor's name and third-country status, so copies cannot drift. See the schema for the rules
   (dangling references and local overrides are validation errors).
   **Vendor seeds:** for common processors (AWS, Google Cloud/Workspace, Microsoft 365, Salesforce,
-  Stripe, Zoom, Slack, Atlassian, HubSpot, Mailchimp), instantiate registry entries from
-  `references/vendor-library/vendors.yaml` — read `vendor-catalog.md` first for the honesty rules
+  Stripe, Zoom, Slack, Atlassian, HubSpot, Mailchimp), instantiate registry entries with
+  `scripts/seed.py --vendors slug,slug` (same script as above; `--list` names them) — read
+  `references/vendor-library/vendor-catalog.md` first for the honesty rules
   (regression-pinned: `third_country` ships `unknown` and stays unknown until the user confirms
   contracting entity, region and support-access facts; `docs` is a to-confirm citation scaffold to
   replace with the executed DPA version and date), the per-vendor caveats (the Stripe
@@ -271,48 +280,16 @@ regression-pinned like the rendered records. When the user wants interoperabilit
 register itself, offer the optional `concepts:` block (schema reference) — tags are annotations to
 confirm with the user, never facts, and only where the mapping is obvious.
 
-## Security Posture (of this skill's own scripts)
+## Security Posture and Regression (when modifying this skill)
 
-The register is semi-trusted input (user-kept, may embed pasted vendor text); imported spreadsheets
-are equally semi-trusted. Standing properties, each pinned by a regression check or a code-review
-rule: YAML parsed with `safe_load` only, behind a 5 MB size cap (alias-expansion DoS) — the same cap
-guards spreadsheet and manifest inputs; register values are data — rendered through python-docx and
-openpyxl (which escape OOXML), never evaluated, never used to build shell commands; subprocess calls
-use list arguments with no shell; output filenames derive from the entity name through an
-alphanumeric-only sanitizer with a non-empty fallback; the output directory and the docx-validator
-path are set by the operator on the command line per this skill, never by register content. The
-vendored DPV snapshot is repo content, loaded through the same hardened loader; the export writes
-plain JSON with no register-derived paths, and no script fetches anything at runtime — DPV, OTA
-and vendor pages are consulted at authoring/update time only, as untrusted content. Keep these
-invariants when modifying the scripts, and extend the regression suite with any new one.
-
-## Step 4 — Regression (when modifying this skill)
-
-`python3 scripts/run_regression.py` — 76 named checks: exit-code assertions over mutations of the
-example register (each also asserting a clean error, never a traceback), a full build with OOXML
-validation (reported SKIPPED, not failed, where the external docx validator cannot launch), the
-not-legal-advice draft disclaimer pinned in both rendered records and in the xlsx workbook, render
-hygiene (DPIA trim, retired exclusion), the art49 counsel-side warning (present in `--json`, absent
-from the record), the size-cap refusal, the input-hardening refusal (a YAML alias-expansion bomb,
-pathologically deep nesting, and non-UTF-8 input each rejected as a clean exit-1 error with no
-traceback), the strict-render refusal, the import_dpia checks (derived
-filename and tri-state art36, conflict gate, coherence check, incoherent-manifest refusal,
-in-place-write refusal), the v0.10 checks (xlsx render and sheet layout, navigation index and
-vendor resolution in the docx, activity-filter subset and unknown-id refusal, mirror transfer
-warning, xlsx template-import roundtrip, bad-mechanism refusal, merge-conflict gate + `--prefer` +
-in-place refusal, register diff clean/changed/`--exit-code`, the vendor-slug `covers` link resolving
-in docx, xlsx and export), the vendor-registry and
-review-cadence mutation cases, the overlay checks (module-routing warning and humanized rendering,
-iterated dynamically over every overlay code in the `REGIMES` registry — a registry entry without
-its module file fails), the seed-library checks (honesty invariants; all seeds — DPV tags
-included — instantiate to a valid register), the v0.11 concepts cases (valid tags accepted;
-unknown concept, cross-family tag, uncovered namespace and non-list shape each rejected cleanly;
-an outside-the-families concept warns counsel-side), the export checks (mechanical mappings;
-never-guesses-and-carries-tags; DPIA trim and retired exclusion; clean refusals), and the
-vendor-library checks (honesty invariants dynamic over the library — `third_country` pinned to
-`unknown`, to-confirm docs; all seeds instantiate to a valid register). The CI workflow
-(`.github/workflows/regression.yml`) runs the suite on every push
-and pull request. Green suite before any delivery of a changed skill.
+The scripts' hardening invariants (safe YAML loader with alias and duplicate-key refusal behind a
+5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
+runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
+them when modifying the scripts, and extend the suite with any new one. Run
+`python3 scripts/run_regression.py` (109 named checks; CI runs it on every push and pull request
+via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
+docx OOXML check never skips: where the full validator is absent the builder runs the bundled
+`scripts/check_ooxml.py` well-formedness check instead.
 
 ## Step 5 — Delivery Summary
 
@@ -327,27 +304,20 @@ review — not legal advice."
 
 ## Version
 
-Canonical version for this skill. `README.md`'s Changelog is the long-form record and must not
-contradict this section.
+Canonical version: **v0.12.3**. `README.md`'s Changelog is the long-form record of every
+release since v0.1.0 and must not contradict this section; only the current release is
+summarized here.
 
-- **v0.12.2** — input hardening after an adversarial test pass: duplicate YAML keys are refused (a repeated `recipients:` silently dropped the third-country recipient and the transfer gate with it); control characters and non-string mapping keys are caught at validation instead of crashing the renderers; list/mapping values where `id`, `role`, `status`, a jurisdiction code, a vendor slug or `recipients` belongs, integer ids, and blank or boolean `dpo`/`representative` are validator errors, never tracebacks or silently dropped rows; `import_xlsx.py` refuses workbooks that unpack above 50 MB (zip bomb) and malformed sheets cleanly; neither importer can overwrite its own input; long entity names no longer break filenames; the JSON-LD export refuses NaN; `defusedxml` declared. `import_dpia.py` mirrors the builder's v4.4.3 `.docx`-only `outputFilename` rule. Suite 97. Schema, exit codes and rendered output unchanged.
-- **v0.12.1** — dpia-generator contract patch: `import_dpia.py` resolves manifests exactly as `build_dpia.js` does (residual scores default to inherent; the `art36` alias and conclusions count only for regimes the manifest declares, null = undeclared; `ke-dpa` cross-checked; `dpia_ref.art36` imported only when EU/UK GDPR is in scope; builder `ca-qc` = register `ca-qc-law25`). New cross-repo contract checks over a snapshot of the builder's accepted fixtures, plus live parity when a dpia-generator checkout is present; suite 83. Schema, validator gates, exit codes and rendered output unchanged.
-- **v0.12.0** — Estimate-from-public-data mode (Step 0): evidence-mapped seed/vendor instantiation from an organisation's public web presence, observed-vs-inferred evidence classes, `imported:public` field tags, estimate hard gates (everything `assumed`, `third_country` stays `unknown`, no `--strict` render, no entry without named evidence); SKILL.md changelog compressed to canonical one-line entries (long form in README). Schema v1 additive (provenance tag only); validator gates, exit codes, rendered output and disclaimers unchanged.
-- **v0.11.1** — Transfer-link patch: `transfers[].recipient` vendor slugs resolve to registry names in the record and the JSON-LD export (shared `covers_labels()`); suite count made truthful at 76.
-- **v0.11.0** — Open-datasets release: vendored W3C DPV 2.1 snapshot + optional `concepts:` annotation layer, `scripts/export_ropa.py` JSON-LD export, 11-seed vendor library with OTA change-tracking guidance, OPP-115 notice↔register mapping + notice bootstrap/coherence mode, corpus sourcing aids. Suite 64 → 76.
-- **v0.10.3** — Security patch: shared hardened YAML loader refusing anchors/aliases (alias-expansion DoS closed, confirmed by exploit); non-UTF-8 and deep-nesting tracebacks converted to clean exit-1 on every input path. Suite to 64.
-- **v0.10.2** — Robustness: non-UTF-8 csv import fails as a clean exit-1 error with a re-save hint. Suite to 63.
-- **v0.10.1** — Security fix (CWE-1236): xlsx formula injection neutralized via central `_xlsx_safe` on every cell write. Suite to 62.
-- **v0.10.0** — Scale-and-coverage: xlsx render and spreadsheet import (merge-conflict gate), top-level `vendors:` registry, `diff_register.py`, review-cadence fields, six new overlay modules (8 total), guidance re-verified against full-text mirrors, CI workflow. Suite 45 → 61.
-- **v0.9.0** — Seed library expanded 11 → 20 (EDPS-grounded and pattern seeds, first art9 seed). Suite unchanged (dynamic seed checks).
-- **v0.8.2** — Recipient-gap humanization in Open Questions (by recipient name, never list index).
-- **v0.8.1** — Render polish: entity gaps humanize to row labels, retention-limit phrasing, status capitalization. Suite to 45.
-- **v0.8.0** — Seed library (11 seeds from published RoPAs) and Init-from-seeds with regression-pinned honesty rules. Suite to 44.
-- **v0.7.0** — Jurisdiction-overlay architecture (`br-lgpd`, `ch-fadp`), `REGIMES` registry, humanized regime labels. Suite to 42.
-- **v0.6.0** — Scripted DPIA import (`import_dpia.py`): derived `dpia_ref`, tri-state art36, mechanical conflict gate, `--check` coherence mode. Suite to 39.
-- **v0.5.0** — Transfer expressiveness and render polish: humanized mechanism instruments, mechanism lists, per-transfer `recipient` links, humanized transfer gaps. Suite to 31.
-- **v0.4.1** — Robustness: clean exit-1 on malformed shapes, vague-retention false-positive fix, relative `--outdir` fix, docx validator SKIPPED handling, `requirements.txt`. Suite to 26.
-- **v0.4.0** — Not-legal-advice disclaimer pinned at all three record points and in README; validator launch probe. Suite to 22.
-- **v0.3.0** — Guidance register (WP29 Art. 30(5), EDPB 2/2018 art49 warning, EDPB 05/2021, ICO) and security pass (size cap, sanitizer). Suite to 21.
-- **v0.2.0** — Lightweight-record pass: existence-only `dpia_ref`, retired excluded by default, `--strict` render refusal. Suite to 17.
-- **v0.1.0** — Baseline: schema v1, validator gates (exits 1/3), producible docx renderer with OOXML validation, manual DPIA mapping, 15-check suite.
+- **v0.12.3** — review-pass release. Correctness: `import_xlsx.py` merges only the fields a
+  sheet row states (blank cells no longer raise conflicts or overwrite register values; an empty
+  `third_country_recipients` cell leaves the register's flags — and the transfer gate — intact;
+  a blank `role` is refused); the xlsx formula guard re-types cells instead of prefixing an
+  apostrophe, so record text is unaltered; `dpia_ref` shape, a closed Art. 49 derogation
+  vocabulary, real calendar dates and tri-state DPIA conclusions are validated; `--outdir`
+  naming a file is a clean exit 1; importers validate before writing and leave nothing behind
+  on failure. CI: the builder falls back to the bundled `check_ooxml.py` instead of skipping
+  OOXML validation. Token efficiency: `scripts/seed.py` instantiates seeds and vendor seeds
+  without reading the libraries; overlay warnings are one line; the export uses pinned DPV
+  namespaces instead of parsing the 110 KB snapshot; this file's changelog and maintainer
+  sections moved to README. `import_dpia --json` reports `validation.gaps` as a count (as
+  `import_xlsx` does). Suite 97 → 109. Schema unchanged; exit codes unchanged.
