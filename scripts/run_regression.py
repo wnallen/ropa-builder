@@ -1722,11 +1722,51 @@ def run_v12_3(tmp):
                 dst.writestr(item, data)
     badproc = subprocess.run([sys.executable, str(CHECK), str(broken)],
                              capture_output=True, text=True) if built else None
-    check("bundled-ooxml-check-accepts-good-rejects-control-char",
+    # A DOCTYPE (the only vehicle for entity expansion or an external entity)
+    # is refused before parsing — no OOXML part carries one.
+    dtd = tmp / "v123-dtd.docx"
+    if built:
+        with zipfile.ZipFile(built[0]) as src, zipfile.ZipFile(dtd, "w") as dst:
+            for item in src.infolist():
+                data = src.read(item.filename)
+                if item.filename == "word/document.xml":
+                    i = data.index(b"?>") + 2
+                    data = (data[:i] + b'<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/hostname">]>'
+                            + data[i:].replace(b"</w:body>", b"<w:p><w:r><w:t>&e;</w:t></w:r></w:p></w:body>"))
+                dst.writestr(item, data)
+    dtdproc = subprocess.run([sys.executable, str(CHECK), str(dtd)],
+                             capture_output=True, text=True) if built else None
+    check("bundled-ooxml-check-accepts-good-rejects-control-char-and-dtd",
           bool(built) and good.returncode == 0
-          and badproc.returncode == 1 and "not well-formed" in badproc.stderr,
+          and badproc.returncode == 1 and "not well-formed" in badproc.stderr
+          and dtdproc.returncode == 1 and "DOCTYPE" in dtdproc.stderr,
           good.stderr if good else "no built records found\n",
-          badproc.stderr if badproc else "")
+          badproc.stderr if badproc else "", dtdproc.stderr if dtdproc else "")
+
+    # 9b. Importers never write through a symlink: a link planted at --out is
+    #     replaced by a regular file and its target is untouched (the temp file
+    #     is created exclusively under a random name, so a pre-planted
+    #     "<out>.tmp" has nothing to catch).
+    victim = tmp / "v123-victim.txt"
+    victim.write_text("victim\n")
+    link = tmp / "v123-linked-out.yaml"
+    try:
+        link.symlink_to(victim)
+        linkable = True
+    except OSError:
+        linkable = False
+    csvp = tmp / "v123-link.csv"
+    csvp.write_text("id,name,role\nhr-recruitment,Recruitment and candidate management,controller\n")
+    proc = subprocess.run(
+        [sys.executable, IMPORT_XLSX, str(csvp), "--into", str(EXAMPLE), "--out", str(link)],
+        capture_output=True, text=True,
+    ) if linkable else None
+    check("import-output-never-written-through-symlink",
+          (not linkable) or (
+              proc.returncode == 0 and victim.read_text() == "victim\n"
+              and not link.is_symlink() and link.is_file()
+              and not list(tmp.glob(".v123-linked-out.yaml.*")) and clean(proc)),
+          proc.stdout if proc else "", proc.stderr if proc else "")
 
     # 10. Without the external validator the build still validates (bundled
     #     check) and never prints "skipping".
@@ -1815,11 +1855,11 @@ def main():
             failures += 1
         if not run_v12_3(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 12
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 13
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_export four, run_vendor_library two, run_overlay two,
     # run_seed_checks two, run_dpia_contract seven (live parity may SKIP),
-    # run_hardening five, run_v12_3 twelve;
+    # run_hardening five, run_v12_3 thirteen;
     # a False return counts once here but each failed
     # check is already reported by name above.
     if failures:

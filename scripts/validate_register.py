@@ -25,6 +25,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 MAX_REGISTER_BYTES = 5 * 1024 * 1024  # size cap before parse (large-file guard)
@@ -164,25 +165,37 @@ def write_validated_register(out_path, reg):
     written). Filesystem failures raise RegisterInputError (clean exit 1 for
     the caller, never a traceback)."""
     out_path = Path(out_path)
-    tmp_path = out_path.with_name(out_path.name + ".tmp")
+    tmp_path = None
     try:
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path.write_text(dump_yaml(reg), encoding="utf-8")
+        # Exclusive create with a random name (O_CREAT|O_EXCL, never following
+        # a symlink): a predictable "<out>.tmp" could be pre-planted as a
+        # symlink by anyone with write access to the output directory and the
+        # write would follow it. The final os.replace swaps the directory
+        # entry itself, so a symlink sitting at out_path is replaced, not
+        # written through.
+        fd, name = tempfile.mkstemp(prefix=f".{out_path.name}.", suffix=".tmp",
+                                    dir=str(out_path.parent))
+        tmp_path = Path(name)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(dump_yaml(reg))
     except OSError as exc:
         raise RegisterInputError(f"cannot write {out_path}: {exc}") from exc
     try:
         errors, contradictions, gaps, warnings, _ = validate(str(tmp_path))
         if errors or contradictions:
             return errors, contradictions, gaps, warnings, False
+        os.chmod(tmp_path, 0o644)  # mkstemp creates 0600; the register is a deliverable
         os.replace(tmp_path, out_path)
         return errors, contradictions, gaps, warnings, True
     except OSError as exc:
         raise RegisterInputError(f"cannot write {out_path}: {exc}") from exc
     finally:
-        try:
-            tmp_path.unlink()
-        except OSError:
-            pass
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
 
 
 def dump_yaml(obj):

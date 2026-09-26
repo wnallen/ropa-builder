@@ -286,7 +286,7 @@ The scripts' hardening invariants (safe YAML loader with alias and duplicate-key
 5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
 runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
 them when modifying the scripts, and extend the suite with any new one. Run
-`python3 scripts/run_regression.py` (109 named checks; CI runs it on every push and pull request
+`python3 scripts/run_regression.py` (110 named checks; CI runs it on every push and pull request
 via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
 docx OOXML check never skips: where the full validator is absent the builder runs the bundled
 `scripts/check_ooxml.py` well-formedness check instead.
@@ -320,4 +320,4 @@ summarized here.
   without reading the libraries; overlay warnings are one line; the export uses pinned DPV
   namespaces instead of parsing the 110 KB snapshot; this file's changelog and maintainer
   sections moved to README. `import_dpia --json` reports `validation.gaps` as a count (as
-  `import_xlsx` does). Suite 97 → 109. Schema unchanged; exit codes unchanged.
+  `import_xlsx` does). Verification pass: importers create their temp file exclusively under a random name (a pre-planted symlink at a predictable `<out>.tmp` was followed) and `check_ooxml.py` refuses DOCTYPE-bearing parts (entity-expansion / XXE vector), preferring `defusedxml`. Suite 97 → 110. Schema unchanged; exit codes unchanged.

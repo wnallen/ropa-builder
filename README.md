@@ -82,7 +82,7 @@ example value with your facts or the explicit value `unknown`.
   free text stays literal, written-file re-load gate (exit 2)
 - `scripts/seed.py` — instantiates activity seeds and vendor seeds into a validated register (`--list`, `--seeds`, `--vendors`, `--into`) so the agent never reads the libraries to copy entries out
 - `scripts/check_ooxml.py` — stdlib well-formedness check of every XML part in a .docx/.xlsx; the builder's fallback wherever the full OOXML validator is absent (CI), so validation never skips
-- `scripts/run_regression.py` — 109-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
+- `scripts/run_regression.py` — 110-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl)
 
 ## Security posture
@@ -147,7 +147,17 @@ token-efficiency items it raised. Schema v1 and exit codes unchanged.
   110 KB snapshot on every run (the loader and a suite check refuse a drift); `SKILL.md`'s
   changelog, regression and security sections moved here, cutting the runtime body by ~30%.
   `import_dpia --json` reports `validation.gaps` as a count, matching `import_xlsx`.
-- Suite 97 → 109 (`run_v12_3`). CI workflow gains `permissions: contents: read`.
+- **Verification pass.** Probing the release found one regression in it: the importers' new
+  write-then-validate step used a predictable `<out>.tmp` name, and a symlink pre-planted there
+  by anyone with write access to the output directory was followed (the victim file was
+  overwritten, then renamed over `--out`). `write_validated_register` now creates the temp file
+  with `tempfile.mkstemp` (exclusive create, random name, never follows a link) and `os.replace`
+  swaps the directory entry, so a symlink sitting at `--out` is replaced rather than written
+  through — pinned by `import-output-never-written-through-symlink`. `check_ooxml.py` refuses any
+  part carrying a `<!DOCTYPE` declaration before parsing (no OOXML part has one; a DTD is the only
+  vehicle for entity expansion or an external entity), prefers `defusedxml` where installed, and
+  caps a part at 64 MB — pinned alongside the control-character probe.
+- Suite 97 → 110 (`run_v12_3`). CI workflow gains `permissions: contents: read`.
 
 ### v0.12.2
 Input hardening after an adversarial test pass over every CLI. No schema, render or export
