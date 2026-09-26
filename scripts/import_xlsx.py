@@ -62,6 +62,7 @@ from validate_register import (  # noqa: E402
 )
 
 MAX_SHEET_BYTES = MAX_REGISTER_BYTES  # same 5 MB pre-parse cap, same reason
+MAX_SHEET_UNPACKED_BYTES = 50 * 1024 * 1024  # zip-bomb guard: decompressed size
 
 COLUMNS = [
     "id", "name", "role", "status", "purposes", "lawful_basis",
@@ -163,6 +164,19 @@ def read_rows(path, sheet_name):
         from openpyxl import load_workbook
     except ImportError:  # pragma: no cover
         _fail(1, "openpyxl is required for .xlsx input (pip install openpyxl)")
+    # The 5 MB cap is on the compressed file; a workbook is a zip and one
+    # cell of repeated text compresses a thousandfold. Bound what the parser
+    # will actually materialise before handing the file to openpyxl.
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as zf:
+            unpacked = sum(i.file_size for i in zf.infolist())
+    except (zipfile.BadZipFile, OSError) as exc:
+        _fail(1, f"cannot read workbook: {exc}")
+    if unpacked > MAX_SHEET_UNPACKED_BYTES:
+        _fail(1, f"workbook unpacks to {unpacked} bytes (cap "
+                 f"{MAX_SHEET_UNPACKED_BYTES}) — refusing to parse; a register "
+                 f"sheet is never this large")
     try:
         wb = load_workbook(path, data_only=True, read_only=True)
     except Exception as exc:  # noqa: BLE001 — any parse failure is a clean input error
@@ -173,7 +187,12 @@ def read_rows(path, sheet_name):
         ws = wb[sheet_name]
     else:
         ws = wb[wb.sheetnames[0]]
-    rows = [[c for c in row] for row in ws.iter_rows(values_only=True)]
+    try:
+        # read_only parses the sheet lazily, so a malformed sheet XML
+        # surfaces here, not at load_workbook.
+        rows = [[c for c in row] for row in ws.iter_rows(values_only=True)]
+    except Exception as exc:  # noqa: BLE001 — same contract as above
+        _fail(1, f"cannot read worksheet: {exc}")
     if not rows:
         _fail(1, "sheet is empty")
     return list(rows[0]), rows[1:]
@@ -327,6 +346,9 @@ def main():
     if args.into and out_path.resolve() == Path(args.into).resolve():
         _fail(1, "--out must differ from --into — never mutate the user's "
                  "register in place (write a new copy)")
+    if out_path.resolve() == Path(args.sheet).resolve():
+        _fail(1, "--out must differ from SHEET — the import must not overwrite "
+                 "its own input")
     if not os.path.exists(args.sheet):
         _fail(1, f"file not found: {args.sheet}")
 

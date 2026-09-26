@@ -102,6 +102,45 @@ python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
 
+### v0.12.2
+Input hardening after an adversarial test pass over every CLI. No schema, render or export
+format change; every fix is a new clean exit 1 where a traceback, a silent drop or a slow
+crash used to happen.
+
+- **Duplicate YAML keys are refused.** PyYAML resolves a repeated key last-wins, so a second
+  `recipients:` line silently replaced the first — and with it the third-country recipient the
+  transfer gate would have caught (the contradiction downgraded to a counsel-side warning).
+  `_HardenedLoader` now raises on the first repeated key, naming the line.
+- **XML-forbidden characters are caught at validation.** A control character in any string
+  (`\v` and `\f` are common in text pasted from PDFs) validated, then crashed python-docx and
+  openpyxl with tracebacks. The validator now names the path; the same walk rejects non-string
+  mapping keys (a YAML date key broke the JSON-LD export).
+- **Wrong-shape values fail clean.** A list or mapping where `id`, `role`, `status`, a
+  jurisdiction code or a vendor slug belongs raised `unhashable type` in every command; an integer
+  `id` crashed the assumed-fields note and collided with its quoted twin in the JSON-LD `@id`;
+  a bare-string `recipients:` iterated character by character so no third-country recipient could
+  ever be flagged. All are validator errors now (`id` must be a string).
+- **Blank or boolean `dpo` / `representative` are refused.** `dpo: ''` and `representative:`
+  validated and the row silently vanished from the record; a bare YAML `no` rendered
+  "Representative (Art. 27): False". The field must be a mapping or one of the stated strings.
+- **`import_xlsx.py` zip-bomb guard.** The 5 MB cap was on the compressed file; a 297 KB
+  workbook with one 300 MB cell took 92 s and 1.1 GB before exiting. The unpacked size is now
+  summed from the zip directory and refused above 50 MB, and a malformed worksheet (parsed lazily
+  in read-only mode) fails clean instead of raising.
+- **Importers never overwrite their input.** `import_xlsx.py SHEET --out SHEET` and
+  `import_dpia.py MANIFEST … --out MANIFEST` replaced the input file; both now refuse.
+  `import_dpia.py` also fails clean on a non-list `riskRegister.rows`, an integer row id and a
+  non-string jurisdiction entry, and mirrors the builder's v4.4.3 `outputFilename` rule (a plain
+  `.docx` name, else the default) so the cross-repo parity check still holds.
+- **Filenames and JSON.** An entity name longer than ~250 characters raised "File name too long"
+  from both renderers (slug capped at 80); the JSON-LD export refuses NaN/Infinity instead of
+  writing a non-RFC 8259 token the re-load gate accepted. `defusedxml` is now a declared
+  dependency: openpyxl's XXE and entity-expansion protection depended on it happening to be
+  installed.
+
+Suite: 97 named checks (nine validator cases and a `run_hardening` group: duplicate key, zip
+bomb, both in-place refusals, long entity name).
+
 ### v0.12.1
 dpia-generator contract patch. A cross-repo audit ran every fixture the dpia-generator builder
 (v4.4.2) accepts through `import_dpia.py` and found four places where the importer resolved a

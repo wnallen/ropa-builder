@@ -7,6 +7,7 @@ Run from the skill root:  python3 scripts/run_regression.py
 """
 
 import copy
+import datetime
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,8 @@ SEEDS = ROOT / "references" / "seed-library" / "seeds.yaml"
 VALIDATE = ROOT / "scripts" / "validate_register.py"
 BUILD = ROOT / "scripts" / "build_ropa.py"
 IMPORT = ROOT / "scripts" / "import_dpia.py"
+IMPORT_XLSX = ROOT / "scripts" / "import_xlsx.py"
+EXPORT = ROOT / "scripts" / "export_ropa.py"
 
 
 def base():
@@ -67,6 +70,43 @@ def m_bad_schema_version(reg):
 
 def m_missing_dpo_key(reg):
     del reg["entity"]["dpo"]
+
+
+def m_blank_dpo(reg):
+    reg["entity"]["dpo"] = ""
+
+
+def m_bool_representative(reg):
+    reg["entity"]["representative"] = False  # YAML `no` — the Norway problem
+
+
+def m_int_id(reg):
+    reg["activities"][0]["id"] = 1
+
+
+def m_list_role(reg):
+    reg["activities"][0]["role"] = ["controller"]
+
+
+def m_list_status(reg):
+    reg["activities"][0]["status"] = ["active"]
+
+
+def m_list_jurisdiction(reg):
+    reg["jurisdictions"] = [["eu-gdpr"]]
+
+
+def m_recipients_string(reg):
+    reg["activities"][0]["recipients"] = "just a string"
+
+
+def m_control_char(reg):
+    reg["activities"][0]["toms"] = "encryption\x0bat rest"
+
+
+def m_date_key(reg):
+    reg["activities"][0]["retention"] = {
+        "limit": "6 months", "criteria": "x", datetime.date(2024, 1, 1): "y"}
 
 
 def m_joint_without_joint_controllers(reg):
@@ -224,6 +264,18 @@ CASES = [
     ("concepts-uncovered-namespace-rejected", m_concepts_uncovered_namespace, [], 1),
     ("concepts-nonlist-rejected", m_concepts_nonlist, [], 1),
     ("concepts-other-category-warns-not-errors", m_concepts_other_category, [], 0),
+    # v0.12.2 hardening: wrong-shape values fail clean (never a traceback),
+    # blank/boolean dpo and representative are refused, control characters
+    # are caught before the renderers see them.
+    ("blank-dpo-rejected", m_blank_dpo, [], 1),
+    ("boolean-representative-rejected", m_bool_representative, [], 1),
+    ("integer-id-rejected", m_int_id, [], 1),
+    ("list-role-rejected-cleanly", m_list_role, [], 1),
+    ("list-status-rejected-cleanly", m_list_status, [], 1),
+    ("list-jurisdiction-rejected-cleanly", m_list_jurisdiction, [], 1),
+    ("string-recipients-rejected", m_recipients_string, [], 1),
+    ("xml-control-char-rejected", m_control_char, [], 1),
+    ("non-string-mapping-key-rejected", m_date_key, [], 1),
 ]
 
 
@@ -1413,6 +1465,94 @@ def run_overlay(tmp):
     return ok
 
 
+def run_hardening(tmp):
+    """v0.12.2: input-hardening checks that need raw files rather than a
+    mutated register — duplicate YAML keys, an xlsx zip bomb, importers
+    overwriting their own input, an entity name longer than a filename."""
+    import io
+    import json as _json
+    import zipfile
+    ok = True
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(s)
+            ok = False
+
+    # A repeated key used to resolve last-wins: a second `recipients:` line
+    # dropped the third-country recipient and with it the transfer gate.
+    text = EXAMPLE.read_text()
+    first = text.index("    recipients:")
+    dup = text[:first] + "    recipients: [Internal HR]\n" + text[first:]
+    path = tmp / "dupkey.yaml"
+    path.write_text(dup)
+    proc = subprocess.run([sys.executable, VALIDATE, str(path)],
+                          capture_output=True, text=True)
+    check("duplicate-yaml-key-rejected",
+          proc.returncode == 1 and "duplicate key 'recipients'" in proc.stderr
+          and "Traceback" not in proc.stderr, proc.stderr)
+
+    # xlsx zip bomb: 60 MB of one letter in one cell compresses to ~60 KB,
+    # well under the 5 MB file cap; the unpacked-size guard must refuse it
+    # before openpyxl materialises the string.
+    tpl = tmp / "tpl.xlsx"
+    subprocess.run([sys.executable, IMPORT_XLSX, "--template", str(tpl)],
+                   capture_output=True, text=True)
+    bomb = tmp / "bomb.xlsx"
+    with zipfile.ZipFile(tpl) as zin, zipfile.ZipFile(bomb, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                data = (b'<?xml version="1.0" encoding="UTF-8"?>'
+                        b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                        b'<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>'
+                        + b"a" * (60 * 1024 * 1024) + b'</t></is></c></row></sheetData></worksheet>')
+            zout.writestr(item, data)
+    proc = subprocess.run([sys.executable, IMPORT_XLSX, str(bomb), "--out",
+                           str(tmp / "bomb.yaml")], capture_output=True, text=True)
+    check("xlsx-zip-bomb-refused-by-unpacked-size",
+          bomb.stat().st_size < 5 * 1024 * 1024 and proc.returncode == 1
+          and "unpacks to" in proc.stderr and not (tmp / "bomb.yaml").exists(),
+          proc.stderr)
+
+    # Importers must never overwrite their own input.
+    sheet = tmp / "own.csv"
+    sheet.write_text("id,name,role,status\nx,X,controller,active\n")
+    proc = subprocess.run([sys.executable, IMPORT_XLSX, str(sheet), "--out",
+                           str(sheet)], capture_output=True, text=True)
+    check("xlsx-import-refuses-to-overwrite-sheet",
+          proc.returncode == 1 and "must differ from SHEET" in proc.stderr
+          and sheet.read_text().startswith("id,name"), proc.stderr)
+    man = tmp / "own.json"
+    man.write_text(_json.dumps(_manifest()))
+    proc = subprocess.run([sys.executable, IMPORT, str(man), str(EXAMPLE),
+                           "--activity", "x", "--role", "controller", "--out",
+                           str(man)], capture_output=True, text=True)
+    check("dpia-import-refuses-to-overwrite-manifest",
+          proc.returncode == 1 and "must differ from the manifest" in proc.stderr
+          and man.read_text().startswith("{"), proc.stderr)
+
+    # An entity name longer than a filename component used to raise
+    # "File name too long" from both renderers.
+    reg = base()
+    reg["entity"]["name"] = "A" * 300
+    path = tmp / "longname.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False))
+    proc = subprocess.run([sys.executable, BUILD, str(path), "--outdir",
+                           str(tmp / "longname")], capture_output=True, text=True)
+    proc2 = subprocess.run([sys.executable, EXPORT, str(path), "--outdir",
+                            str(tmp / "longname")], capture_output=True, text=True)
+    check("long-entity-name-filename-capped",
+          proc.returncode == 0 and proc2.returncode == 0
+          and len(list((tmp / "longname").glob("*.docx"))) == 2
+          and len(list((tmp / "longname").glob("*.jsonld"))) == 1,
+          proc.stderr, proc2.stderr)
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1436,10 +1576,13 @@ def main():
             failures += 1
         if not run_dpia_contract(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7
+        if not run_hardening(tmp):
+            failures += 1
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_export four, run_vendor_library two, run_overlay two,
-    # run_seed_checks two, run_dpia_contract seven (live parity may SKIP);
+    # run_seed_checks two, run_dpia_contract seven (live parity may SKIP),
+    # run_hardening five;
     # a False return counts once here but each failed
     # check is already reported by name above.
     if failures:
