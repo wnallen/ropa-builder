@@ -221,7 +221,7 @@ def activity_node(act, vendors, namespaces):
         node["dpv:hasPersonalData"] = _personal_data(act, namespaces)
         ret = act.get("retention")
         if isinstance(ret, dict):
-            node["retention"] = {k: json_safe(v) for k, v in ret.items()}
+            node["retention"] = json_safe(ret)
         elif ret is not None:
             node["retention"] = json_safe(ret)
         for f, key in (("lawful_basis", "dpv:hasLegalBasis"),
@@ -353,8 +353,8 @@ def main():
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    entity_slug = re.sub(r"[^A-Za-z0-9]+", "_",
-                         str(reg["entity"]["name"])).strip("_") or "Entity"
+    entity_slug = (re.sub(r"[^A-Za-z0-9]+", "_",
+                          str(reg["entity"]["name"])).strip("_") or "Entity")[:80]
     path = (outdir / f"RoPA_{entity_slug}_{datetime.date.today().isoformat()}"
                      ".jsonld").resolve()
     if Path(args.register).resolve() == path:
@@ -362,8 +362,16 @@ def main():
         sys.exit(1)
     if path.exists():
         print(f"note: overwriting existing {path.name}")
-    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n",
-                    encoding="utf-8")
+    # allow_nan=False: a YAML .nan/.inf would otherwise serialise as the
+    # non-JSON token NaN, which json.loads accepts, so the re-load gate below
+    # would not catch it.
+    try:
+        payload = json.dumps(doc, indent=2, ensure_ascii=False, allow_nan=False)
+    except ValueError as exc:
+        print(f"ERROR: register holds a value JSON cannot carry ({exc}) — "
+              f"quote NaN/Infinity-like scalars", file=sys.stderr)
+        sys.exit(1)
+    path.write_text(payload + "\n", encoding="utf-8")
     # Mirror of the OOXML/reopen gate: the written export must re-load.
     try:
         json.loads(path.read_text(encoding="utf-8"))

@@ -122,8 +122,12 @@ def derive_from_manifest(manifest, screen=None):
     # Filename: mirror the builder — outputFilename basename when usable, else
     # <docTitle initials, capped at 8>_<sanitized systemName>_<date>.docx.
     named = manifest.get("outputFilename")
-    named = os.path.basename(str(named)) if named else ""
-    if named in (".", ".."):
+    named = os.path.basename(named) if isinstance(named, str) and named else ""
+    # The builder (v4.4.3) only honours a plain .docx name: no control or bidi
+    # characters, not a dotfile; anything else falls back to the default.
+    if not re.match(r"^[^\x00-\x1f‎‏‪-‮⁦-⁩.]"
+                    r"[^\x00-\x1f‎‏‪-‮⁦-⁩]*\.docx$",
+                    named, re.IGNORECASE):
         named = ""
     if not named:
         title = manifest.get("docTitle") or DEFAULT_DOC_TITLE
@@ -140,10 +144,12 @@ def derive_from_manifest(manifest, screen=None):
         _fail(1, 'manifest "blocks" must be a list')
     for b in blocks:
         if isinstance(b, dict) and b.get("type") == "riskRegister":
+            if b.get("rows") is not None and not isinstance(b.get("rows"), list):
+                _fail(1, "riskRegister rows must be a list of objects")
             for i, r in enumerate(b.get("rows") or []):
                 if not isinstance(r, dict):
                     _fail(1, "riskRegister rows must be objects")
-                rid = r.get("id") or f"R{i + 1}"  # the builder's default id
+                rid = str(r.get("id") or f"R{i + 1}")  # the builder's default id
                 ctx = f"risk {rid}"
                 # Residual scores default to the inherent ones when absent,
                 # exactly as the builder resolves them.
@@ -197,6 +203,8 @@ def derive_from_manifest(manifest, screen=None):
     juris = manifest.get("jurisdictions")
     if not isinstance(juris, list) or not juris:
         juris = ["eu-gdpr"]
+    if not all(isinstance(c, str) for c in juris):
+        _fail(1, 'manifest "jurisdictions" must be a list of regime code strings')
     in_scope = [c for c in DERIVABLE_REGIMES if c in juris]
     declared = {}
     rc = manifest.get("regulatorConclusions")
@@ -271,6 +279,8 @@ def main():
     reg_juris = reg.get("jurisdictions", ["eu-gdpr"])
     man_juris = manifest.get("jurisdictions", ["eu-gdpr"])
     if isinstance(man_juris, list) and isinstance(reg_juris, list):
+        if not all(isinstance(c, str) for c in man_juris):
+            _fail(1, 'manifest "jurisdictions" must be a list of regime code strings')
         extra = [c for c in man_juris
                  if DPIA_TO_REGISTER_CODES.get(c, c) not in reg_juris]
         if extra:
@@ -320,6 +330,9 @@ def main():
     if out_path.resolve() == Path(args.register).resolve():
         _fail(1, "--out must differ from the register path — never mutate the "
                  "user's register in place (write a new copy)")
+    if out_path.resolve() == Path(args.manifest).resolve():
+        _fail(1, "--out must differ from the manifest path — the import must "
+                 "not overwrite its own input")
 
     written_fields = []
     if act is None:

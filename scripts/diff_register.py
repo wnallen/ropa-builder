@@ -95,8 +95,9 @@ def diff(old, new):
         report["vendors"].append({"field": p, "old": o, "new": n})
 
     def by_id(reg):
+        # String ids only: an unhashable id (a list) must not raise here.
         return {a.get("id"): a for a in reg.get("activities") or []
-                if isinstance(a, dict) and a.get("id")}
+                if isinstance(a, dict) and isinstance(a.get("id"), str)}
 
     old_acts, new_acts = by_id(old), by_id(new)
     report["activities"]["added"] = sorted(set(new_acts) - set(old_acts), key=str)

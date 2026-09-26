@@ -68,6 +68,26 @@ class _HardenedLoader(yaml.SafeLoader):
             )
         return super().compose_node(parent, index)
 
+    def construct_mapping(self, node, deep=False):
+        # PyYAML resolves a repeated key silently, last one wins. In a register
+        # that means a second `recipients:` line quietly replaces the first —
+        # and with it the third-country recipient the transfer gate would have
+        # caught. A duplicate key is always an authoring error; refuse it.
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                dup = key in seen
+            except TypeError:
+                continue  # unhashable key: the shape checks report it
+            if dup:
+                raise RegisterInputError(
+                    f"duplicate key {key!r} at line {key_node.start_mark.line + 1} "
+                    f"— a repeated key silently replaces the earlier value"
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
 
 class _NoAliasDumper(yaml.SafeDumper):
     """SafeDumper that never emits anchors/aliases, so the tool's own output
@@ -339,6 +359,33 @@ def _walk_gaps(node, path, gaps):
             _walk_gaps(v, f"{path}[{i}]", gaps)
 
 
+# Characters XML 1.0 forbids. python-docx raises on them and openpyxl refuses
+# the cell, both as tracebacks after validation has passed; \v and \f are
+# common in text pasted from PDFs, so name the path rather than crash later.
+_XML_FORBIDDEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
+
+
+def _walk_text(node, path, errors):
+    """Reject XML-forbidden characters in any string, and non-string mapping
+    keys (a YAML date key breaks the JSON-LD export and renders as garbage)."""
+    if isinstance(node, str):
+        if _XML_FORBIDDEN.search(node):
+            errors.append(
+                f"{path}: contains a control character that cannot appear in a "
+                f"Word or Excel record — remove it (text pasted from a PDF often "
+                f"carries \\v or \\f)"
+            )
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            if not isinstance(k, str):
+                errors.append(f"{path}: key {k!r} must be a string")
+                continue
+            _walk_text(v, f"{path}.{k}", errors)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            _walk_text(v, f"{path}[{i}]", errors)
+
+
 def _empty(value):
     if value is None:
         return True
@@ -399,6 +446,11 @@ def validate(register_path):
     if not isinstance(reg, dict):
         return ["register root must be a mapping"], [], [], [], None
 
+    _walk_text(reg, "register", errors)
+    if errors:
+        # Text the renderers cannot write is not worth checking further.
+        return errors, [], [], [], reg
+
     if reg.get("schema_version") not in SCHEMA_VERSIONS:
         errors.append(
             f"schema_version must be one of {sorted(SCHEMA_VERSIONS)} "
@@ -418,10 +470,18 @@ def validate(register_path):
     # dpo / representative: mandatory keys, but "none" / "not_required" are
     # valid values — the record must state the position, not leave it blank.
     for field in ("dpo", "representative"):
-        if field not in entity:
+        # Present but blank (null, "") silently dropped the row from the
+        # record; a YAML bare `no` rendered "Representative (Art. 27): False".
+        if field not in entity or _empty(entity.get(field)):
             errors.append(
-                f"entity.{field} must be present — use the string 'none' or "
-                f"'not_required' if not designated"
+                f"entity.{field} must be present and non-empty — use the "
+                f"string 'none' or 'not_required' if not designated"
+            )
+        elif not isinstance(entity.get(field), (str, dict)):
+            errors.append(
+                f"entity.{field} must be a mapping or a string ('none', "
+                f"'not_required', 'unknown'), got {entity.get(field)!r} — quote "
+                f"the value if YAML read it as a boolean or date"
             )
 
     juris = reg.get("jurisdictions", ["eu-gdpr"])
@@ -429,7 +489,9 @@ def validate(register_path):
         errors.append("jurisdictions must be a non-empty list")
         juris = []
     for code in juris:
-        if code not in REGIMES:
+        if not isinstance(code, str):
+            errors.append(f"jurisdictions: {code!r} must be a regime code string")
+        elif code not in REGIMES:
             errors.append(
                 f"jurisdiction {code!r} not covered (registry: "
                 f"{', '.join(REGIMES)}) — record it on the GDPR spine and flag "
@@ -487,6 +549,10 @@ def validate(register_path):
         where = f"activities[{idx}] ({aid or 'no id'})"
         if _empty(aid):
             errors.append(f"{where}: id is mandatory")
+        elif not isinstance(aid, str):
+            # An integer id collides with its quoted twin in the JSON-LD @id
+            # and cannot be joined into the assumed-fields note.
+            errors.append(f"{where}: id must be a string (quote it: '{aid}')")
         elif aid in seen_ids:
             errors.append(f"{where}: duplicate id {aid!r}")
         else:
@@ -495,10 +561,10 @@ def validate(register_path):
             errors.append(f"{where}: name is mandatory")
 
         role = act.get("role")
-        if role not in ROLES:
+        if not isinstance(role, str) or role not in ROLES:
             errors.append(f"{where}: role must be one of {sorted(ROLES)}")
             continue
-        if act.get("status") not in STATUSES:
+        if not isinstance(act.get("status"), str) or act.get("status") not in STATUSES:
             errors.append(f"{where}: status must be one of {sorted(STATUSES)}")
 
         prov = act.get("provenance", "stated")
@@ -650,8 +716,21 @@ def validate(register_path):
         # and may carry nothing but the reference (plus a note) — the registry
         # is authoritative for name and third-country status.
         resolved_recipients = []
-        for r_idx, r in enumerate(act.get("recipients") or []):
+        recipients = act.get("recipients")
+        if recipients is not None and not _is_unknown(recipients) \
+                and not isinstance(recipients, list):
+            # A bare string iterates character by character, so a
+            # third-country recipient could never be flagged.
+            errors.append(f"{where}: recipients must be a list")
+            recipients = []
+        for r_idx, r in enumerate(recipients if isinstance(recipients, list) else []):
             if isinstance(r, dict) and "vendor" in r:
+                if not isinstance(r.get("vendor"), str):
+                    errors.append(
+                        f"{where}: recipients[{r_idx}] vendor reference must be "
+                        f"a slug string"
+                    )
+                    continue
                 extra_keys = set(r) - VENDOR_REF_KEYS
                 if extra_keys:
                     errors.append(

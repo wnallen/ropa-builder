@@ -319,7 +319,7 @@ def render_record(reg, role_label, activities, gaps, out_path):
     ]
     if assumed:
         doc.add_paragraph(
-            f"Entries with assumed (unconfirmed) fields: {', '.join(assumed)}. "
+            f"Entries with assumed (unconfirmed) fields: {', '.join(map(str, assumed))}. "
             f"Confirm with the business owner and update provenance to stated."
         )
 
@@ -519,7 +519,7 @@ def render_xlsx(reg, role_sets, gaps, out_path):
                if a.get("provenance") == "assumed"
                or "assumed" in (a.get("field_provenance") or {}).values()]
     if assumed:
-        qs.append(_xrow([f"Entries with assumed (unconfirmed) fields: {', '.join(assumed)}. "
+        qs.append(_xrow([f"Entries with assumed (unconfirmed) fields: {', '.join(map(str, assumed))}. "
                    f"Confirm with the business owner and update provenance to stated."]))
     qs.append([DRAFT_NOTICE])
     qs.column_dimensions["A"].width = 110
@@ -603,7 +603,8 @@ def main():
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    entity_slug = re.sub(r"[^A-Za-z0-9]+", "_", str(reg["entity"]["name"])).strip("_") or "Entity"
+    # Capped: a long entity name must not push the filename past the OS limit.
+    entity_slug = (re.sub(r"[^A-Za-z0-9]+", "_", str(reg["entity"]["name"])).strip("_") or "Entity")[:80]
     today = datetime.date.today().isoformat()
 
     acts = reg["activities"]
