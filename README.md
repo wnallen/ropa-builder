@@ -102,6 +102,30 @@ python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
 
+### v0.12.1
+dpia-generator contract patch. A cross-repo audit ran every fixture the dpia-generator builder
+(v4.4.2) accepts through `import_dpia.py` and found four places where the importer resolved a
+manifest differently from the builder:
+
+- **Residual fallback.** The builder reuses `likelihood`/`severity` as the residual scores when a
+  risk row omits `residualLikelihood`/`residualSeverity`; the importer exited 1 on such rows, so
+  valid DPIAs could not be imported. It now falls back the same way (and defaults a missing row
+  id to `R<n>`, as the builder does).
+- **Conclusion scoping.** The legacy `art36` alias and `regulatorConclusions` now count only for
+  regimes the manifest's `jurisdictions` declares, and a null conclusion is undeclared — a
+  Colorado-only DPIA or `"art36": null` no longer trips a false exit-3 contradiction.
+  `dpia_ref.art36` is imported only when EU or UK GDPR is in scope (a warning says why otherwise).
+- **Kenya.** `ke-dpa` is derivable in the builder, so its declared conclusion is now cross-checked.
+- **Québec.** The builder's `ca-qc` maps to the register's `ca-qc-law25`, so the coverage-gap
+  warning no longer fires when the register declares Québec.
+
+`tests/fixtures/dpia-manifests/` snapshots the builder-accepted fixtures; `run_dpia_contract`
+asserts each imports with the conclusion the builder proved, pins the four fixes, and runs a live
+parity check (import succeeds, same output filename) against a dpia-generator checkout when one is
+available (`DPIA_GENERATOR_DIR` or a sibling `../dpia-generator` with `node_modules`), skipping
+otherwise. Suite: 83 named checks. Schema, validator gates, exit codes and rendered output
+unchanged.
+
 ### v0.12.0
 Estimate-from-public-data mode plus a token-economy pass on SKILL.md itself.
 

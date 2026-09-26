@@ -69,9 +69,15 @@ MATRIX = {
     "Low":    {"Low": "Low",    "Medium": "Low",    "High": "Medium"},
 }
 DEFAULT_DOC_TITLE = "DATA PROTECTION IMPACT ASSESSMENT"
-# GDPR-family regimes whose prior-consultation answer the DPIA builder derives
-# from the risk register; only these are cross-checked and imported as art36.
-DERIVABLE_REGIMES = ("eu-gdpr", "uk-gdpr")
+# Regimes whose prior-consultation answer the DPIA builder derives from the
+# risk register (its REGIMES entries with a derive function). Keep in lockstep
+# with that skill's build_dpia.js REGIMES. Every one declared in the manifest
+# is cross-checked; dpia_ref.art36 is imported only when a GDPR-family regime
+# is in scope, since the register's field records the Art. 36 answer.
+DERIVABLE_REGIMES = ("eu-gdpr", "uk-gdpr", "ke-dpa")
+ART36_REGIMES = ("eu-gdpr", "uk-gdpr")
+# DPIA-generator jurisdiction codes that the register spells differently.
+DPIA_TO_REGISTER_CODES = {"ca-qc": "ca-qc-law25"}
 
 CONTROLLER_UNKNOWNS = ["purposes", "data_subjects", "data_categories",
                        "recipients", "retention", "toms"]
@@ -134,12 +140,17 @@ def derive_from_manifest(manifest, screen=None):
         _fail(1, 'manifest "blocks" must be a list')
     for b in blocks:
         if isinstance(b, dict) and b.get("type") == "riskRegister":
-            for r in b.get("rows") or []:
+            for i, r in enumerate(b.get("rows") or []):
                 if not isinstance(r, dict):
                     _fail(1, "riskRegister rows must be objects")
-                ctx = f"risk {r.get('id', '?')}"
-                rl = _norm_level(r.get("residualLikelihood"), "residualLikelihood", ctx)
-                rs = _norm_level(r.get("residualSeverity"), "residualSeverity", ctx)
+                rid = r.get("id") or f"R{i + 1}"  # the builder's default id
+                ctx = f"risk {rid}"
+                # Residual scores default to the inherent ones when absent,
+                # exactly as the builder resolves them.
+                rl = _norm_level(r["residualLikelihood"] if "residualLikelihood" in r
+                                 else r.get("likelihood"), "residualLikelihood", ctx)
+                rs = _norm_level(r["residualSeverity"] if "residualSeverity" in r
+                                 else r.get("severity"), "residualSeverity", ctx)
                 has_ml = r.get("mitigatedLikelihood") is not None
                 has_ms = r.get("mitigatedSeverity") is not None
                 if has_ml != has_ms:
@@ -150,7 +161,7 @@ def derive_from_manifest(manifest, screen=None):
                     ml = _norm_level(r["mitigatedLikelihood"], "mitigatedLikelihood", ctx)
                     ms = _norm_level(r["mitigatedSeverity"], "mitigatedSeverity", ctx)
                     mitigated = MATRIX[ml][ms]
-                rows.append({"id": r.get("id", "?"), "residual": MATRIX[rl][rs],
+                rows.append({"id": rid, "residual": MATRIX[rl][rs],
                              "mitigated": mitigated})
 
     derived_art36 = None
@@ -180,15 +191,22 @@ def derive_from_manifest(manifest, screen=None):
     # derived answer. A disagreement means the manifest is internally
     # incoherent (the DPIA builder would refuse to build it) — never import
     # from it; fix the DPIA first.
+    # Mirror the builder's resolution: only regimes declared in the manifest's
+    # "jurisdictions" count; a null conclusion is undeclared; the legacy "art36"
+    # alias fills only declared derivable regimes with no explicit entry.
+    juris = manifest.get("jurisdictions")
+    if not isinstance(juris, list) or not juris:
+        juris = ["eu-gdpr"]
+    in_scope = [c for c in DERIVABLE_REGIMES if c in juris]
     declared = {}
     rc = manifest.get("regulatorConclusions")
     if isinstance(rc, dict):
-        for code in DERIVABLE_REGIMES:
+        for code in in_scope:
             entry = rc.get(code)
-            if isinstance(entry, dict) and "priorConsultation" in entry:
+            if isinstance(entry, dict) and entry.get("priorConsultation") is not None:
                 declared[code] = entry["priorConsultation"]
-    if "art36" in manifest:
-        for code in DERIVABLE_REGIMES:
+    if manifest.get("art36") is not None:
+        for code in in_scope:
             declared.setdefault(code, manifest["art36"])
     if derived_art36 is not None:
         clashes = [f"{code}: declared {val!r} != derived {derived_art36!r}"
@@ -199,7 +217,13 @@ def derive_from_manifest(manifest, screen=None):
                   + "\n  ".join(clashes))
     art36 = derived_art36 if derived_art36 is not None else \
         (next(iter(declared.values())) if declared else None)
-    if art36 is None:
+    if not any(c in juris for c in ART36_REGIMES):
+        if art36 is not None:
+            warnings.append("DPIA declares no EU/UK GDPR regime — its "
+                            "consultation answer is not an Art. 36 answer, so "
+                            "dpia_ref.art36 not imported")
+        art36 = None
+    elif art36 is None:
         warnings.append("manifest has no risk register and no declared "
                         "consultation conclusion — dpia_ref.art36 not imported")
 
@@ -247,7 +271,8 @@ def main():
     reg_juris = reg.get("jurisdictions", ["eu-gdpr"])
     man_juris = manifest.get("jurisdictions", ["eu-gdpr"])
     if isinstance(man_juris, list) and isinstance(reg_juris, list):
-        extra = [c for c in man_juris if c not in reg_juris]
+        extra = [c for c in man_juris
+                 if DPIA_TO_REGISTER_CODES.get(c, c) not in reg_juris]
         if extra:
             warnings.append(
                 f"DPIA covers regime(s) the register does not declare: "
