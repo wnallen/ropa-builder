@@ -121,7 +121,7 @@ register's likelihood × severity scores, never trusted as asserted prose:
 | `date` + `docTitle` initials (or `outputFilename`) | `dpia_ref.file`, `dpia_ref.date` | script — mirrors the builder's filename convention |
 | `riskRegister` rows | `dpia_ref.residual_summary` | script — ratings derived via the DPIA's 3×3 matrix mapping |
 | `riskRegister` rows (+ post-mitigation scores) | `dpia_ref.art36`: `true` \| `false` \| `"conditional"` | script — any High residual → `true`, unless every High falls below High post-mitigation → `"conditional"` |
-| `regulatorConclusions` / legacy `art36` | cross-check only | script exits 3 if the declaration contradicts the derived answer |
+| `regulatorConclusions` / legacy `art36` | cross-check only | script exits 3 if the declaration contradicts the derived answer — for every derivable regime the manifest declares (`eu-gdpr`, `uk-gdpr`, `ke-dpa`); `dpia_ref.art36` is imported only when EU/UK GDPR is in scope |
 | Art. 35 triggering screen | `dpia_ref.screen` | narrative in the manifest — pass `--screen`, or map manually |
 
 The Art. 30 substance lives in the manifest's **narrative blocks** and is not

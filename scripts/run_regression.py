@@ -735,6 +735,184 @@ def run_import(tmp):
     return ok
 
 
+DPIA_SNAPSHOT = ROOT / "tests" / "fixtures" / "dpia-manifests"
+
+
+def _declared_gdpr_conclusion(m):
+    """The EU/UK GDPR prior-consultation conclusion a builder-accepted manifest
+    declares (the builder has already proven it equals the derived answer)."""
+    juris = m.get("jurisdictions") or ["eu-gdpr"]
+    rc = m.get("regulatorConclusions") or {}
+    for code in ("eu-gdpr", "uk-gdpr"):
+        if code in juris:
+            v = (rc.get(code) or {}).get("priorConsultation")
+            if v is None:
+                v = m.get("art36")
+            if v is not None:
+                return v
+    return None
+
+
+def _dpia_generator_dir():
+    import os
+    env = os.environ.get("DPIA_GENERATOR_DIR")
+    cand = Path(env) if env else ROOT.parent / "dpia-generator"
+    if (cand / "scripts" / "build_dpia.js").is_file() \
+            and (cand / "node_modules").is_dir():
+        return cand
+    return None
+
+
+def run_dpia_contract(tmp):
+    """Cross-repo contract: every manifest the dpia-generator builder accepts
+    must import, and the importer must resolve conclusions the way the builder
+    does (residual fallback, alias scoping, null = undeclared, Kenya, Québec)."""
+    import json as _json
+    import os
+    import shutil
+    ok = True
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(str(s))
+            ok = False
+
+    def imp(manifest_path, register_path, activity, out):
+        return subprocess.run(
+            [sys.executable, IMPORT, str(manifest_path), str(register_path),
+             "--activity", activity, "--role", "controller", "--out", str(out),
+             "--json"], capture_output=True, text=True)
+
+    def ref_of(proc):
+        try:
+            return _json.loads(proc.stdout).get("derived_dpia_ref") or {}
+        except ValueError:
+            return {}
+
+    def import_all(paths, label):
+        bad = []
+        for mp in paths:
+            proc = imp(mp, EXAMPLE, "contract-probe", tmp / f"dc-{label}.yaml")
+            want = _declared_gdpr_conclusion(_json.loads(mp.read_text()))
+            got = ref_of(proc).get("art36")
+            if proc.returncode != 0 or "Traceback" in proc.stderr \
+                    or (want is not None and got != want):
+                bad.append(f"{mp.name}: exit {proc.returncode}, art36 "
+                           f"{got!r} want {want!r}\n{proc.stderr}")
+        return bad
+
+    # Snapshot: always runs, no dependency on the other repo.
+    snaps = sorted(DPIA_SNAPSHOT.glob("*.json"))
+    bad = import_all(snaps, "snap")
+    check(f"dpia-contract-snapshot-imports ({len(snaps)} manifests)",
+          snaps and not bad, "\n".join(bad))
+
+    def write(name, m):
+        path = tmp / f"dc-{name}.json"
+        path.write_text(_json.dumps(m))
+        return path
+
+    # Rows stating only likelihood/severity: the builder reuses them as the
+    # residual scores, so the importer must too.
+    m = _manifest()
+    for r in m["blocks"][0]["rows"]:
+        r.pop("residualLikelihood")
+        r.pop("residualSeverity")
+        r.pop("id")
+    m["art36"] = True  # R1 inherent Medium x High -> High
+    proc = imp(write("fallback", m), EXAMPLE, "x", tmp / "dc-o.yaml")
+    ref = ref_of(proc)
+    check("import-residual-defaults-to-inherent-scores",
+          proc.returncode == 0 and ref.get("art36") is True
+          and "1 High (R1)" in ref.get("residual_summary", ""),
+          proc.stdout, proc.stderr)
+
+    # The legacy art36 alias fills declared derivable regimes only; a
+    # Colorado-only DPIA's alias is ignored by the builder and must neither
+    # trip the cross-check nor land on the register as an Art. 36 answer.
+    m = _manifest(jurisdictions=["us-co"], art36=True,
+                  regulatorConclusions={"us-co": {"assessmentRequired": True}})
+    proc = imp(write("co", m), EXAMPLE, "x", tmp / "dc-o.yaml")
+    ref = ref_of(proc)
+    check("import-art36-alias-scoped-to-declared-regimes",
+          proc.returncode == 0 and "art36" not in ref
+          and "residual_summary" in ref,
+          proc.stdout, proc.stderr)
+
+    # "art36": null is undeclared (the builder skips it), not a declaration
+    # of None contradicting the register.
+    m = _manifest(jurisdictions=["eu-gdpr"], art36=None,
+                  regulatorConclusions={"eu-gdpr": {"priorConsultation": True}})
+    proc = imp(write("null", m), EXAMPLE, "x", tmp / "dc-o.yaml")
+    check("import-null-conclusion-is-undeclared",
+          proc.returncode == 0 and ref_of(proc).get("art36") is True,
+          proc.stdout, proc.stderr)
+
+    # Kenya is derivable in the builder, so its declaration is cross-checked.
+    m = _manifest(jurisdictions=["eu-gdpr", "ke-dpa"], art36=None,
+                  regulatorConclusions={"eu-gdpr": {"priorConsultation": True},
+                                        "ke-dpa": {"priorConsultation": False}})
+    proc = imp(write("ke", m), EXAMPLE, "x", tmp / "dc-ke.yaml")
+    check("import-kenya-conclusion-cross-checked",
+          proc.returncode == 3 and "ke-dpa" in proc.stderr
+          and not (tmp / "dc-ke.yaml").exists(),
+          proc.stdout, proc.stderr)
+
+    # Québec: the builder's ca-qc is the register's ca-qc-law25 — no false
+    # coverage-gap warning when the register declares it.
+    reg = base()
+    reg["jurisdictions"] = ["eu-gdpr", "ca-qc-law25"]
+    rpath = tmp / "dc-qc-reg.yaml"
+    rpath.write_text(yaml.safe_dump(reg, sort_keys=False))
+    m = _manifest(jurisdictions=["eu-gdpr", "ca-qc"],
+                  regulatorConclusions={"ca-qc": {"piaRequired": True}})
+    proc = imp(write("qc", m), rpath, "x", tmp / "dc-o.yaml")
+    try:
+        warns = _json.loads(proc.stdout).get("warnings", [])
+    except ValueError:
+        warns = ["unparseable"]
+    check("import-quebec-code-maps-to-register",
+          proc.returncode == 0 and not any("ca-qc" in w for w in warns),
+          proc.stdout, proc.stderr)
+
+    # Live parity: run the other repo's current fixtures through its builder;
+    # every one it accepts must import, under the same output filename.
+    gen = _dpia_generator_dir()
+    if gen is None or not shutil.which("node"):
+        print("SKIP  dpia-contract-live-parity (no dpia-generator checkout "
+              "with node_modules; set DPIA_GENERATOR_DIR)")
+        return ok
+    out_root = tmp / "dpia-out"
+    out_root.mkdir(exist_ok=True)
+    env = dict(os.environ, DPIA_OUTPUT_ROOTS=str(out_root))
+    accepted, bad = 0, []
+    for fx in sorted((gen / "tests" / "fixtures").glob("*.json")):
+        m = _json.loads(fx.read_text())
+        if not isinstance(m, dict):
+            continue
+        m["outputDir"] = str(out_root / fx.stem)
+        mp = write(f"live-{fx.stem}", m)
+        b = subprocess.run(["node", str(gen / "scripts" / "build_dpia.js"),
+                            str(mp)], capture_output=True, text=True, env=env)
+        if b.returncode != 0:
+            continue
+        accepted += 1
+        built = Path(b.stdout.strip().splitlines()[-1]).name
+        more = import_all([mp], "live")
+        proc = imp(mp, EXAMPLE, "contract-probe", tmp / "dc-live.yaml")
+        if more:
+            bad.extend(more)
+        elif ref_of(proc).get("file") != built:
+            bad.append(f"{fx.name}: file {ref_of(proc).get('file')!r} "
+                       f"!= built {built!r}")
+    check(f"dpia-contract-live-parity ({accepted} builder-accepted fixtures)",
+          accepted and not bad, "\n".join(bad))
+    return ok
+
+
 def run_v10(tmp):
     """v0.10 features: xlsx render, activity filter + index table, vendor
     registry rendering, mirror transfer warning, xlsx import, register diff."""
@@ -1256,10 +1434,13 @@ def main():
             failures += 1
         if not run_seed_checks(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2
+        if not run_dpia_contract(tmp):
+            failures += 1
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_export four, run_vendor_library two, run_overlay two,
-    # run_seed_checks two; a False return counts once here but each failed
+    # run_seed_checks two, run_dpia_contract seven (live parity may SKIP);
+    # a False return counts once here but each failed
     # check is already reported by name above.
     if failures:
         print("\nFAILURES present — see FAIL lines above")
