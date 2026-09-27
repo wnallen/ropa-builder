@@ -304,10 +304,11 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.12.4**. `README.md`'s Changelog is the long-form record of every
+Canonical version: **v0.12.5**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.12.5** — documentation-only release: the changelog moved from `README.md` to `CHANGELOG.md`. No script, schema or exit-code change; suite 112/112.
 - **v0.12.4** — security-pass release. Rendered records (`.docx`, `.xlsx`) and the JSON-LD
   export are written to an exclusively created temp file and swapped into place, so a symlink
   planted at their predictable names is replaced, never followed (the export also no longer
