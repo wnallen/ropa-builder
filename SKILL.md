@@ -286,7 +286,7 @@ The scripts' hardening invariants (safe YAML loader with alias and duplicate-key
 5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
 runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
 them when modifying the scripts, and extend the suite with any new one. Run
-`python3 scripts/run_regression.py` (110 named checks; CI runs it on every push and pull request
+`python3 scripts/run_regression.py` (112 named checks; CI runs it on every push and pull request
 via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
 docx OOXML check never skips: where the full validator is absent the builder runs the bundled
 `scripts/check_ooxml.py` well-formedness check instead.
@@ -304,20 +304,14 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.12.3**. `README.md`'s Changelog is the long-form record of every
+Canonical version: **v0.12.4**. `README.md`'s Changelog is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
-- **v0.12.3** — review-pass release. Correctness: `import_xlsx.py` merges only the fields a
-  sheet row states (blank cells no longer raise conflicts or overwrite register values; an empty
-  `third_country_recipients` cell leaves the register's flags — and the transfer gate — intact;
-  a blank `role` is refused); the xlsx formula guard re-types cells instead of prefixing an
-  apostrophe, so record text is unaltered; `dpia_ref` shape, a closed Art. 49 derogation
-  vocabulary, real calendar dates and tri-state DPIA conclusions are validated; `--outdir`
-  naming a file is a clean exit 1; importers validate before writing and leave nothing behind
-  on failure. CI: the builder falls back to the bundled `check_ooxml.py` instead of skipping
-  OOXML validation. Token efficiency: `scripts/seed.py` instantiates seeds and vendor seeds
-  without reading the libraries; overlay warnings are one line; the export uses pinned DPV
-  namespaces instead of parsing the 110 KB snapshot; this file's changelog and maintainer
-  sections moved to README. `import_dpia --json` reports `validation.gaps` as a count (as
-  `import_xlsx` does). Verification pass: importers create their temp file exclusively under a random name (a pre-planted symlink at a predictable `<out>.tmp` was followed) and `check_ooxml.py` refuses DOCTYPE-bearing parts (entity-expansion / XXE vector), preferring `defusedxml`. Suite 97 → 110. Schema unchanged; exit codes unchanged.
+- **v0.12.4** — security-pass release. Rendered records (`.docx`, `.xlsx`) and the JSON-LD
+  export are written to an exclusively created temp file and swapped into place, so a symlink
+  planted at their predictable names is replaced, never followed (the export also no longer
+  resolves its output path before writing); the retention-period and special-category regexes
+  are anchored and bounded, so a long digit or space run under the 5 MB cap can no longer stall
+  the validator and every script that calls it. Suite 110 → 112. Schema unchanged; exit codes
+  unchanged.

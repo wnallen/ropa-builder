@@ -103,7 +103,9 @@ HEADER_ALIASES = {
 }
 LIST_FIELDS = {"purposes", "data_subjects", "recipients", "controllers",
                "processing_categories", "joint_controllers"}
-SPECIAL_FLAG = re.compile(r"\s*\[(art9|art10)\]\s*$", re.IGNORECASE)
+# No leading `\s*`: searched at every offset of a long run of spaces it
+# backtracked quadratically. The caller strips the remainder anyway.
+SPECIAL_FLAG = re.compile(r"\[(art9|art10)\]\s*\Z", re.IGNORECASE)
 
 TEMPLATE_EXAMPLE = {
     "id": "hr-payroll",

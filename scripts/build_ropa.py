@@ -19,6 +19,7 @@ self-identifies as an AI-generated draft for DPO review.
 
 import argparse
 import datetime
+import io
 import re
 import subprocess
 import sys
@@ -33,6 +34,7 @@ from docx.shared import Cm, Pt
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
     validate, _is_unknown, REGIMES, resolve_recipient, covers_labels,
+    write_bytes_atomic, RegisterInputError,
 )
 
 DRAFT_NOTICE = "AI-generated draft (ropa-builder) — for DPO review; not legal advice"
@@ -330,10 +332,14 @@ def render_record(reg, role_label, activities, gaps, out_path):
     )
     _kv_table(doc, [("Name", " "), ("Date", " "), ("Signature", " ")])
 
+    # Packed in memory and written atomically: the record's name is
+    # predictable, so a symlink planted at it must be replaced, never followed.
+    buf = io.BytesIO()
+    doc.save(buf)
     try:
-        doc.save(out_path)
-    except OSError as exc:
-        print(f"ERROR: cannot write {out_path}: {exc}", file=sys.stderr)
+        write_bytes_atomic(out_path, buf.getvalue())
+    except RegisterInputError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -532,10 +538,12 @@ def render_xlsx(reg, role_sets, gaps, out_path):
     qs.column_dimensions["A"].width = 110
 
     _harden_formulas(wb)
+    buf = io.BytesIO()
+    wb.save(buf)
     try:
-        wb.save(out_path)
-    except OSError as exc:
-        print(f"ERROR: cannot write {out_path}: {exc}", file=sys.stderr)
+        write_bytes_atomic(out_path, buf.getvalue())
+    except RegisterInputError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(1)
     # Mechanical check, mirroring the docx OOXML gate: the written workbook
     # must reopen cleanly; a file openpyxl cannot parse exits 2.

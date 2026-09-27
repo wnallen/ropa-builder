@@ -155,6 +155,38 @@ def load_capped_json(path, kind, max_bytes):
         raise RegisterInputError(f"{kind} parse error: {exc}")
 
 
+def write_bytes_atomic(out_path, data):
+    """Write `data` (bytes) to `out_path` without ever writing through a
+    symlink planted there.
+
+    Rendered records and exports have fully predictable names
+    (RoPA_<entity>_<Role>_<date>.docx), so anyone with write access to a
+    shared output directory could pre-plant a link at that name and have the
+    next run overwrite its target. The bytes go to an exclusively created,
+    randomly named sibling temp file and os.replace swaps the directory entry,
+    so a link at out_path is replaced, never followed. Raises
+    RegisterInputError on filesystem failure (clean exit 1 for the caller)."""
+    out_path = Path(out_path)
+    tmp_path = None
+    try:
+        fd, name = tempfile.mkstemp(prefix=f".{out_path.name}.", suffix=".tmp",
+                                    dir=str(out_path.parent))
+        tmp_path = Path(name)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.chmod(tmp_path, 0o644)  # mkstemp creates 0600; the file is a deliverable
+        os.replace(tmp_path, out_path)
+        tmp_path = None
+    except OSError as exc:
+        raise RegisterInputError(f"cannot write {out_path}: {exc}") from exc
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
 def write_validated_register(out_path, reg):
     """Write `reg` to `out_path` only if it validates.
 
@@ -306,8 +338,13 @@ VAGUE_RETENTION = re.compile(
 )
 # A concrete period anywhere in the limit ("6 months", "7 years") defeats the
 # vagueness flag — "7 years as necessary for tax law" states an actual limit.
+# Anchored to the start of a digit run and bounded: an unbounded `\d+` tried
+# at every offset of a long digit run backtracks quadratically, so a
+# `retention.limit` of a megabyte of digits (well under the loader's cap)
+# stalled every script for hours. A period longer than six digits is not a
+# retention period anyone states.
 CONCRETE_PERIOD = re.compile(
-    r"\d+\s*(?:calendar\s+|business\s+|working\s+)?(?:hour|day|week|month|year)s?\b",
+    r"(?<!\d)\d{1,6}\s*(?:calendar\s+|business\s+|working\s+)?(?:hour|day|week|month|year)s?\b",
     re.IGNORECASE,
 )
 UNKNOWN = re.compile(r"^\s*unknown\s*\Z", re.IGNORECASE)

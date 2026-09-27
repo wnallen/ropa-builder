@@ -1828,6 +1828,94 @@ def run_v12_3(tmp):
     return ok
 
 
+def run_v12_4(tmp):
+    """v0.12.4: the security-pass fixes — rendered records and the export are
+    never written through a symlink planted at their predictable names, and
+    the retention / special-category regexes stay linear on long input."""
+    ok = True
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(s)
+        ok = ok and passed
+
+    def clean(proc):
+        return "Traceback" not in proc.stderr
+
+    # 1. Render and export never write through a symlink: a link planted at
+    #    each predictable output name (docx per role, xlsx, jsonld) is replaced
+    #    by a regular file and its target is untouched; no temp file is left.
+    outdir = tmp / "v124-out"
+    outdir.mkdir()
+    victim = outdir / "v124-victim.txt"
+    victim.write_text("victim\n")
+    today = datetime.date.today().isoformat()
+    names = [f"RoPA_Example_GRC_Software_Ltd_Controller_{today}.docx",
+             f"RoPA_Example_GRC_Software_Ltd_Processor_{today}.docx",
+             f"RoPA_Example_GRC_Software_Ltd_{today}.xlsx",
+             f"RoPA_Example_GRC_Software_Ltd_{today}.jsonld"]
+    try:
+        for n in names:
+            (outdir / n).symlink_to(victim)
+        linkable = True
+    except OSError:
+        linkable = False
+    if linkable:
+        build = subprocess.run(
+            [sys.executable, BUILD, str(EXAMPLE), "--outdir", str(outdir), "--format", "both"],
+            capture_output=True, text=True)
+        export = subprocess.run(
+            [sys.executable, EXPORT, str(EXAMPLE), "--outdir", str(outdir)],
+            capture_output=True, text=True)
+        outs = [outdir / n for n in names]
+        check("render-and-export-never-written-through-symlink",
+              build.returncode == 0 and export.returncode == 0
+              and victim.read_text() == "victim\n"
+              and all(not o.is_symlink() and o.is_file() and o.stat().st_size > 0 for o in outs)
+              and not list(outdir.glob(".RoPA_*.tmp"))
+              and clean(build) and clean(export),
+              build.stdout, build.stderr, export.stdout, export.stderr)
+    else:
+        check("render-and-export-never-written-through-symlink", True)
+
+    # 2. A long digit run in retention.limit (well under the 5 MB loader cap)
+    #    used to stall the validator for hours (quadratic backtracking in
+    #    CONCRETE_PERIOD); a long run of spaces in a data_categories cell did
+    #    the same to the xlsx importer (SPECIAL_FLAG). Both must finish fast
+    #    and reach the same verdicts as their short forms.
+    reg = base()
+    reg["activities"][0]["retention"] = {"limit": "tbd " + "1" * 300_000, "criteria": ""}
+    longp = tmp / "v124-long-digits.yaml"
+    longp.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+    try:
+        proc = subprocess.run([sys.executable, VALIDATE, str(longp)],
+                              capture_output=True, text=True, timeout=30)
+        v_ok = proc.returncode == 3 and "states no actual limit" in proc.stdout + proc.stderr
+        v_out = proc.stdout + proc.stderr
+    except subprocess.TimeoutExpired:
+        v_ok, v_out = False, "validator did not finish within 30 s\n"
+    # The importer's cell regex and the validator's period regex, timed
+    # in-process on a megabyte of the pathological character: the old
+    # patterns took minutes to hours here, the bounded ones milliseconds.
+    import time as _time
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from validate_register import CONCRETE_PERIOD  # noqa: E402
+    from import_xlsx import SPECIAL_FLAG  # noqa: E402
+    t0 = _time.monotonic()
+    p_hit = CONCRETE_PERIOD.search("tbd " + "1" * 1_000_000)
+    f_hit = SPECIAL_FLAG.search("Health data" + " " * 1_000_000)
+    elapsed = _time.monotonic() - t0
+    i_ok = elapsed < 5 and p_hit is None and f_hit is None \
+        and CONCRETE_PERIOD.search("7 years as necessary") is not None \
+        and SPECIAL_FLAG.search(" Health data [art9] ").group(1) == "art9"
+    i_out = f"regex pass took {elapsed:.1f} s (budget 5 s)\n"
+    check("long-input-regexes-stay-linear", v_ok and i_ok, v_out, i_out)
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1855,11 +1943,13 @@ def main():
             failures += 1
         if not run_v12_3(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 13
+        if not run_v12_4(tmp):
+            failures += 1
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 13 + 2
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_export four, run_vendor_library two, run_overlay two,
     # run_seed_checks two, run_dpia_contract seven (live parity may SKIP),
-    # run_hardening five, run_v12_3 thirteen;
+    # run_hardening five, run_v12_3 thirteen, run_v12_4 two;
     # a False return counts once here but each failed
     # check is already reported by name above.
     if failures:

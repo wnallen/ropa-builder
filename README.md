@@ -82,13 +82,14 @@ example value with your facts or the explicit value `unknown`.
   free text stays literal, written-file re-load gate (exit 2)
 - `scripts/seed.py` — instantiates activity seeds and vendor seeds into a validated register (`--list`, `--seeds`, `--vendors`, `--into`) so the agent never reads the libraries to copy entries out
 - `scripts/check_ooxml.py` — stdlib well-formedness check of every XML part in a .docx/.xlsx; the builder's fallback wherever the full OOXML validator is absent (CI), so validation never skips
-- `scripts/run_regression.py` — 110-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
+- `scripts/run_regression.py` — 112-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl)
 
 ## Security posture
 
 Registers are semi-trusted input. The scripts hold these invariants (regression-pinned where
-testable): every semi-trusted load (YAML register, xlsx/csv sheet, JSON DPIA manifest) goes through
+testable): every file the scripts write — registers, records, workbooks, exports — goes to an
+exclusively created temp file and is swapped into place, never written through a symlink; every semi-trusted load (YAML register, xlsx/csv sheet, JSON DPIA manifest) goes through
 one hardened loader — `yaml.safe_load`-based behind a 5 MB pre-parse size cap, refusing YAML
 anchors/aliases (so a sub-kilobyte alias-expansion bomb cannot fan out to exhaust memory) and
 converting non-UTF-8 and pathologically deep nesting into clean exit-1 errors rather than
@@ -105,6 +106,26 @@ time only and are untrusted content throughout. Dependencies: PyYAML,
 python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.12.4
+Security-pass release from an independent read of the scripts. Schema v1 and exit codes unchanged.
+
+- **Render and export followed a planted symlink (HIGH).** `build_ropa.py` saved the `.docx` and
+  `.xlsx` straight to their predictable names (`RoPA_<entity>_<Role>_<date>.docx`) and
+  `export_ropa.py` resolved its output path before writing, so anyone with write access to a
+  shared `--outdir` could plant a link at that name and have the next run overwrite its target.
+  All three now pack in memory and go through `write_bytes_atomic` (exclusive random-named temp
+  file, `os.replace`) — the same pattern the importers adopted in v0.12.3 — and the export
+  compares the resolved paths only for its "never overwrite the register" check.
+- **Quadratic regexes on register text (MED).** `CONCRETE_PERIOD` (`\d+\s*…`) backtracked
+  quadratically over a long digit run — 16k digits took 10 s, and a 1 MB `retention.limit`
+  (under the loader cap) stalled validate, build, export, seed and both importers for hours —
+  and `import_xlsx.py`'s `SPECIAL_FLAG` (`\s*\[art9\]`) did the same over a run of spaces. Both
+  are now anchored and bounded (`(?<!\d)\d{1,6}`; no leading `\s*`), with identical verdicts on
+  ordinary input.
+- Suite 110 → 112 (`run_v12_4`): a link planted at every output name is replaced with its
+  target untouched; a 300k-digit limit and a 100k-space cell finish in seconds with the same
+  verdicts as their short forms.
 
 ### v0.12.3
 Review-pass release: every confirmed defect from an independent audit of the scripts, plus the
