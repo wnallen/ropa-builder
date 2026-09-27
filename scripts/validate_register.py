@@ -25,6 +25,8 @@ import json
 import os
 import re
 import sys
+import tempfile
+from pathlib import Path
 
 MAX_REGISTER_BYTES = 5 * 1024 * 1024  # size cap before parse (large-file guard)
 
@@ -153,6 +155,49 @@ def load_capped_json(path, kind, max_bytes):
         raise RegisterInputError(f"{kind} parse error: {exc}")
 
 
+def write_validated_register(out_path, reg):
+    """Write `reg` to `out_path` only if it validates.
+
+    The YAML is written to a sibling temp file, validated there, and moved
+    into place with os.replace only when it carries no errors and no
+    contradictions — an importer must never leave an invalid register where a
+    deliverable belongs. Returns (errors, contradictions, gaps, warnings,
+    written). Filesystem failures raise RegisterInputError (clean exit 1 for
+    the caller, never a traceback)."""
+    out_path = Path(out_path)
+    tmp_path = None
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        # Exclusive create with a random name (O_CREAT|O_EXCL, never following
+        # a symlink): a predictable "<out>.tmp" could be pre-planted as a
+        # symlink by anyone with write access to the output directory and the
+        # write would follow it. The final os.replace swaps the directory
+        # entry itself, so a symlink sitting at out_path is replaced, not
+        # written through.
+        fd, name = tempfile.mkstemp(prefix=f".{out_path.name}.", suffix=".tmp",
+                                    dir=str(out_path.parent))
+        tmp_path = Path(name)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(dump_yaml(reg))
+    except OSError as exc:
+        raise RegisterInputError(f"cannot write {out_path}: {exc}") from exc
+    try:
+        errors, contradictions, gaps, warnings, _ = validate(str(tmp_path))
+        if errors or contradictions:
+            return errors, contradictions, gaps, warnings, False
+        os.chmod(tmp_path, 0o644)  # mkstemp creates 0600; the register is a deliverable
+        os.replace(tmp_path, out_path)
+        return errors, contradictions, gaps, warnings, True
+    except OSError as exc:
+        raise RegisterInputError(f"cannot write {out_path}: {exc}") from exc
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
 def dump_yaml(obj):
     """Serialize a register-shaped object to YAML text that always re-loads
     under _HardenedLoader (no anchors/aliases)."""
@@ -242,8 +287,17 @@ REGIMES = {
 ROLES = {"controller", "processor", "joint"}
 STATUSES = {"active", "planned", "retired"}
 PROVENANCE = re.compile(r"^(stated|assumed|imported:[a-z0-9-]+)$")
+# Closed vocabulary. The Art. 49 derogations are enumerated (Art. 49(1)(a)–(g)
+# and the 49(1) second-subparagraph legitimate-interests route) — the same
+# eight slugs export_ropa.py maps to DPV concepts — so a made-up
+# "art49-because-we-said-so" is a validation error, never a silent pass.
+ART49_DEROGATIONS = (
+    "consent", "contract", "conclusion-of-contract", "public-interest",
+    "legal-claims", "vital-interests", "public-register", "legitimate-interests",
+)
 TRANSFER_MECHANISMS = re.compile(
-    r"^(adequacy|dpf|sccs|bcrs|art49-[a-z0-9-]+|idta|uk-addendum|unknown)$"
+    r"^(adequacy|dpf|sccs|bcrs|art49-(?:" + "|".join(ART49_DEROGATIONS)
+    + r")|idta|uk-addendum|unknown)\Z"
 )
 # A retention "limit" that states no actual limit.
 VAGUE_RETENTION = re.compile(
@@ -256,8 +310,24 @@ CONCRETE_PERIOD = re.compile(
     r"\d+\s*(?:calendar\s+|business\s+|working\s+)?(?:hour|day|week|month|year)s?\b",
     re.IGNORECASE,
 )
-UNKNOWN = re.compile(r"^\s*unknown\s*$", re.IGNORECASE)
-ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+UNKNOWN = re.compile(r"^\s*unknown\s*\Z", re.IGNORECASE)
+# \Z, not $: "$" also matches before a trailing newline, which then lands in
+# the record. Calendar validity is checked by is_iso_date().
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
+# dpia_ref keys the schema defines (references/register-schema.md); anything
+# else is a typo the renderer would silently drop.
+DPIA_REF_KEYS = {"file", "date", "screen", "residual_summary", "art36"}
+
+
+def is_iso_date(value):
+    """True for a string that is a real YYYY-MM-DD calendar date."""
+    if not (isinstance(value, str) and ISO_DATE.match(value)):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 VENDOR_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Keys a vendor-referencing recipient entry may carry. The registry is
 # authoritative for name and third-country status — a local override would
@@ -289,6 +359,19 @@ CONCEPT_FIELDS = {
 _dpv_cache = None
 
 
+# The snapshot's namespace block and version, pinned here so the export can
+# expand CURIEs without parsing the 110 KB concept file on every run (the
+# pure-Python loader takes ~0.2 s for it). load_dpv_snapshot() verifies the
+# file still agrees, so the two cannot drift silently; the regression suite
+# pins the same.
+DPV_VERSION = "2.1"
+DPV_NAMESPACES = {
+    "dpv": "https://w3id.org/dpv#",
+    "eu-gdpr": "https://w3id.org/dpv/legal/eu/gdpr#",
+    "pd": "https://w3id.org/dpv/pd#",
+}
+
+
 def load_dpv_snapshot():
     """Load the vendored DPV concept snapshot (cached). Returns
     {"namespaces": {prefix: ns}, "concepts": {curie: {label, category}}} or
@@ -303,6 +386,13 @@ def load_dpv_snapshot():
             raise RegisterInputError(
                 f"DPV snapshot at {DPV_SNAPSHOT_PATH} is malformed — "
                 f"regenerate it per references/dpv/dpv-snapshot.md"
+            )
+        if snap["namespaces"] != DPV_NAMESPACES \
+                or str(snap.get("dpv_version")) != DPV_VERSION:
+            raise RegisterInputError(
+                f"DPV snapshot at {DPV_SNAPSHOT_PATH} disagrees with the pinned "
+                f"DPV_NAMESPACES/DPV_VERSION in validate_register.py — update "
+                f"both together per references/dpv/dpv-snapshot.md"
             )
         _dpv_cache = snap
     return _dpv_cache
@@ -498,11 +588,13 @@ def validate(register_path):
                 f"the coverage gap in the delivery summary; never pretend coverage"
             )
         elif REGIMES[code]["overlay"]:
+            # One line per regime: the module carries the substance, and this
+            # warning is re-emitted by build and export, so a long note here
+            # is paid three times in the agent's context.
             warnings.append(
-                f"regime {code} declared: the register records on the GDPR spine — "
-                f"read references/jurisdictions/{code}.md before intake and delivery. "
-                f"{REGIMES[code]['note']}. (Counsel-side flag: not rendered into "
-                f"the record.)"
+                f"regime {code} declared — read references/jurisdictions/{code}.md "
+                f"before intake and delivery; the register records on the GDPR "
+                f"spine. (Counsel-side flag: not rendered into the record.)"
             )
 
     # --- vendors registry (optional, shared recipients) --------------------
@@ -634,20 +726,54 @@ def validate(register_path):
             dval = act.get(dfield)
             if dval is None or _is_unknown(dval):
                 continue
-            if not (isinstance(dval, str) and ISO_DATE.match(dval)):
+            if not is_iso_date(dval):
                 errors.append(
-                    f"{where}: {dfield} must be an ISO date YYYY-MM-DD "
+                    f"{where}: {dfield} must be a real ISO date YYYY-MM-DD "
                     f"(got {dval!r}) — quote it in the YAML so it stays a string"
                 )
         due = act.get("review_due")
-        if isinstance(due, str) and ISO_DATE.match(due) \
-                and due < datetime.date.today().isoformat():
+        if is_iso_date(due) and due < datetime.date.today().isoformat():
             warnings.append(
                 f"{where}: review_due {due} is in the past — the entry is "
                 f"stale; re-confirm its facts with the owner"
                 f"{' (' + act['owner'] + ')' if isinstance(act.get('owner'), str) else ''} "
                 f"and move the date. (Counsel-side flag: not rendered into the record.)"
             )
+
+        # dpia_ref (optional): `none`, `unknown`, or the mapping the schema
+        # defines. The renderer cites file + date and import_dpia derives
+        # art36 as a tri-state, so an off-schema shape here would ship a
+        # blank citation or an unparseable consultation answer unnoticed.
+        dref = act.get("dpia_ref")
+        if dref is not None and dref != "none" and not _is_unknown(dref):
+            if not isinstance(dref, dict):
+                errors.append(
+                    f"{where}: dpia_ref must be none, unknown, or a mapping "
+                    f"{{file, date, screen, residual_summary, art36}} (got {type(dref).__name__})"
+                )
+            else:
+                extra = sorted(set(dref) - DPIA_REF_KEYS)
+                if extra:
+                    errors.append(f"{where}: dpia_ref has unknown key(s) {extra}")
+                if not (isinstance(dref.get("file"), str) and dref["file"].strip()):
+                    errors.append(f"{where}: dpia_ref.file must be a non-empty string")
+                if "date" in dref and not _is_unknown(dref["date"]) \
+                        and not is_iso_date(dref["date"]):
+                    errors.append(
+                        f"{where}: dpia_ref.date must be a real ISO date YYYY-MM-DD "
+                        f"(got {dref['date']!r}) — quote it in the YAML so it stays a string"
+                    )
+                for tfield in ("screen", "residual_summary"):
+                    if tfield in dref and not isinstance(dref[tfield], str):
+                        errors.append(f"{where}: dpia_ref.{tfield} must be a string")
+                if "art36" in dref and not (
+                    isinstance(dref["art36"], bool) or dref["art36"] == "conditional"
+                    or _is_unknown(dref["art36"])
+                ):
+                    errors.append(
+                        f"{where}: dpia_ref.art36 must be true, false or \"conditional\" "
+                        f"(got {dref['art36']!r})"
+                    )
 
         # DPV concept tags (optional): vocabulary-only validation against the
         # vendored snapshot. A tag outside the vendored modules, an unknown
@@ -791,6 +917,7 @@ def validate(register_path):
                         errors.append(
                             f"{where}: transfers[{t_idx}].mechanism must match "
                             f"adequacy|dpf|sccs|bcrs|art49-DEROGATION|idta|uk-addendum|unknown "
+                            f"(DEROGATION one of {', '.join(ART49_DEROGATIONS)}) "
                             f"— or a non-empty list of these for multi-jurisdiction "
                             f"safeguards (e.g. [sccs, uk-addendum])"
                         )

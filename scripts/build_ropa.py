@@ -330,7 +330,11 @@ def render_record(reg, role_label, activities, gaps, out_path):
     )
     _kv_table(doc, [("Name", " "), ("Date", " "), ("Signature", " ")])
 
-    doc.save(out_path)
+    try:
+        doc.save(out_path)
+    except OSError as exc:
+        print(f"ERROR: cannot write {out_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 # Entity-level gaps point at the record's own row labels (see _entity_rows),
@@ -415,25 +419,28 @@ def _gap_relevant(gap, reg, act_ids):
 
 XLSX_COMMON_HEAD = ["Activity id", "Name", "Role", "Status"]
 
-# Leading characters that make Excel/LibreOffice treat a cell as a formula or
-# a DDE command. openpyxl infers a formula from any string beginning with "="
-# (Cell._bind_value), so semi-trusted register/vendor/sheet values must be
-# neutralized before they reach a cell — the docx path escapes into text runs
-# and has no such concept. This keeps the "values are data, never executed"
-# invariant on the xlsx side (CWE-1236).
-_XLSX_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
-
-
-def _xlsx_safe(value):
-    """Prefix a leading formula-trigger with an apostrophe — Excel's own
-    'treat this cell as literal text' escape, which it does not display."""
-    if isinstance(value, str) and value[:1] in _XLSX_FORMULA_TRIGGERS:
-        return "'" + value
-    return value
-
-
 def _xrow(values):
-    return [_xlsx_safe(v) for v in values]
+    return list(values)
+
+
+def _harden_formulas(wb):
+    """Re-type every formula-inferred cell as a literal string (CWE-1236).
+
+    openpyxl infers a formula from any string beginning with "=" (its
+    Cell._bind_value), so a semi-trusted register/vendor/sheet value such as
+    '=HYPERLINK(...)' would be stored as a live formula. Forcing the cell type
+    to string keeps "values are data, never executed" on the xlsx side without
+    altering the text: an apostrophe prefix (the previous approach) is stored
+    in the string by openpyxl, so phone numbers and bulleted values rendered
+    with a stray "'" in a producible Art. 30 record. xlsx cells are typed, so
+    the CSV-era "+ - @" DDE triggers are inert in a string cell and need no
+    handling. Reopened with openpyxl the cell stays data_type "s" — the reader
+    binds the stored type, it does not re-infer."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "f" and isinstance(c.value, str):
+                    c.data_type = "s"
 
 
 def render_xlsx(reg, role_sets, gaps, out_path):
@@ -524,7 +531,12 @@ def render_xlsx(reg, role_sets, gaps, out_path):
     qs.append([DRAFT_NOTICE])
     qs.column_dimensions["A"].width = 110
 
-    wb.save(out_path)
+    _harden_formulas(wb)
+    try:
+        wb.save(out_path)
+    except OSError as exc:
+        print(f"ERROR: cannot write {out_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
     # Mechanical check, mirroring the docx OOXML gate: the written workbook
     # must reopen cleanly; a file openpyxl cannot parse exits 2.
     from openpyxl import load_workbook
@@ -536,22 +548,46 @@ def render_xlsx(reg, role_sets, gaps, out_path):
     print(f"xlsx validation passed: {out_path.name}")
 
 
+BUNDLED_CHECK = Path(__file__).resolve().parent / "check_ooxml.py"
+
+
+def _run_bundled_check(files, why):
+    """Well-formedness floor when the full OOXML validator is unavailable.
+
+    Never skip: a document Word cannot open must not ship with exit 0 just
+    because CI lacks the skills image. The bundled check (stdlib XML parse of
+    every part) catches the control-character and broken-markup class; the
+    full validator, wherever present, still runs instead of it."""
+    print(f"note: full docx validator unavailable ({why}); running the bundled "
+          f"well-formedness check instead", file=sys.stderr)
+    for f in files:
+        proc = subprocess.run(
+            [sys.executable, str(BUNDLED_CHECK), str(Path(f).resolve())],
+            capture_output=True, text=True,
+        )
+        if proc.returncode != 0:
+            print(f"docx validation FAILED for {f.name}:\n{proc.stdout}{proc.stderr}", file=sys.stderr)
+            sys.exit(2)
+        print(f"docx validation passed: {f.name} (well-formedness check)")
+
+
 def run_docx_validator(files, validator, skip):
     if skip:
         return
     if not validator.is_file():
-        print(f"WARNING: docx validator not found at {validator}; skipping", file=sys.stderr)
+        _run_bundled_check(files, f"not found at {validator}")
         return
     # Probe the validator once: its imports run before argument parsing, so a
     # clean --help proves it can launch. A validator that cannot run (missing
-    # dependency, broken install) skips with a warning; string-matching the
-    # traceback is unreliable ("ModuleNotFoundError:" contains "Error:").
+    # dependency, broken install) falls back to the bundled check;
+    # string-matching the traceback is unreliable ("ModuleNotFoundError:"
+    # contains "Error:").
     probe = subprocess.run(
         [sys.executable, validator.name, "--help"],
         cwd=validator.parent, capture_output=True, text=True,
     )
     if probe.returncode != 0:
-        print(f"WARNING: docx validator cannot run; skipping: {probe.stderr.strip()[:400]}", file=sys.stderr)
+        _run_bundled_check(files, f"cannot run: {probe.stderr.strip()[:200]}")
         return
     for f in files:
         # Absolute path: the subprocess runs from the validator's directory, so
@@ -602,7 +638,13 @@ def main():
         sys.exit(1)
 
     outdir = Path(args.outdir)
-    outdir.mkdir(parents=True, exist_ok=True)
+    try:
+        outdir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        # An --outdir naming an existing file, or an unwritable parent, is a
+        # clean input error — never a traceback.
+        print(f"ERROR: cannot use --outdir {outdir}: {exc}", file=sys.stderr)
+        sys.exit(1)
     # Capped: a long entity name must not push the filename past the OS limit.
     entity_slug = (re.sub(r"[^A-Za-z0-9]+", "_", str(reg["entity"]["name"])).strip("_") or "Entity")[:80]
     today = datetime.date.today().isoformat()

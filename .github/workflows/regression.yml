@@ -5,6 +5,10 @@ on:
     branches: ["**"]
   pull_request:
 
+# The suite only reads the repo; never grant the default token more than that.
+permissions:
+  contents: read
+
 jobs:
   regression:
     runs-on: ubuntu-latest
@@ -16,6 +20,7 @@ jobs:
       - name: Install runtime dependencies
         run: pip install -r requirements.txt
       - name: Run the regression suite
-        # The external docx OOXML validator is not present in CI; the suite
-        # reports that check as SKIPPED and still hard-fails on real breakage.
+        # The full docx OOXML validator is not present in CI; the builder falls
+        # back to scripts/check_ooxml.py (stdlib well-formedness check of every
+        # XML part), so a document Word cannot open still fails the suite here.
         run: python3 scripts/run_regression.py

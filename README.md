@@ -80,7 +80,9 @@ example value with your facts or the explicit value `unknown`.
 - `scripts/diff_register.py` — register-vocabulary diff of two versions (`--json`, `--exit-code`)
 - `scripts/export_ropa.py` — DPV-aligned JSON-LD export (ropaExport): mechanical mappings only,
   free text stays literal, written-file re-load gate (exit 2)
-- `scripts/run_regression.py` — 76-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
+- `scripts/seed.py` — instantiates activity seeds and vendor seeds into a validated register (`--list`, `--seeds`, `--vendors`, `--into`) so the agent never reads the libraries to copy entries out
+- `scripts/check_ooxml.py` — stdlib well-formedness check of every XML part in a .docx/.xlsx; the builder's fallback wherever the full OOXML validator is absent (CI), so validation never skips
+- `scripts/run_regression.py` — 110-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl)
 
 ## Security posture
@@ -91,7 +93,9 @@ one hardened loader — `yaml.safe_load`-based behind a 5 MB pre-parse size cap,
 anchors/aliases (so a sub-kilobyte alias-expansion bomb cannot fan out to exhaust memory) and
 converting non-UTF-8 and pathologically deep nesting into clean exit-1 errors rather than
 tracebacks; register values treated strictly as data (python-docx escaping, xlsx formula-injection
-neutralization, no eval/exec, no shell string interpolation — subprocess uses list args); output
+neutralization by cell re-typing — the text itself is never altered — no eval/exec, no shell string
+interpolation — subprocess uses list args); every written .docx passes an OOXML check — the full
+validator where present, the bundled stdlib well-formedness check otherwise, never a skip; output
 filenames pass an alphanumeric sanitizer with a safe fallback; output directory and validator path
 are operator-set, never register-derived; no network access at runtime — the DPV concept snapshot
 is vendored repo content loaded through the same hardened loader, and the JSON-LD export writes
@@ -101,6 +105,59 @@ time only and are untrusted content throughout. Dependencies: PyYAML,
 python-docx and openpyxl from the standard index, stdlib otherwise.
 
 ## Changelog
+
+### v0.12.3
+Review-pass release: every confirmed defect from an independent audit of the scripts, plus the
+token-efficiency items it raised. Schema v1 and exit codes unchanged.
+
+- **Sheet silence is not a merge fact (HIGH).** `import_xlsx.py` filled every blank cell with the
+  explicit value `unknown` and then compared those against the register during `--into` merges:
+  a CSV holding only `id,name,role` raised six spurious conflicts against the example register,
+  and `--prefer sheet` overwrote real values — including `third_country: true`, which silently
+  disarmed the third-country → transfer coherence gate. The merge now considers only the fields a
+  row states; an empty `third_country_recipients` cell leaves the register's per-recipient flags
+  and vendor references untouched. A blank `role` is refused (it selects the Art. 30(1)/(2) field
+  set and was defaulted to `controller`); a blank `status` still defaults to `active` for a new
+  entry only.
+- **xlsx text fidelity.** The formula guard prefixed an apostrophe that openpyxl stores in the
+  string, so phone numbers and bulleted values rendered as `'+44 …` in a producible record. Cells
+  are now re-typed as strings after writing (`_harden_formulas`); only `=` triggers openpyxl's
+  formula inference and typed xlsx cells make the CSV-era `+ - @` triggers inert. The regression
+  check now asserts byte-for-byte fidelity.
+- **Validator gaps closed.** `dpia_ref` must be `none`, `unknown`, or the schema's mapping with
+  the right types (`art36` ∈ true/false/"conditional"); Art. 49 derogation slugs are the closed
+  set `export_ropa.py` maps (`art49-consent|contract|conclusion-of-contract|public-interest|
+  legal-claims|vital-interests|public-register|legitimate-interests`); dates must be real calendar
+  dates and may not carry a trailing newline (`\Z`, not `$`). `import_dpia.py` refuses a
+  declared consultation conclusion that is not the builder's tri-state instead of copying it
+  verbatim into `dpia_ref.art36`.
+- **Clean failures.** `--outdir` naming an existing file, or an unwritable path, exits 1 with one
+  line in `build_ropa.py` and `export_ropa.py`. Both importers (and `seed.py`) write to a
+  sibling temp file, validate, and move it into place only on success — an invalid register is
+  never left where a deliverable belongs, and the report says "nothing was written".
+- **CI validates documents.** `build_ropa.py` no longer skips OOXML validation when the full
+  validator is absent: it runs the bundled `scripts/check_ooxml.py` (stdlib zip + XML parse of
+  every part, relationship targets checked) and exits 2 on a malformed file. The suite asserts
+  the check rejects a docx carrying a control character and that a build with no validator still
+  reports two validations.
+- **Token efficiency.** `scripts/seed.py` instantiates seeds and vendor seeds into a validated
+  register (`--list` is ~30 lines) so Init-from-seeds no longer reads ~10k tokens of YAML; the
+  overlay routing warning is one line (it was a 330-character note repeated by validate, build
+  and export); `export_ropa.py` uses pinned `DPV_NAMESPACES`/`DPV_VERSION` instead of parsing the
+  110 KB snapshot on every run (the loader and a suite check refuse a drift); `SKILL.md`'s
+  changelog, regression and security sections moved here, cutting the runtime body by ~30%.
+  `import_dpia --json` reports `validation.gaps` as a count, matching `import_xlsx`.
+- **Verification pass.** Probing the release found one regression in it: the importers' new
+  write-then-validate step used a predictable `<out>.tmp` name, and a symlink pre-planted there
+  by anyone with write access to the output directory was followed (the victim file was
+  overwritten, then renamed over `--out`). `write_validated_register` now creates the temp file
+  with `tempfile.mkstemp` (exclusive create, random name, never follows a link) and `os.replace`
+  swaps the directory entry, so a symlink sitting at `--out` is replaced rather than written
+  through — pinned by `import-output-never-written-through-symlink`. `check_ooxml.py` refuses any
+  part carrying a `<!DOCTYPE` declaration before parsing (no OOXML part has one; a DTD is the only
+  vehicle for entity expansion or an external entity), prefers `defusedxml` where installed, and
+  caps a part at 64 MB — pinned alongside the control-character probe.
+- Suite 97 → 110 (`run_v12_3`). CI workflow gains `permissions: contents: read`.
 
 ### v0.12.2
 Input hardening after an adversarial test pass over every CLI. No schema, render or export

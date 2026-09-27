@@ -54,7 +54,8 @@ except ImportError:  # pragma: no cover
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
     validate, MAX_REGISTER_BYTES, RegisterInputError,
-    load_capped_yaml, load_capped_json, dump_yaml,
+    load_capped_yaml, load_capped_json, dump_yaml, is_iso_date,
+    write_validated_register,
 )
 
 MAX_MANIFEST_BYTES = MAX_REGISTER_BYTES  # same 5 MB pre-parse cap, same reason
@@ -116,8 +117,8 @@ def derive_from_manifest(manifest, screen=None):
     if not isinstance(system, str) or not system.strip():
         _fail(1, 'manifest "systemName" is required')
     date = manifest.get("date")
-    if not (isinstance(date, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", date)):
-        _fail(1, f'manifest "date" must be YYYY-MM-DD (got {date!r})')
+    if not is_iso_date(date):
+        _fail(1, f'manifest "date" must be a real YYYY-MM-DD calendar date (got {date!r})')
 
     # Filename: mirror the builder — outputFilename basename when usable, else
     # <docTitle initials, capped at 8>_<sanitized systemName>_<date>.docx.
@@ -216,6 +217,13 @@ def derive_from_manifest(manifest, screen=None):
     if manifest.get("art36") is not None:
         for code in in_scope:
             declared.setdefault(code, manifest["art36"])
+    # A declared conclusion is only ever the builder's tri-state. With no risk
+    # register to derive from it would otherwise be copied verbatim into
+    # dpia_ref.art36 — "maybe later" is not a consultation answer.
+    for code, val in declared.items():
+        if not (isinstance(val, bool) or val == "conditional"):
+            _fail(1, f"manifest declares a consultation conclusion for {code} that "
+                     f"is not true, false or \"conditional\" (got {val!r})")
     if derived_art36 is not None:
         clashes = [f"{code}: declared {val!r} != derived {derived_art36!r}"
                    for code, val in declared.items() if val != derived_art36]
@@ -398,18 +406,27 @@ def main():
             fp["name"] = "imported:dpia"
         act["field_provenance"] = fp
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(dump_yaml(reg), encoding="utf-8")
-    report["wrote"] = str(out_path)
-
     # The merged register must still validate — an import that breaks the
-    # register is an error, not a delivery.
-    errors, contradictions, gaps, val_warnings, _ = validate(str(out_path))
+    # register is an error, not a delivery, and must leave no file behind.
+    try:
+        errors, contradictions, gaps, val_warnings, written = \
+            write_validated_register(out_path, reg)
+    except RegisterInputError as exc:
+        _fail(1, str(exc))
     report["validation"] = {"errors": errors, "contradictions": contradictions,
-                            "gaps": gaps, "warnings": val_warnings}
+                            "gaps": len(gaps), "warnings": val_warnings}
+    if written:
+        report["wrote"] = str(out_path)
     if args.json:
         print(json.dumps(report, indent=2, default=str))
-    else:
+    if errors or contradictions:
+        for e in errors:
+            print(f"ERROR: merged register failed validation: {e}", file=sys.stderr)
+        for c in contradictions:
+            print(f"CONTRADICTION: merged register: {c}", file=sys.stderr)
+        print("import_dpia: nothing was written", file=sys.stderr)
+        sys.exit(1 if errors else 3)
+    if not args.json:
         if report.get("scaffolded"):
             what = "scaffolded new entry"
         elif written_fields:
@@ -425,12 +442,6 @@ def main():
         for w in warnings:
             print(f"WARNING (counsel-side): {w}", file=sys.stderr)
         print(f"wrote {out_path}")
-    if errors or contradictions:
-        for e in errors:
-            print(f"ERROR: merged register failed validation: {e}", file=sys.stderr)
-        for c in contradictions:
-            print(f"CONTRADICTION: merged register: {c}", file=sys.stderr)
-        sys.exit(1 if errors else 3)
     sys.exit(0)
 
 
