@@ -30,6 +30,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
     CONCEPT_FIELDS,
+    RegisterInputError,
+    write_bytes_atomic,
     DPV_NAMESPACES,
     DPV_VERSION,
     normalize_dpv,
@@ -357,9 +359,10 @@ def main():
         sys.exit(1)
     entity_slug = (re.sub(r"[^A-Za-z0-9]+", "_",
                           str(reg["entity"]["name"])).strip("_") or "Entity")[:80]
-    path = (outdir / f"RoPA_{entity_slug}_{datetime.date.today().isoformat()}"
-                     ".jsonld").resolve()
-    if Path(args.register).resolve() == path:
+    # Not resolved: resolve() would dereference a symlink planted at the
+    # predictable name and the write would land on its target.
+    path = outdir / f"RoPA_{entity_slug}_{datetime.date.today().isoformat()}.jsonld"
+    if Path(args.register).resolve() == path.resolve():
         print("ERROR: refusing to overwrite the register itself", file=sys.stderr)
         sys.exit(1)
     if path.exists():
@@ -373,10 +376,11 @@ def main():
         print(f"ERROR: register holds a value JSON cannot carry ({exc}) — "
               f"quote NaN/Infinity-like scalars", file=sys.stderr)
         sys.exit(1)
+    # Atomic, never through a symlink planted at the predictable name.
     try:
-        path.write_text(payload + "\n", encoding="utf-8")
-    except OSError as exc:
-        print(f"ERROR: cannot write {path}: {exc}", file=sys.stderr)
+        write_bytes_atomic(path, (payload + "\n").encode("utf-8"))
+    except RegisterInputError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(1)
     # Mirror of the OOXML/reopen gate: the written export must re-load.
     try:
