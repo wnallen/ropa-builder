@@ -114,6 +114,10 @@ def check(path):
 
 
 def main(argv):
+    if len(argv) >= 2 and argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        print("\nusage: check_ooxml.py FILE.docx|FILE.xlsx [...]")
+        return 0
     if len(argv) < 2:
         print(__doc__.strip().splitlines()[0], file=sys.stderr)
         print("usage: check_ooxml.py FILE.docx|FILE.xlsx [...]", file=sys.stderr)

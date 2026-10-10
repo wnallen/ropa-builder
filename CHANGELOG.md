@@ -2,6 +2,74 @@
 
 The `## Version` section of `SKILL.md` is canonical; this is the long-form record and does not contradict it.
 
+### v0.13.1
+Tests, CI and legal-currency follow-up to the v0.13.0 audit. No script behaviour changes,
+apart from new `--help` handling in `check_ooxml.py` and `run_regression.py`, and one added
+phrase in the `br-lgpd` overlay note. Schema and exit codes unchanged.
+
+**Regression suite**
+- **Honest summary.** The summary counts the PASS / FAIL / SKIP lines actually printed. Before,
+  it used a hand-kept sum that reported a skipped check as passed ("all of 112 passed" with live
+  parity skipped).
+- **`REQUIRE_LIVE_PARITY=1`.** Turns a skipped live-parity check into a failure.
+- **Message assertions.** Every validator case now asserts the error or warning it is named
+  after (`EXPECT_MSG`). A case expecting a clean pass must draw no error, contradiction or
+  warning. Before, deleting a warning, or firing a different error, still passed.
+- **`run_docs_contract`, six new checks:**
+  - SKILL.md frontmatter is within limits (description ≤ 1024 characters).
+  - SKILL.md's version matches the newest CHANGELOG entry.
+  - Every `--flag` that SKILL.md or README.md gives for a script exists in its `--help`.
+  - Every seed id in the estimate table is a real seed.
+  - `build_ropa.py --role` and `--include-retired` are exercised.
+  - `import_dpia.py --status` and `import_xlsx.py --sheet` are exercised.
+- **`--help`.** `run_regression.py --help` and `check_ooxml.py --help` print usage instead of
+  running the suite or treating `--help` as a filename.
+- Suite 138 → 144.
+
+**CI and dependencies**
+- **Workflow (`.github/workflows/regression.yml`):**
+  - Actions are pinned by commit SHA (checkout v4.4.0, setup-python v5.6.0, setup-node v4.4.0).
+  - Python 3.11 / 3.12 / 3.13 matrix.
+  - `timeout-minutes: 20`, and a concurrency group so a push and its PR don't run twice.
+- **Live-parity job.** A new job checks out `wnallen/dpia-generator`, runs `npm ci`, and runs
+  the suite with `REQUIRE_LIVE_PARITY=1`. The cross-repo contract was never exercised
+  automatically before.
+- **`.github/dependabot.yml`.** Monthly updates for GitHub Actions and pip.
+- **`requirements.txt`.** Each dependency is capped below its next major version.
+- **README.** The dependency lists now include `defusedxml`, and the stated minimum is
+  Python 3.11.
+
+**Legal currency** (`[web search — verify, 2026-10-10]`: primary domains were unreachable from
+the build environment, so each item is corroborated by secondary reporting and must be re-fetched
+before it is quoted)
+- **Omnibus IV (COM(2025) 501).** Would extend Art. 30(5) to small mid-caps and limit it to
+  high-risk processing. Provisionally agreed 9 Jun 2026; not in the OJ as of 2026-10-10.
+  SKILL.md's Art. 30(5) screen and `guidance.md` now say to apply the current text and flag the
+  possible change for small mid-caps.
+- **EU–US DPF.** `guidance.md` records the status: Decision 2023/1795 in force; the General
+  Court dismissed T-553/23 on 3 Sep 2025; appeal C-703/25 P pending.
+- **UK Data (Use and Access) Act 2025.** `guidance.md` records:
+  - Art. 45A "approved by regulations" and the data protection test, commenced 5 Feb 2026;
+  - the IDTA and UK Addendum remain valid;
+  - the ICO became the Information Commission on 30 Sep 2026;
+  - EU adequacy for the UK was renewed to 27 Dec 2031;
+  - the rendered "Adequacy decision (Art. 45)" label cites the EU article, so a UK-only leg
+    names the UK regulations in `docs`.
+- **Brazil.**
+  - The transfer regulation, Resolução CD/ANPD nº 19/2024, is now named; its CCP adoption
+    deadline passed on 23 Aug 2025.
+  - EU–Brazil mutual adequacy (Res. 32/2026; Decision (EU) 2026/179) is recorded.
+  - The `adequacy` slug caveat in `br-lgpd.md` is corrected, along with the registry note.
+- **DPV `eu-gdpr:A49-2`.** `register-schema.md` explains that this IRI is the Art. 49(1)
+  second-subparagraph derogation. DPV labels it "Art 49(2)", confirmed against the w3c/dpv
+  sources. The rendered record never shows that label.
+
+**SKILL.md**
+- The description is trimmed to 936 characters (it was 1021, three under the cap).
+- The missing Step 4 is fixed: "Delivery Summary" is now Step 4.
+- The command snippets list the real `--json`, `--status`, `--prefer`, `--sheet` and
+  `--exit-code` flags.
+
 ### v0.13.0
 Audit-fix release from an independent four-part review of the scripts. Schema v1 is tightened:
 a register that relied on one of the loose shapes below now fails validation with a message

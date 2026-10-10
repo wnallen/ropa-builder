@@ -278,6 +278,51 @@ CASES = [
     ("non-string-mapping-key-rejected", m_date_key, [], 1),
 ]
 
+# The message each case is named after. Exit codes alone let a case pass when
+# a different error fires, or when the warning it tests is deleted outright.
+EXPECT_MSG = {
+    "missing-retention": "retention is mandatory for role controller",
+    "vague-retention-no-criteria": "states no actual limit",
+    "third-country-recipient-no-transfer": "are flagged third_country but transfers is",
+    "art9-without-basis": "special_category_basis is missing",
+    "processor-missing-controllers": "controllers is mandatory for role processor",
+    "unknown-is-a-gap-not-an-error": "GAP (open question): register.activities[0].toms",
+    "unknown-fails-strict": "GAP (open question): register.activities[0].toms",
+    "invalid-transfer-mechanism": "transfers[0].mechanism must match",
+    "duplicate-activity-id": "duplicate id 'hr-recruitment'",
+    "unsupported-schema-version": "schema_version must be one of",
+    "dpo-key-must-be-present": "entity.dpo must be present",
+    "joint-without-joint-controllers": "joint_controllers is mandatory for role joint",
+    "uncovered-jurisdiction-rejected": "jurisdiction 'us-co' not covered",
+    "overlay-jurisdictions-accepted": "references/jurisdictions/br-lgpd.md",
+    "art49-derogation-warns-not-errors": "relies on an Art. 49 derogation",
+    "nonstring-entity-name-rejected": "entity.name must be a string",
+    "transfers-nonlist-rejected-cleanly": "transfers must be 'none', 'unknown', or a list",
+    "field-provenance-nonmapping-rejected-cleanly": "field_provenance must be a mapping",
+    "mechanism-list-bad-element-rejected": "transfers[0].mechanism must match",
+    "transfer-recipient-bad-type-rejected": "transfers[0].recipient must be a non-empty string",
+    "vendor-dangling-reference-rejected": "which is not in the vendors registry",
+    "vendor-ref-local-override-rejected": "vendor reference must not carry",
+    "vendor-missing-third-country-rejected": "third_country must be true, false",
+    "transfer-recipient-dangling-link-rejected": "names no recipients[] entry",
+    "review-date-malformed-rejected": "last_reviewed must be a real ISO date",
+    "review-due-past-warns-not-errors": "review_due 2020-01-01 is in the past",
+    "concepts-unknown-concept-rejected": "is not a DPV 2.1 concept",
+    "concepts-cross-family-rejected": "is a legal-basis concept",
+    "concepts-uncovered-namespace-rejected": "is outside the vendored DPV modules",
+    "concepts-nonlist-rejected": "must be a non-empty list of DPV IRIs",
+    "concepts-other-category-warns-not-errors": "is not in the DPV tom family",
+    "blank-dpo-rejected": "entity.dpo must be present and non-empty",
+    "boolean-representative-rejected": "entity.representative must be a mapping",
+    "integer-id-rejected": "id must be a string",
+    "list-role-rejected-cleanly": "role must be one of",
+    "list-status-rejected-cleanly": "status must be one of",
+    "list-jurisdiction-rejected-cleanly": "must be a regime code string",
+    "string-recipients-rejected": "recipients must be a list",
+    "xml-control-char-rejected": "contains a control character",
+    "non-string-mapping-key-rejected": "must be a string",
+}
+
 
 def run_case(name, mutation, extra, expected, tmp):
     reg = base()
@@ -291,6 +336,13 @@ def run_case(name, mutation, extra, expected, tmp):
     # A malformed register must fail with a clean ERROR line, never an
     # unhandled traceback (which also breaks --json consumers).
     ok = proc.returncode == expected and "Traceback" not in proc.stderr
+    msg = EXPECT_MSG.get(name)
+    if msg is not None:
+        ok = ok and msg in proc.stderr
+    elif expected == 0:
+        # A case expecting a clean pass with no named message must draw no
+        # error, contradiction or warning at all.
+        ok = ok and not any(t in proc.stderr for t in ("ERROR", "CONTRADICTION", "WARNING"))
     print(f"{'PASS' if ok else 'FAIL'}  {name}  (exit {proc.returncode}, want {expected})")
     if not ok:
         sys.stderr.write(proc.stderr)
@@ -2335,7 +2387,163 @@ def run_v13(tmp):
     return ok
 
 
+def run_docs_contract(tmp):
+    """The docs are part of the skill: SKILL.md drives the agent, so a flag or
+    seed id it names that the scripts do not know breaks a documented flow
+    (v0.13.0: SKILL.md named a seed by its activity id). Also covers CLI paths
+    no other check exercised."""
+    import re as _re
+    ok = True
+    SEED = ROOT / "scripts" / "seed.py"
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for st in streams:
+                sys.stderr.write(st if isinstance(st, str) else repr(st) + "\n")
+        ok = ok and passed
+
+    def run(*cmd):
+        return subprocess.run([sys.executable, *map(str, cmd)],
+                              capture_output=True, text=True)
+
+    skill = (ROOT / "SKILL.md").read_text()
+    readme = (ROOT / "README.md").read_text()
+
+    # 1. Frontmatter: name + description, description within the 1024 cap.
+    fm = yaml.safe_load(skill.split("---")[1])
+    desc = fm.get("description", "") if isinstance(fm, dict) else ""
+    check("skill-frontmatter-within-limits",
+          isinstance(fm, dict) and fm.get("name") == "ropa-builder"
+          and 0 < len(desc) <= 1024, f"description is {len(desc)} chars\n")
+
+    # 2. SKILL.md's canonical version is the newest CHANGELOG entry.
+    v_skill = _re.search(r"Canonical version: \*\*(v[\d.]+)\*\*", skill)
+    v_log = _re.search(r"^### (v[\d.]+)", (ROOT / "CHANGELOG.md").read_text(), _re.M)
+    check("skill-version-matches-changelog",
+          bool(v_skill and v_log) and v_skill.group(1) == v_log.group(1),
+          f"{v_skill and v_skill.group(1)} vs {v_log and v_log.group(1)}\n")
+
+    # 3. Every --flag a doc attributes to a script exists in its --help.
+    helps = {}
+    unknown = []
+    for doc_name, text in (("SKILL.md", skill), ("README.md", readme)):
+        uses = []  # (script, flags)
+        for block in _re.findall(r"```[^\n]*\n(.*?)```", text, _re.S):
+            script = None
+            for line in block.splitlines():
+                bare = line.strip()
+                if not bare or bare.startswith("#"):
+                    script = None  # a comment or blank line ends the command
+                    continue
+                m = _re.search(r"scripts/(\w+)\.py", line)
+                if m:
+                    script = m.group(1)
+                elif not bare.startswith(("[", "--")):
+                    script = None  # another command (pip, …)
+                if script:
+                    uses.append((script, _re.findall(r"(?<![\w-])(--[a-z][a-z-]*)", line)))
+        for m in _re.finditer(r"`python3 scripts/(\w+)\.py([^`]*)`", text):
+            uses.append((m.group(1), _re.findall(r"(?<![\w-])(--[a-z][a-z-]*)", m.group(2))))
+        for script, flags in uses:
+            if script not in helps:
+                path = ROOT / "scripts" / f"{script}.py"
+                helps[script] = run(path, "--help").stdout if path.is_file() else None
+            for f in flags:
+                if helps[script] is None or f not in helps[script]:
+                    unknown.append(f"{doc_name}: {script}.py {f}")
+    check("documented-flags-exist", not unknown, "\n".join(sorted(set(unknown))) + "\n")
+
+    # 4. Every seed id in SKILL.md's estimate table is a real seed id.
+    listing = run(SEED, "--list").stdout
+    seed_ids = {ln.split()[1] for ln in listing.splitlines() if ln.startswith("seed ")}
+    table = skill.split("| Public evidence | Instantiate |", 1)[1].split("\n\n", 1)[0]
+    named = set(_re.findall(r"`([a-z0-9-]+)`", table)) - {"vendors"}
+    check("documented-seed-ids-exist",
+          bool(named) and named <= seed_ids, f"unknown: {sorted(named - seed_ids)}\n")
+
+    # 5. Paths no other check exercised: build --role / --include-retired,
+    #    import_dpia --status, import_xlsx --sheet.
+    reg = base()
+    reg["activities"][0]["status"] = "retired"
+    path = tmp / "docs-retired.yaml"
+    path.write_text(yaml.safe_dump(reg, sort_keys=False))
+    p1 = run(BUILD, path, "--outdir", tmp / "docs-r1")
+    p2 = run(BUILD, path, "--outdir", tmp / "docs-r2", "--include-retired")
+    p3 = run(BUILD, EXAMPLE, "--outdir", tmp / "docs-r3", "--role", "processor")
+    n1 = len(list((tmp / "docs-r1").glob("*.docx")))
+    n2 = len(list((tmp / "docs-r2").glob("*.docx")))
+    n3 = [f.name for f in (tmp / "docs-r3").glob("*.docx")]
+    check("build-role-and-include-retired-select-records",
+          p1.returncode == 0 and n1 == 1 and p2.returncode == 0 and n2 == 2
+          and p3.returncode == 0 and len(n3) == 1 and "_Processor_" in n3[0],
+          p1.stderr, p2.stderr, p3.stderr, f"{n1} {n2} {n3}\n")
+
+    import json as _json
+    mp = tmp / "docs-manifest.json"
+    mp.write_text(_json.dumps(_manifest()))
+    out = tmp / "docs-status.yaml"
+    pr = run(IMPORT, mp, EXAMPLE, "--activity", "bio-active", "--role", "controller",
+             "--status", "active", "--out", out)
+    st = next((a.get("status") for a in yaml.safe_load(out.read_text())["activities"]
+               if a["id"] == "bio-active"), None) if out.exists() else None
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.active.title = "Notes"
+    wb.active.append(["id", "role"])
+    wb.active.append(["not-this", "controller"])
+    ws = wb.create_sheet("RoPA")
+    ws.append(["id", "role", "purposes"])
+    ws.append(["from-named-sheet", "controller", "Payroll"])
+    book = tmp / "docs-sheets.xlsx"
+    wb.save(book)
+    xo = tmp / "docs-sheet.yaml"
+    px = run(IMPORT_XLSX, book, "--sheet", "RoPA", "--out", xo)
+    ids = [a["id"] for a in yaml.safe_load(xo.read_text())["activities"]] if xo.exists() else []
+    check("import-status-and-sheet-flags-honoured",
+          pr.returncode == 0 and st == "active"
+          and px.returncode == 0 and ids == ["from-named-sheet"],
+          pr.stderr, px.stderr, f"{st} {ids}\n")
+    return ok
+
+
+class _Tally:
+    """Counts the PASS / FAIL / SKIP lines every check prints, so the summary
+    is what actually ran — not a hand-kept sum that silently drifts, nor a
+    skipped check reported as passed."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.counts = {"PASS": 0, "FAIL": 0, "SKIP": 0}
+        self.skipped = []
+        self._at_line_start = True
+
+    def write(self, text):
+        for line in text.splitlines(keepends=True):
+            if self._at_line_start:
+                for tag in self.counts:
+                    if line.startswith(tag + " "):
+                        self.counts[tag] += 1
+                        if tag == "SKIP":
+                            self.skipped.append(line.split()[1])
+            self._at_line_start = line.endswith("\n")
+        return self.stream.write(text)
+
+    def flush(self):
+        self.stream.flush()
+
+
 def main():
+    import os
+    if len(sys.argv) > 1:
+        print(__doc__.strip())
+        print("\nEnvironment: DPIA_GENERATOR_DIR=<dpia-generator checkout with "
+              "node_modules> enables the live parity check; REQUIRE_LIVE_PARITY=1 "
+              "turns its SKIP into a failure (CI sets both).")
+        sys.exit(0 if sys.argv[1] in ("-h", "--help") else 2)
+    tally = _Tally(sys.stdout)
+    sys.stdout = tally
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
@@ -2366,19 +2574,22 @@ def main():
             failures += 1
         if not run_v13(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 13 + 2 + 26
-    # run_build prints eleven named checks, run_import eight, run_v10 eleven,
-    # run_export four, run_vendor_library two, run_overlay two,
-    # run_seed_checks two, run_dpia_contract seven (live parity may SKIP),
-    # run_hardening five, run_v12_3 thirteen, run_v12_4 two, run_v13
-    # twenty-six;
-    # a False return counts once here but each failed
+        if not run_docs_contract(tmp):
+            failures += 1
+    sys.stdout = tally.stream
+    c = tally.counts
+    require_live = os.environ.get("REQUIRE_LIVE_PARITY") == "1"
+    if require_live and tally.skipped:
+        print(f"\nREQUIRE_LIVE_PARITY=1 but skipped: {', '.join(tally.skipped)}")
+        failures += 1
+    # A False return from a section counts once in `failures`, but each failed
     # check is already reported by name above.
-    if failures:
-        print("\nFAILURES present — see FAIL lines above")
+    summary = f"{c['PASS']} passed, {c['FAIL']} failed, {c['SKIP']} skipped"
+    if failures or c["FAIL"]:
+        print(f"\nFAILURES present — see FAIL lines above ({summary})")
     else:
-        print(f"\nall of {total} named checks passed")
-    sys.exit(1 if failures else 0)
+        print(f"\n{summary} — all {c['PASS'] + c['SKIP']} named checks ran clean")
+    sys.exit(1 if (failures or c['FAIL']) else 0)
 
 
 if __name__ == "__main__":

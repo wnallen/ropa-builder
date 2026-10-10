@@ -181,7 +181,7 @@ concept from free text (the never-fabricate rule, applied to tags):
 | Register | Export | How |
 |---|---|---|
 | `role` | `dpv:hasDataController` / `dpv:hasDataProcessor` → `#entity` | mechanical |
-| `mechanism` slugs | `dpv:hasLegalBasis` on the transfer (`adequacy`/`dpf` → `eu-gdpr:A45-3`, `sccs` → `eu-gdpr:A46-2-c`, `bcrs` → `eu-gdpr:A46-2-b`, known `art49-*` → `eu-gdpr:A49-1-*`/`A49-2`) — slug always exported as literal too; `idta`/`uk-addendum`/`unknown` have no eu-gdpr concept and export as literals only | mechanical, closed table |
+| `mechanism` slugs | `dpv:hasLegalBasis` on the transfer (`adequacy`/`dpf` → `eu-gdpr:A45-3`, `sccs` → `eu-gdpr:A46-2-c`, `bcrs` → `eu-gdpr:A46-2-b`, known `art49-*` → `eu-gdpr:A49-1-*`/`A49-2`) — slug always exported as literal too. `eu-gdpr:A49-2` is the DPV IRI for the Art. 49(1) second-subparagraph compelling-legitimate-interests derogation; DPV labels it "Art 49(2)", a DPV labelling quirk confirmed against the w3c/dpv 2.2/2.3 sources. The vendored snapshot keeps DPV's label verbatim, and the rendered record never shows it (it reads "Art. 49 derogation (legitimate-interests)"); `idta`/`uk-addendum`/`unknown` have no eu-gdpr concept and export as literals only | mechanical, closed table |
 | `special_category: art9` | `@type: dpv:SpecialCategoryPersonalData` + literal flag | mechanical |
 | `special_category: art10` | literal flag only (no vendored DPV class models Art. 10 data) | mechanical |
 | `jurisdictions` | code + humanized label from the `REGIMES` registry | mechanical |

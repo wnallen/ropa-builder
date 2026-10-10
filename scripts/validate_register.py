@@ -273,7 +273,8 @@ REGIMES = {
                 "legitimate-interest processing (record the Art. 7/11 basis); "
                 "ANPD small-agents simplified regime replaces the Art. 30(5) "
                 "screen; GDPR mechanism slugs do not name LGPD transfer "
-                "instruments — record the Brazil-leg instrument in docs",
+                "instruments — record the Brazil-leg instrument in docs "
+                "(Res. 19/2024 CCPs; EU/EEA adequacy under Res. 32/2026)",
     },
     "ch-fadp": {
         "label": "Switzerland revFADP (Art. 12)", "overlay": True,

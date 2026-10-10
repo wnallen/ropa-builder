@@ -7,10 +7,11 @@ delivery summary must say. Read it before intake and again before delivery on an
 `br-lgpd`.
 
 > **VOLATILITY BANNER — re-verify before relying.** The ANPD's regulatory agenda is active: the
-> simplified-record template for small agents and the international-transfer regulation's
-> resolution number were not primary-source verified at build (2026-08-10; gov.br/planalto
-> fetches historically return HTTP 403 — corroboration below is by web search). When an
-> instrument lands or a pinpoint is fetched, update this module and the registry note together.
+> simplified-record template for small agents was not primary-source verified at build
+> (2026-08-10; gov.br/planalto fetches historically return HTTP 403 — corroboration below is by
+> web search). The transfer instruments in §5 were corroborated by web search on 2026-10-10.
+> When an instrument lands or a pinpoint is fetched, update this module and the registry note
+> together.
 
 ## 1. Instrument and duty
 
@@ -50,16 +51,23 @@ record less.
 
 ## 5. Transfers and mechanism vocabulary
 
-- LGPD Arts. 33–36 govern international transfers; the ANPD's international-transfer regulation
-  provides **Brazilian SCCs** — the resolution number (recalled as "19/2024") is **unconfirmed**;
-  do not cite it until fetched (a 2024-resolution search surfaced nº 15/2024, incident
-  communication — a different instrument). Brazil has no adequacy list mirroring the EU's as of
-  build. UNVERIFIED.
-- **Mechanism-slug caveat (hard rule):** the YAML `mechanism` vocabulary is GDPR-shaped. For a
-  Brazil-leg transfer, `sccs` denotes the **Brazilian** SCCs only if executed as such — name the
-  actual instrument in the transfer's `docs` field; `dpf`, `idta`, `uk-addendum` and `adequacy`
-  have **no LGPD meaning** and a Brazil leg resting on them alone is an open question — use
-  `mechanism: unknown` for that leg rather than a slug that only holds for the EU/UK leg.
+- LGPD Arts. 33–36 govern international transfers.
+  - **Resolução CD/ANPD nº 19/2024 (23 Aug 2024)** approves the International Data Transfer
+    Regulation and the Brazilian standard contractual clauses (CCPs). The 12-month adoption
+    window closed on **23 Aug 2025**, so contractual transfers now need the CCPs verbatim or
+    ANPD-approved specific clauses. `[web search — verify, 2026-10-10]`
+  - **EU–Brazil mutual adequacy:** the EU/EEA is adequate for Brazil under **Resolução CD/ANPD
+    nº 32/2026 (26 Jan 2026)**, which excludes public-security, defence and criminal-investigation
+    transfers. Brazil is adequate for the EU under **Commission Implementing Decision (EU)
+    2026/179** (in force 28 Jan 2026). `[web search — verify, 2026-10-10]`
+- **Mechanism-slug caveat (hard rule):** the YAML `mechanism` vocabulary is GDPR-shaped.
+  - `sccs`: for a Brazil-leg transfer it denotes the **Brazilian** CCPs only if they were
+    executed as such. Name the actual instrument in the transfer's `docs` field.
+  - `adequacy`: holds for the Brazil leg only where the destination is the EU/EEA
+    (Res. 32/2026). It also covers the EU→Brazil leg under the GDPR (Decision 2026/179).
+  - `dpf`, `idta` and `uk-addendum`: no LGPD meaning. A Brazil leg resting on them alone is an
+    open question; use `mechanism: unknown` for that leg rather than a slug that only holds for
+    the EU/UK leg.
 
 ## 6. Production posture
 
@@ -76,7 +84,7 @@ ANPD demand; record translation status in the delivery summary where relevant.
 | Basis documentation | `lawful_basis` voluntary (ICO good practice) | Art. 37 singles out legitimate interest | Treat `lawful_basis` as required for LGPD-scope entries; use Art. 7/11 vocabulary |
 | SME relief | Art. 30(5) exemption (narrow, WP29 reading) | Simplified record for small agents, never exemption | Delivery-summary note only; record the full spine regardless |
 | DPO | Art. 37 GDPR designation tests | Encarregado near-universal for controllers; small-agent waiver | `dpo: none` needs stated small-agent footing |
-| Transfer instruments | Art. 45/46/49 vocabulary | ANPD mechanisms (Brazilian SCCs etc.) | Slug caveat in §5; instrument named in `docs` |
+| Transfer instruments | Art. 45/46/49 vocabulary | Res. 19/2024 CCPs; EU/EEA adequacy (Res. 32/2026) | Slug caveat in §5; instrument named in `docs` |
 
 ## 8. Source notes
 
@@ -84,7 +92,11 @@ ANPD demand; record translation status in the delivery summary where relevant.
   2026-08-10; fetch for verbatim Portuguese text).
 - Resolução CD/ANPD nº 2, de 27 de janeiro de 2022 — gov.br/anpd. `[web search — verify]`
   (simplified records, encarregado waiver, doubled timeframes corroborated 2026-08-10).
-- ANPD international-transfer regulation — resolution number UNVERIFIED; do not cite until fetched.
+- Resolução CD/ANPD nº 19, de 23 de agosto de 2024 (international transfers; CCPs) and
+  Resolução CD/ANPD nº 32, de 26 de janeiro de 2026 (EU/EEA adequacy) — gov.br/anpd.
+  `[web search — verify, 2026-10-10]`
+- Commission Implementing Decision (EU) 2026/179 (Brazil adequacy, OJ L 28.1.2026) —
+  eur-lex.europa.eu/eli/dec_impl/2026/179/oj. `[web search — verify, 2026-10-10]`
 - Sibling grounding: the dpia-generator skill's `references/jurisdictions/brazil-lgpd.md` (RIPD
   module) carries the Art. 38 RIPD side, the Art. 7 ten-bases detail and the ANPD volatility
   posture this module inherits.
