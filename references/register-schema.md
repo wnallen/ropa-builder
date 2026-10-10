@@ -20,22 +20,22 @@ the user's asset — the .docx is a rendered view of it.
 |---|---|---|
 | `name` | yes | legal entity name (Art. 30(1)(a) / 30(2)(a)) |
 | `contact` | yes | postal + email in one string, or a mapping |
-| `representative` | key must be present | `{name, contact}`, or the strings `none` / `not_required` — the record must state the position, never leave it blank |
-| `dpo` | key must be present | `{name, email}` or `none` |
+| `representative` | key must be present | `{name, contact}` (keys `name`, `email`, `contact`; `name` mandatory), or the strings `none` / `not_required` / `unknown` — the record must state the position, never leave it blank; any other string (`"yes"`) fails validation |
+| `dpo` | key must be present | `{name, email}` (keys `name`, `email`, `contact`; `name` mandatory), or `none` / `not_required` / `unknown` |
 
 ## `activities[]` — common fields
 
 | Key | Required | Notes |
 |---|---|---|
-| `id` | yes, unique | slug; stable across updates — it is the join key for `dpia_ref` and future imports |
+| `id` | yes, unique | lowercase-alphanumeric-hyphen slug (`hr-recruitment`; `entity` is reserved for the export's entity node); stable across updates — it is the join key for `dpia_ref`, `--activity` and future imports. Any other shape fails validation |
 | `name` | yes | |
 | `role` | yes | `controller` \| `processor` \| `joint` — selects the mandatory field set |
 | `status` | yes | `active` \| `planned` \| `retired`. Retired entries stay in the register as history but are excluded from the rendered record by default (`--include-retired` to override) — the producible record reflects current and planned processing. Non-active status renders as a row; active does not |
 | `provenance` | no (default `stated`) | `stated` \| `assumed` \| `imported:SOURCE` (e.g. `imported:dpia`, `imported:xlsx`, `imported:notice`, `imported:public` — the last marks a field-level value observed on a public page other than the privacy notice, in the estimate-from-public-data mode). Entry-level `assumed` renders as one note in the record's Open Questions, not a tag on every row; per-field `field_provenance` overrides render inline on their row |
 | `field_provenance` | no | per-field overrides, same vocabulary |
 | `dpia_ref` | no | `none` or `{file, date, screen, residual_summary, art36}` — the Art. 24 accountability link. The full structure lives in the YAML only; the rendered producible record cites file + date, never the screen conclusion, residual ratings or Art. 36 status — a record produced under Art. 30(4) does not volunteer risk conclusions that belong in the DPIA |
-| `recipients` | controller: yes | list of `{name, third_country: bool}` entries and/or `{vendor: slug}` references into the top-level `vendors` registry; `third_country: true` (stated locally or resolved from the registry) requires a matching `transfers` entry (when the safeguard is not yet confirmed, record the entry with `mechanism: unknown` — it renders as an open question instead of blocking). Apply EDPB Guidelines 05/2021's three cumulative criteria when flagging: remote access from a third country or third-country cloud storage makes a recipient a third-country recipient even if no data is "sent"; purely internal same-controller access abroad is not a transfer (Art. 32 still applies); same-group entities can be separate controllers, so intra-group disclosures may still be transfers. See `references/guidance.md` |
-| `transfers` | conditional | `none`, `unknown`, or a **list** of `{destination, mechanism, recipient, docs}` (a single transfer still goes in a one-item list — any other shape fails validation). `mechanism`: one vocabulary slug — `adequacy`, `dpf`, `sccs`, `bcrs`, `art49-DEROGATION` (DEROGATION one of `consent`, `contract`, `conclusion-of-contract`, `public-interest`, `legal-claims`, `vital-interests`, `public-register`, `legitimate-interests`), `idta`, `uk-addendum`, `unknown` — or a list of them where one destination rests on several instruments (e.g. `[sccs, uk-addendum]` for an EU+UK register). `recipient` (optional): the `recipients[].name` value(s) — or vendor slug(s) — this transfer covers, string or list; a value naming no recipient of the activity fails validation (a typo'd link would render "covers: …" pointing at nothing). Renders inline so large registers stay unambiguous — a slug link renders as the vendor's registry name (the record never shows register vocabulary) and exports as the label that recipient carries under `dpv:hasRecipient`, so `covers` joins it. A transfers list on an activity with **no** third-country-flagged recipient draws a counsel-side warning (the mirror of the coherence gate — usually a missed flag or a stale entry). The YAML keeps the slugs; the rendered record humanizes them to instrument names ("Standard Contractual Clauses (Art. 46(2)(c))", "EU–US Data Privacy Framework (Art. 45 adequacy)", "Art. 49 derogation (…)") |
+| `recipients` | controller: yes | list of `{name, third_country: bool}` entries and/or `{vendor: slug}` references into the top-level `vendors` registry; `third_country: true` (stated locally or resolved from the registry) requires a matching `transfers` entry (when the safeguard is not yet confirmed, record the entry with `mechanism: unknown` — it renders as an open question instead of blocking). A local `third_country` takes `true`, `false` or `unknown` — any other value (`"yes"`) fails validation. When every transfer names its `recipient`, each third-country recipient must be named by one (by name or vendor slug); an unlinked transfer covers the whole activity. Apply EDPB Guidelines 05/2021's three cumulative criteria when flagging: remote access from a third country or third-country cloud storage makes a recipient a third-country recipient even if no data is "sent"; purely internal same-controller access abroad is not a transfer (Art. 32 still applies); same-group entities can be separate controllers, so intra-group disclosures may still be transfers. See `references/guidance.md` |
+| `transfers` | conditional | `none`, `unknown`, or a **list** of `{destination, mechanism, recipient, docs}` (a single transfer still goes in a one-item list — any other shape fails validation). `mechanism`: one vocabulary slug — `adequacy`, `dpf`, `sccs`, `bcrs`, `art49-DEROGATION` (DEROGATION one of `consent`, `contract`, `conclusion-of-contract`, `public-interest`, `legal-claims`, `vital-interests`, `public-register`, `legitimate-interests`), `idta`, `uk-addendum`, `unknown` (`idta` / `uk-addendum` on a register without `uk-gdpr` draws a counsel-side warning; `art49-legitimate-interests` — the Art. 49(1) second-subparagraph route — requires `docs`, since Art. 30(1)(e)/(2)(c) require documentation of the suitable safeguards) — or a list of them where one destination rests on several instruments (e.g. `[sccs, uk-addendum]` for an EU+UK register). `recipient` (optional): the `recipients[].name` value(s) — or vendor slug(s) — this transfer covers, string or list; a value naming no recipient of the activity fails validation (a typo'd link would render "covers: …" pointing at nothing). Renders inline so large registers stay unambiguous — a slug link renders as the vendor's registry name (the record never shows register vocabulary) and exports as the label that recipient carries under `dpv:hasRecipient`, so `covers` joins it. A transfers list on an activity with **no** third-country-flagged recipient draws a counsel-side warning (the mirror of the coherence gate — usually a missed flag or a stale entry). The YAML keeps the slugs; the rendered record humanizes them to instrument names ("Standard Contractual Clauses (Art. 46(2)(c))", "EU–US Data Privacy Framework (Art. 45 adequacy)", "Art. 49 derogation (…)") |
 | `owner` | no | voluntary review-cadence field (ICO practice: data mapping with assigned owners): the business owner accountable for this entry's facts. YAML-only — never rendered into the producible record |
 | `last_reviewed` / `review_due` | no | voluntary ISO dates (`YYYY-MM-DD`, quoted). A malformed date fails validation; a past `review_due` draws a counsel-side staleness warning naming the owner. YAML-only — never rendered |
 | `concepts` | no | optional W3C DPV annotation layer: a mapping of register field → list of DPV concept IRIs or CURIEs (`dpv:PersonnelHiring`, `eu-gdpr:A6-1-b`, `pd:EmailAddress`). Taggable fields: `purposes`, `processing_categories`, `data_categories`, `data_subjects`, `lawful_basis`, `special_category_basis`, `toms`. Tags are machine-readable interoperability annotations for `export_ropa.py` — **never facts**: the free-text field remains the record, and a tag is never required. Validated against the vendored DPV 2.1 snapshot (`references/dpv/`): a tag outside the vendored modules, an unknown concept, or a cross-family tag (a legal basis under `purposes`) exits 1; a concept outside the seven families draws a counsel-side warning. YAML-only — never rendered into the producible record |
@@ -51,11 +51,11 @@ unknown beats a silent blank and beats an invented value.
 |---|---|---|
 | `purposes` | yes | (1)(b) |
 | `data_subjects` | yes | (1)(c) |
-| `data_categories` | yes | (1)(c) — items are strings or `{name, special_category: art9\|art10}` |
+| `data_categories` | yes | (1)(c) — a list whose items are strings or `{name, special_category: art9\|art10}`. `special_category` takes exactly `art9`, `art10` or `unknown` (omit it for ordinary data) and no other key is allowed — a typo (`"Art. 9"`, `special:`) fails validation rather than silently switching off the basis requirement |
 | `special_category_basis` | if any art9/art10 flag | conditional completeness; where `uk-gdpr` is declared, cite the DPA 2018 Schedule 1 condition alongside the Art. 9(2)/Art. 10 ground (ICO guidance) |
 | `recipients` | yes | (1)(d) |
 | `transfers` | if any third-country recipient | (1)(e) |
-| `retention` | yes | (1)(f) — `{limit, criteria}`; a limit that states no actual limit ("as long as necessary") with no criteria is a coherence contradiction (exit 3). A concrete period anywhere in the limit ("7 years … as necessary for tax law") defeats the flag |
+| `retention` | yes | (1)(f) — `{limit, criteria}` (no other keys); a limit that states no actual limit ("as long as necessary", "permanently", "no fixed limit") with no criteria is a coherence contradiction (exit 3). A limit tied to a determinable event ("as long as the employment contract lasts") is a limit. A concrete period anywhere in the limit ("7 years … as necessary for tax law") defeats the flag; a review cadence ("reviewed every 12 months") does not |
 | `toms` | yes | (1)(g) — a general description or a reference to the ISMS document that carries it |
 | `lawful_basis` | no | voluntary field — not an Art. 30(1) item, but ICO-recommended good practice (document the basis and the reasons for it); renders labelled "voluntary" |
 | `data_source` | no | voluntary field — ICO-recommended (source of the personal data, also needed for privacy notices); renders labelled "voluntary" |
@@ -74,10 +74,14 @@ unknown beats a silent blank and beats an invented value.
 
 - `0` — valid (gaps allowed unless `--strict`)
 - `1` — input / schema / completeness error (missing mandatory field, bad role,
-  duplicate id, uncovered jurisdiction, missing `dpo`/`representative` key,
-  dangling vendor reference or transfer-recipient link, malformed review date)
-- `3` — coherence contradiction (third-country recipient with no transfer entry;
-  vague retention limit with no criteria)
+  duplicate or non-slug id, uncovered jurisdiction, missing `dpo`/`representative` key,
+  dangling vendor reference or transfer-recipient link, malformed review date,
+  `special_category` outside `art9`/`art10`/`unknown`, a recipient `third_country`
+  that is not true/false/`unknown`, unknown keys in `retention`/`dpo`/`representative`/
+  data categories, `art49-legitimate-interests` without `docs`)
+- `3` — coherence contradiction (third-country recipient with no transfer entry —
+  or, when every transfer names its `recipient`, a third-country recipient no
+  transfer names; vague retention limit with no criteria)
 
 `build_ropa.py` refuses to render on any nonzero validation, refuses under `--strict`
 while open gaps remain, and exits `2` when the public docx OOXML validator rejects a
@@ -100,11 +104,25 @@ Merging into an existing register (`--into`) runs a conflict gate: a sheet value
 disagreeing with a non-`unknown` register value stops the run (exit 3, nothing
 written) until the user decides and `--prefer register|sheet` resolves; `--out`
 must differ from `--into` (never in place); the merged register is re-validated.
+Inside `retention`, `transfers` (matched by destination) and `data_categories`
+(matched by name) only what the sheet states takes part — unstated keys such as
+`retention.criteria` or `transfers[].docs` are kept — and a `{vendor: slug}`
+recipient is matched by its registry name and kept as the reference. Without
+`--sheet`, every sheet with both an `id` and a `role` column is read; reading is
+bounded (256 columns, 20,000 rows, stops after 1,000 blank rows), two headers
+mapping to one field are refused, and a column with data that maps to no field
+draws a warning. A workbook rendered by `build_ropa.py` is refused: its cells hold
+rendered text, and the register YAML it came from is the source. `--template`
+writes only a new `.csv`/`.xlsx` path, never over an existing file.
 
 `scripts/diff_register.py OLD.yaml NEW.yaml` reports what changed in register
 vocabulary — entity fields, jurisdictions, vendors, activities added/removed and
 field-level old → new pairs by activity id — for Add/Update delivery summaries and
-audit notes. `--json` for machines; `--exit-code` exits 4 on differences (distinct
+audit notes. List items are matched by identity (recipients by name or vendor slug,
+transfers by destination, data categories by name), so an insertion or reordering
+is not reported as every later item changing; activities without a string id or
+with a duplicate id are reported, never dropped; other top-level keys are diffed;
+an absent key and an explicit null are distinguished. `--json` for machines; `--exit-code` exits 4 on differences (distinct
 from the validator's 1/3).
 
 ## DPIA manifest → register mapping (`import_dpia.py` for structured fields; narrative facts manual)

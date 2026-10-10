@@ -77,11 +77,15 @@ provenance tag to `stated`.
           [--entity-name ... --entity-contact ...] [--jurisdictions eu-gdpr,uk-gdpr]
           [--template TEMPLATE.csv]   # writes the canonical header layout
           [--prefer register|sheet]   # resolve merge conflicts once the user decides
+          [--sheet NAME]              # default: every sheet with an id and a role column
   ```
 
   **Merge-conflict gate (exit 3):** a sheet value disagreeing with an existing non-`unknown` register
-  value stops the run with a diff — ask which source governs, never silently overwrite. Column layout
-  and cell formats are documented in `references/register-schema.md`.
+  value stops the run with a diff — ask which source governs, never silently overwrite. Inside
+  `retention`, `transfers`, `data_categories` and `recipients` only what the sheet states takes part;
+  `{vendor: slug}` references are kept. A workbook rendered by `build_ropa.py` is refused — the
+  register YAML it came from is the source. Column layout and cell formats are documented in
+  `references/register-schema.md`.
 - **Add / Update** — register file provided (or produced earlier this conversation) plus new or changed
   activity facts. Never mutate the user's uploaded file in place: write the updated register as a new
   copy to outputs and list each change with its provenance in the delivery summary — generate that
@@ -157,7 +161,7 @@ provenance tag to `stated`.
   | Newsletter signup | `newsletter-communications` |
   | Careers or jobs page | `hr-recruitment`; infer `hr-payroll`, `sickness-absence`, `hr-training` |
   | Support portal or contact channel | `customer-support`, `dsr-handling` |
-  | Event/webinar registration | `events-webinars` |
+  | Event/webinar registration | `stakeholder-events` |
   | Linked social-media profiles | `social-media-pages` |
   | B2B product with sales contact | `crm-b2b` |
   | Detected SaaS vendors (payment badge, form provider, chat widget) | matching `vendors:` seeds |
@@ -286,7 +290,7 @@ The scripts' hardening invariants (safe YAML loader with alias and duplicate-key
 5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
 runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
 them when modifying the scripts, and extend the suite with any new one. Run
-`python3 scripts/run_regression.py` (112 named checks; CI runs it on every push and pull request
+`python3 scripts/run_regression.py` (138 named checks; CI runs it on every push and pull request
 via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
 docx OOXML check never skips: where the full validator is absent the builder runs the bundled
 `scripts/check_ooxml.py` well-formedness check instead.
@@ -304,15 +308,19 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.12.5**. `CHANGELOG.md` is the long-form record of every
+Canonical version: **v0.13.0**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.13.0** — audit-fix release. The validator closes gaps that let a materially wrong
+  register pass: a typo'd `special_category` or a non-boolean `third_country` is now an error,
+  transfer coverage is checked per recipient when transfers carry recipient links, retention
+  vagueness reads the limit (event-tied limits pass; "permanently" and review cadences do not),
+  `art49-legitimate-interests` needs `docs`, ids are slugs, and the small mappings
+  (`retention`, `dpo`, `representative`, data categories) reject unknown keys. `import_xlsx.py`
+  streams sheets within bounds, keeps vendor references and unstated sub-fields on merge, and
+  refuses rendered workbooks; `import_dpia.py` takes `art36` only from EU/UK GDPR and never mixes
+  two DPIAs in one `dpia_ref`; `diff_register.py` matches list items by identity. Suite 112 → 138.
+  Schema v1 tightened (registers that relied on the loose shapes now fail validation with a
+  named fix); exit codes unchanged.
 - **v0.12.5** — documentation-only release: the changelog moved from `README.md` to `CHANGELOG.md`. No script, schema or exit-code change; suite 112/112.
-- **v0.12.4** — security-pass release. Rendered records (`.docx`, `.xlsx`) and the JSON-LD
-  export are written to an exclusively created temp file and swapped into place, so a symlink
-  planted at their predictable names is replaced, never followed (the export also no longer
-  resolves its output path before writing); the retention-period and special-category regexes
-  are anchored and bounded, so a long digit or space run under the 5 MB cap can no longer stall
-  the validator and every script that calls it. Suite 110 → 112. Schema unchanged; exit codes
-  unchanged.

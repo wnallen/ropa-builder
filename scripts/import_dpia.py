@@ -55,7 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
     validate, MAX_REGISTER_BYTES, RegisterInputError,
     load_capped_yaml, load_capped_json, dump_yaml, is_iso_date,
-    write_validated_register,
+    write_validated_register, _is_unknown,
 )
 
 MAX_MANIFEST_BYTES = MAX_REGISTER_BYTES  # same 5 MB pre-parse cap, same reason
@@ -231,8 +231,21 @@ def derive_from_manifest(manifest, screen=None):
             _fail(3, "manifest declares a consultation conclusion its own risk "
                      "register contradicts — fix the DPIA, then re-import:\n  "
                   + "\n  ".join(clashes))
-    art36 = derived_art36 if derived_art36 is not None else \
-        (next(iter(declared.values())) if declared else None)
+    if derived_art36 is not None:
+        art36 = derived_art36
+    else:
+        # Without a risk register the answer comes from a declaration — and
+        # only an EU or UK GDPR declaration is an Art. 36 answer (a Kenyan
+        # s. 31 conclusion is not). Two GDPR declarations that disagree leave
+        # no single answer to record.
+        gdpr = {c: v for c, v in declared.items() if c in ART36_REGIMES}
+        if len(set(map(repr, gdpr.values()))) > 1:
+            _fail(3, "manifest declares different consultation conclusions for "
+                     "EU and UK GDPR and has no risk register to derive from — "
+                     "dpia_ref.art36 holds one answer; record the regimes' "
+                     "positions in the DPIA and re-import:\n  "
+                     + "\n  ".join(f"{c}: {v!r}" for c, v in gdpr.items()))
+        art36 = next(iter(gdpr.values())) if gdpr else None
     if not any(c in juris for c in ART36_REGIMES):
         if art36 is not None:
             warnings.append("DPIA declares no EU/UK GDPR regime — its "
@@ -251,6 +264,10 @@ def derive_from_manifest(manifest, screen=None):
     if art36 is not None:
         ref["art36"] = art36
     return system, ref, warnings
+
+
+def _empty_name(value):
+    return value is None or (isinstance(value, str) and not value.strip())
 
 
 def main():
@@ -326,8 +343,10 @@ def main():
                   file=sys.stderr)
             sys.exit(3)
         if not existing:
+            # stderr: under --json, stdout carries only the JSON report.
             print(f"note: activity {args.activity!r} has no dpia_ref recorded — "
-                  f"run an import (--out) to add it")
+                  f"run an import (--out) to add it",
+                  file=sys.stderr if args.json else sys.stdout)
         elif not args.json:
             print(f"coherent: {args.activity} dpia_ref matches the manifest "
                   f"({len(ref)} field(s) compared)")
@@ -366,7 +385,7 @@ def main():
         existing_ref = act.get("dpia_ref")
         existing_ref = dict(existing_ref) if isinstance(existing_ref, dict) else {}
         conflicts = []
-        if act.get("name") and act["name"] != system:
+        if act.get("name") and not _is_unknown(act["name"]) and act["name"] != system:
             conflicts.append({"field": "name", "register": act["name"],
                               "manifest": system})
         for k, v in ref.items():
@@ -384,27 +403,50 @@ def main():
                   "then re-run with --prefer register|manifest (nothing was "
                   "written)", file=sys.stderr)
             sys.exit(3)
+        # dpia_ref is one DPIA's citation: its keys must never mix two
+        # assessments. Keys merge one by one only when the register already
+        # cites this same DPIA (same file and date) or none at all.
+        same_dpia = all(existing_ref.get(k) == ref.get(k) for k in ("file", "date")) \
+            or not existing_ref
+        ref_conflict = any(c["field"].startswith("dpia_ref.") for c in conflicts)
         for c in conflicts:
             keep = "register" if args.prefer == "register" else "manifest"
             report["resolutions"].append({**c, "kept": keep})
-            if args.prefer == "manifest":
-                if c["field"] == "name":
-                    act["name"] = system
-                else:
-                    existing_ref[c["field"].split(".", 1)[1]] = \
-                        ref[c["field"].split(".", 1)[1]]
-                written_fields.append(c["field"])
-        for k, v in ref.items():
-            if k not in existing_ref:
-                existing_ref[k] = v
-                written_fields.append(f"dpia_ref.{k}")
+        if args.prefer == "manifest" and any(c["field"] == "name" for c in conflicts):
+            act["name"] = system
+            written_fields.append("name")
+        if _is_unknown(act.get("name")) or _empty_name(act.get("name")):
+            act["name"] = system
+            written_fields.append("name")
+        if ref_conflict and args.prefer == "manifest":
+            # Replace the citation whole: a key the new DPIA does not produce
+            # (an old residual_summary or art36) must not survive next to the
+            # new file and date. A --screen not passed again is kept only for
+            # the same DPIA.
+            new_ref = dict(ref)
+            if same_dpia and "screen" in existing_ref and "screen" not in new_ref:
+                new_ref["screen"] = existing_ref["screen"]
+            written_fields.extend(f"dpia_ref.{k}" for k in new_ref
+                                  if existing_ref.get(k) != new_ref[k])
+            written_fields.extend(f"dpia_ref.{k} (removed)" for k in existing_ref
+                                  if k not in new_ref)
+            existing_ref = new_ref
+        elif same_dpia:
+            for k, v in ref.items():
+                if k not in existing_ref:
+                    existing_ref[k] = v
+                    written_fields.append(f"dpia_ref.{k}")
+        # else: --prefer register on a different DPIA keeps the register's
+        # citation whole and adds nothing from the manifest.
         act["dpia_ref"] = existing_ref
-        fp = act.get("field_provenance")
-        fp = dict(fp) if isinstance(fp, dict) else {}
-        fp["dpia_ref"] = "imported:dpia"
-        if "name" in written_fields:
-            fp["name"] = "imported:dpia"
-        act["field_provenance"] = fp
+        if written_fields:
+            fp = act.get("field_provenance")
+            fp = dict(fp) if isinstance(fp, dict) else {}
+            if any(f.startswith("dpia_ref") for f in written_fields):
+                fp["dpia_ref"] = "imported:dpia"
+            if "name" in written_fields:
+                fp["name"] = "imported:dpia"
+            act["field_provenance"] = fp
 
     # The merged register must still validate — an import that breaks the
     # register is an error, not a delivery, and must leave no file behind.

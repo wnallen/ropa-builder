@@ -45,6 +45,10 @@ RELS_NS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 # vehicle for entity expansion (billion laughs) or external entities (XXE),
 # so its presence is a malformed part whatever the parser would do with it.
 DOCTYPE = b"<!DOCTYPE"
+# The same marker in UTF-16 (either byte order): a byte search for the UTF-8
+# form misses a UTF-16 part, which the stdlib fallback parser would expand.
+DOCTYPE_FORMS = (DOCTYPE, "<!DOCTYPE".encode("utf-16-le"),
+                 "<!DOCTYPE".encode("utf-16-be"))
 # Bound what one part may expand to in memory; a real document.xml is a few
 # megabytes at most.
 MAX_PART_BYTES = 64 * 1024 * 1024
@@ -77,17 +81,20 @@ def check(path):
                 continue
             try:
                 data = zf.read(name)
-            except (zipfile.BadZipFile, OSError) as exc:
+            except Exception as exc:  # noqa: BLE001 — zlib.error, encrypted
+                # members (RuntimeError), unsupported compression
+                # (NotImplementedError): each is one problem line, not a crash.
                 problems.append(f"{name}: cannot read part: {exc}")
                 continue
-            if DOCTYPE in data:
+            if any(form in data for form in DOCTYPE_FORMS):
                 problems.append(f"{name}: not well-formed for OOXML: carries a DOCTYPE "
                                 f"declaration (entity expansion / external entity vector)")
                 continue
             try:
                 root = ET.fromstring(data)
-            except (ParseError, ValueError) as exc:
+            except (ParseError, ValueError, LookupError) as exc:
                 # ValueError: defusedxml's refusal of entities/DTDs.
+                # LookupError: an unknown declared encoding.
                 problems.append(f"{name}: not well-formed XML: {exc}")
                 continue
             if name.endswith(".rels"):

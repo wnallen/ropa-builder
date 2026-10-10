@@ -83,7 +83,7 @@ example value with your facts or the explicit value `unknown`.
 - `scripts/seed.py` — instantiates activity seeds and vendor seeds into a validated register (`--list`, `--seeds`, `--vendors`, `--into`) so the agent never reads the libraries to copy entries out
 - `scripts/check_ooxml.py` — stdlib well-formedness check of every XML part in a .docx/.xlsx; the builder's fallback wherever the full OOXML validator is absent (CI), so validation never skips
 - `CHANGELOG.md` — long-form release record (`SKILL.md` § Version is canonical)
-- `scripts/run_regression.py` — 112-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
+- `scripts/run_regression.py` — 138-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl)
 
 ## Security posture

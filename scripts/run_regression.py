@@ -1916,6 +1916,425 @@ def run_v12_4(tmp):
     return ok
 
 
+def run_v13(tmp):
+    """v0.13.0: the audit fixes — validator gaps that let a materially wrong
+    register pass, data loss on merge, export/render robustness."""
+    import json as _json
+    ok = True
+    DIFF = ROOT / "scripts" / "diff_register.py"
+    SEED = ROOT / "scripts" / "seed.py"
+    CHECK = ROOT / "scripts" / "check_ooxml.py"
+    d = tmp / "v13"
+    d.mkdir()
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for st in streams:
+                sys.stderr.write(st if isinstance(st, str) else repr(st) + "\n")
+        ok = ok and passed
+
+    def clean(proc):
+        return "Traceback" not in proc.stderr
+
+    def write(name, reg):
+        path = d / f"{name}.yaml"
+        path.write_text(yaml.safe_dump(reg, sort_keys=False, allow_unicode=True))
+        return path
+
+    def validate(reg, name):
+        return subprocess.run([sys.executable, VALIDATE, str(write(name, reg))],
+                              capture_output=True, text=True)
+
+    def run(*cmd):
+        return subprocess.run([sys.executable, *map(str, cmd)],
+                              capture_output=True, text=True)
+
+    # 1. A special_category value outside art9/art10 (or an unknown key on a
+    #    data category) is an error — a typo no longer switches off the
+    #    Art. 9/10 basis requirement.
+    procs = []
+    for i, dc in enumerate(({"name": "Health", "special_category": "Art. 9"},
+                            {"name": "Health", "special_category": True},
+                            {"name": "Health", "special": "art9"})):
+        reg = base()
+        reg["activities"][0]["data_categories"].append(dc)
+        reg["activities"][0].pop("special_category_basis")
+        reg["activities"][0]["data_categories"] = [
+            c for c in reg["activities"][0]["data_categories"]
+            if c.get("special_category") != "art10"]
+        procs.append(validate(reg, f"sc{i}"))
+    check("special-category-typo-is-an-error",
+          all(pr.returncode == 1 and clean(pr) for pr in procs)
+          and "special_category must be art9, art10" in procs[0].stderr
+          and "unknown key(s) ['special']" in procs[2].stderr,
+          *(pr.stderr for pr in procs))
+
+    # 2. A non-boolean third_country on a local recipient is an error — a
+    #    "yes" string no longer disarms the transfer-coherence gate.
+    reg = base()
+    reg["activities"][0]["recipients"][0]["third_country"] = "yes"
+    reg["activities"][0]["transfers"] = "none"
+    proc = validate(reg, "tc-yes")
+    check("local-third-country-must-be-boolean",
+          proc.returncode == 1 and "third_country must be true, false" in proc.stderr,
+          proc.stderr)
+
+    # 3. Per-recipient coverage: when every transfer names its recipient, a
+    #    third-country recipient no transfer names is a contradiction; an
+    #    unlinked transfer still covers everything.
+    reg = base()
+    a0 = reg["activities"][0]
+    a0["recipients"].append({"name": "India support BPO", "third_country": True})
+    a0["transfers"][0]["recipient"] = "Applicant-tracking SaaS provider (processor)"
+    proc = validate(reg, "cover-linked")
+    del a0["transfers"][0]["recipient"]
+    proc2 = validate(reg, "cover-unlinked")
+    check("transfer-coverage-checked-per-recipient",
+          proc.returncode == 3 and "India support BPO" in proc.stderr
+          and "no transfers entry covers" in proc.stderr
+          and proc2.returncode == 0, proc.stderr, proc2.stderr)
+
+    # 4. Retention vagueness: an event-tied limit is a limit; "permanently"
+    #    and "as long as necessary, reviewed every 12 months" are not.
+    want = {"As long as the employment contract lasts": 0,
+            "As long as the customer account remains open": 0,
+            "Permanently": 3,
+            "As long as necessary, reviewed every 12 months": 3,
+            "7 years as necessary for tax law": 0}
+    got = {}
+    for i, limit in enumerate(want):
+        reg = base()
+        reg["activities"][0]["retention"] = {"limit": limit}
+        got[limit] = validate(reg, f"ret{i}").returncode
+    check("retention-vagueness-reads-the-limit", got == want, f"{got}\n")
+
+    # 5. Art. 30(1)(e): the Art. 49(1) second-subparagraph route needs its
+    #    safeguards documented.
+    reg = base()
+    t = reg["activities"][0]["transfers"][0]
+    t["mechanism"] = "art49-legitimate-interests"
+    del t["docs"]
+    proc = validate(reg, "a49li-nodocs")
+    t["docs"] = "Compelling-interest assessment 2026-03; SA informed"
+    proc2 = validate(reg, "a49li-docs")
+    check("art49-legitimate-interests-needs-safeguard-docs",
+          proc.returncode == 1 and "documentation of the" in proc.stderr
+          and proc2.returncode == 0, proc.stderr, proc2.stderr)
+
+    # 6. A UK-only instrument on a register without uk-gdpr draws a warning.
+    reg = base()
+    reg["jurisdictions"] = ["eu-gdpr"]
+    reg["activities"][0]["transfers"][0]["mechanism"] = "idta"
+    proc = validate(reg, "idta-eu")
+    check("uk-instrument-without-uk-gdpr-warns",
+          proc.returncode == 0 and "UK GDPR instrument" in proc.stderr, proc.stderr)
+
+    # 7. Wrong-typed and malformed values fail clean (exit 1, no traceback).
+    def m(fn):
+        reg = base()
+        fn(reg)
+        return reg
+    a = lambda reg: reg["activities"][0]  # noqa: E731
+    bad = {
+        "data_categories-bool": m(lambda r: a(r).update(data_categories=True)),
+        "recipients-int-with-link": m(lambda r: (
+            a(r).update(recipients=5),
+            a(r)["transfers"][0].update(recipient="x"))),
+        "purposes-bool-item": m(lambda r: a(r).update(purposes=[True])),
+        "schema_version-bool": m(lambda r: r.update(schema_version=True)),
+        "representative-yes": m(lambda r: r["entity"].update(representative="yes")),
+        "dpo-unknown-key": m(lambda r: r["entity"].update(dpo={"foo": "bar"})),
+        "retention-extra-key": m(lambda r: a(r)["retention"].update({"@id": "#entity"})),
+        "id-with-space": m(lambda r: a(r).update(id="hr recruitment")),
+        "id-entity-reserved": m(lambda r: a(r).update(id="entity")),
+        "lone-surrogate": m(lambda r: a(r).update(toms="abc\ud800def")),
+    }
+    results = {}
+    for name, reg in bad.items():
+        path = d / f"bad-{name}.yaml"
+        # safe_dump refuses a lone surrogate; write that one by hand.
+        text = yaml.safe_dump(reg, sort_keys=False) if name != "lone-surrogate" \
+            else EXAMPLE.read_text().replace(
+                'toms: "Per ISMS v4 (ISO', 'toms: "\\uD800 Per ISMS v4 (ISO', 1)
+        path.write_text(text)
+        pr = subprocess.run([sys.executable, VALIDATE, str(path)],
+                            capture_output=True, text=True)
+        results[name] = (pr.returncode, clean(pr))
+    check("malformed-values-fail-clean",
+          all(v == (1, True) for v in results.values()), f"{results}\n")
+
+    # 8. A processor entry flagging special-category data needs no Art. 9(2)
+    #    basis (Art. 30(2) carries none).
+    reg = base()
+    reg["activities"][1]["data_categories"] = [
+        {"name": "Patient records", "special_category": "art9"}]
+    proc = validate(reg, "proc-art9")
+    check("processor-special-category-needs-no-basis",
+          proc.returncode == 0, proc.stderr)
+
+    # 9. diff matches list items by identity: an inserted recipient is one
+    #    addition, a reordering is no difference.
+    reg = base()
+    reg["activities"][0]["recipients"].insert(0, {"name": "New BPO", "third_country": False})
+    p_ins = write("diff-ins", reg)
+    reg = base()
+    reg["activities"][0]["recipients"].reverse()
+    p_rev = write("diff-rev", reg)
+    proc = run(DIFF, EXAMPLE, p_ins)
+    proc2 = run(DIFF, EXAMPLE, p_rev)
+    check("diff-matches-list-items-by-identity",
+          proc.returncode == 0 and proc.stdout.count("\n") == 1
+          and "recipients[New BPO]: absent ->" in proc.stdout
+          and "no differences" in proc2.stdout, proc.stdout, proc2.stdout)
+
+    # 10. diff never says "no differences" when facts changed: an activity
+    #     without a string id, another top-level key, null vs absent.
+    reg = base()
+    reg["activities"][1]["id"] = 7
+    reg["schema_version"] = 2
+    reg["entity"]["representative"] = None
+    proc = run(DIFF, EXAMPLE, write("diff-unkeyed", reg), "--json")
+    rep = _json.loads(proc.stdout) if proc.returncode == 0 else {}
+    check("diff-reports-unkeyed-activities-and-other-keys",
+          proc.returncode == 0
+          and any("no string id" in u
+                  for u in rep.get("activities", {}).get("unkeyed", []))
+          and rep.get("other") == [{"field": "schema_version", "old": 1, "new": 2}]
+          and {"field": "representative", "old": "not_required", "new": None}
+          in rep.get("entity", []), proc.stdout, proc.stderr)
+
+    # 11. seed.py: flags --into would ignore are refused; --vendors alone is
+    #     refused up front; a malformed id in --into is no traceback.
+    p1 = run(SEED, "--seeds", "hr-payroll", "--into", EXAMPLE, "--out",
+             d / "s1.yaml", "--entity-name", "Foo")
+    p2 = run(SEED, "--vendors", "aws", "--out", d / "s2.yaml")
+    reg = base()
+    reg["activities"][0]["id"] = ["a", "b"]
+    p3 = run(SEED, "--seeds", "hr-payroll", "--into", write("seed-listid", reg),
+             "--out", d / "s3.yaml")
+    check("seed-refuses-ignored-flags-and-vendors-alone",
+          p1.returncode == 1 and "only apply to a new register" in p1.stderr
+          and p2.returncode == 1 and "--vendors alone" in p2.stderr
+          and p3.returncode == 1 and clean(p3), p1.stderr, p2.stderr, p3.stderr)
+
+    # 12. Export: register mapping keys cannot inject JSON-LD keywords or
+    #     compact IRIs (joint_controllers stays free-form, so test there).
+    reg = base()
+    a0 = reg["activities"][0]
+    a0["role"] = "joint"
+    a0["joint_controllers"] = {"name": "Partner Ltd", "@type": "dpv:DataProcessor",
+                               "dpv:hasName": "Evil Corp"}
+    out = d / "exp"
+    proc = run(EXPORT, write("jl", reg), "--outdir", out)
+    doc = {}
+    for f in out.glob("*.jsonld"):
+        doc = _json.loads(f.read_text())
+    jc = doc.get("dpv:hasProcess", [{}])[0].get("jointControllers", {}) if doc else {}
+    check("export-neutralises-jsonld-keys-in-register-data",
+          proc.returncode == 0 and set(jc) == {"name", "_type", "dpv_hasName"},
+          proc.stderr, f"{jc}\n")
+
+    # 13. An xlsx cell over Excel's 32,767-character limit is refused, never
+    #     silently truncated; the docx renders it.
+    reg = base()
+    reg["activities"][0]["toms"] = "x" * 40000
+    path = write("longcell", reg)
+    proc = run(BUILD, path, "--outdir", d / "lc", "--format", "both")
+    proc2 = run(BUILD, path, "--outdir", d / "lc2", "--format", "docx")
+    check("xlsx-overlong-cell-refused-not-truncated",
+          proc.returncode == 1 and "Excel's limit" in proc.stderr
+          and proc2.returncode == 0, proc.stderr, proc2.stderr)
+
+    # 14. Non-Latin entity names keep distinct filenames.
+    outs = d / "cjk"
+    for i, nm in enumerate(("株式会社サンプル", "株式会社テスト")):
+        reg = base()
+        reg["entity"]["name"] = nm
+        run(EXPORT, write(f"cjk{i}", reg), "--outdir", outs)
+    files = sorted(f.name for f in outs.glob("*.jsonld"))
+    check("non-latin-entity-names-get-distinct-filenames",
+          len(files) == 2 and all("株式会社" in f for f in files), f"{files}\n")
+
+    # 15. check_ooxml reports, never crashes, on an unknown declared encoding.
+    import zipfile as _zf
+    bogus = d / "enc.docx"
+    with _zf.ZipFile(bogus, "w") as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="x-bogus"?><a/>')
+        z.writestr("word/document.xml", "<a/>")
+    proc = run(CHECK, bogus)
+    check("ooxml-check-reports-bad-encoding-cleanly",
+          proc.returncode == 1 and clean(proc) and "not well-formed" in proc.stderr,
+          proc.stderr)
+
+    # 16. A tiny workbook declaring a far cell stays bounded in time/memory.
+    import time as _time
+    from openpyxl import Workbook
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["id", "name", "role"])
+    ws.append(["far-cell", "Far", "controller"])
+    ws["XFD1048576"] = "x"
+    far = d / "far.xlsx"
+    wb.save(far)
+    t0 = _time.monotonic()
+    try:
+        # Bounded: an unbounded reader asks for ~10^10 cells here.
+        proc = subprocess.run([sys.executable, str(IMPORT_XLSX), str(far), "--out",
+                               str(d / "far.yaml")], capture_output=True,
+                              text=True, timeout=120)
+        far_ok, far_err = proc.returncode == 0 and clean(proc), proc.stderr
+    except subprocess.TimeoutExpired:
+        far_ok, far_err = False, "timed out after 120 s\n"
+    took = _time.monotonic() - t0
+    check("xlsx-far-cell-workbook-stays-bounded",
+          far_ok and took < 60, far_err, f"took {took:.1f}s\n")
+
+    # 17. Merge keeps {vendor: slug} references (matched by registry name).
+    reg = base()
+    reg["vendors"] = {"ats": {"name": "Applicant-tracking SaaS provider (processor)",
+                              "third_country": True}}
+    reg["activities"][0]["recipients"][0] = {"vendor": "ats"}
+    into = write("vendor-into", reg)
+    sheet = d / "vendor.csv"
+    sheet.write_text("id,role,recipients\nhr-recruitment,controller,"
+                     "Applicant-tracking SaaS provider (processor); "
+                     "Hiring managers and HR (internal)\n")
+    outp = d / "vendor-out.yaml"
+    proc = run(IMPORT_XLSX, sheet, "--into", into, "--out", outp)
+    merged = yaml.safe_load(outp.read_text()) if outp.exists() else {}
+    recs = merged.get("activities", [{}])[0].get("recipients") if merged else None
+    check("xlsx-merge-keeps-vendor-references",
+          proc.returncode == 0 and recs and recs[0] == {"vendor": "ats"},
+          proc.stderr, f"{recs}\n")
+
+    # 18. Sub-fields the sheet does not state survive a merge, and equal
+    #     values are no conflict.
+    sheet = d / "sub.csv"
+    sheet.write_text("id,role,retention_limit,transfers\n"
+                     "hr-recruitment,controller,"
+                     "6 months after process close (unsuccessful candidates),"
+                     "United States: dpf\n")
+    outp = d / "sub-out.yaml"
+    proc = run(IMPORT_XLSX, sheet, "--into", EXAMPLE, "--out", outp)
+    a0 = yaml.safe_load(outp.read_text())["activities"][0] if outp.exists() else {}
+    check("xlsx-merge-keeps-unstated-subfields",
+          proc.returncode == 0
+          and a0.get("retention", {}).get("criteria", "").startswith("Employment-claim")
+          and a0.get("transfers", [{}])[0].get("docs", "").startswith("Vendor DPF"),
+          proc.stderr)
+
+    # 19. A workbook rendered by build_ropa is refused with a clear message.
+    proc = run(BUILD, EXAMPLE, "--outdir", d / "rend", "--format", "xlsx")
+    rendered = next((d / "rend").glob("*.xlsx"), None)
+    proc2 = run(IMPORT_XLSX, rendered, "--out", d / "rend.yaml") if rendered else proc
+    check("xlsx-rendered-record-refused-clearly",
+          proc2.returncode == 1 and "rendered by build_ropa.py" in proc2.stderr,
+          proc.stderr, proc2.stderr)
+
+    # 20. Two headers mapping to one field are refused; the bare "Activity"
+    #     header no longer maps to id.
+    sheet = d / "dup.csv"
+    sheet.write_text("ID,Role,Purpose,Purposes of processing\nx,controller,a,b\n")
+    proc = run(IMPORT_XLSX, sheet, "--out", d / "dup.yaml")
+    check("xlsx-duplicate-header-mapping-refused",
+          proc.returncode == 1 and "both map to purposes" in proc.stderr, proc.stderr)
+
+    # 21. --template refuses a non-template suffix, an existing path and a
+    #     symlink; never writes through the link.
+    victim = d / "victim.txt"
+    victim.write_text("victim\n")
+    link = d / "tmpl.csv"
+    try:
+        link.symlink_to(victim)
+    except OSError:
+        pass
+    p1 = run(IMPORT_XLSX, "--template", d / "reg.yaml")
+    p2 = run(IMPORT_XLSX, "--template", link)
+    p3 = run(IMPORT_XLSX, "--template", d / "new.csv")
+    check("xlsx-template-never-overwrites",
+          p1.returncode == 1 and p2.returncode == 1
+          and victim.read_text() == "victim\n"
+          and p3.returncode == 0 and (d / "new.csv").read_text().startswith("id,"),
+          p1.stderr, p2.stderr, p3.stderr)
+
+    # 22. A review date with trailing text is refused, never truncated.
+    sheet = d / "date.csv"
+    sheet.write_text("id,role,last_reviewed\nx,controller,"
+                     "2026-01-15 (draft - not actually reviewed)\n")
+    proc = run(IMPORT_XLSX, sheet, "--out", d / "date.yaml")
+    check("xlsx-review-date-not-truncated",
+          proc.returncode == 1 and "last_reviewed must be a real ISO date" in proc.stderr,
+          proc.stderr)
+
+    # 23. import_xlsx --into a register with a list id: clean failure.
+    reg = base()
+    reg["activities"][1]["id"] = ["a", "b"]
+    sheet = d / "listid.csv"
+    sheet.write_text("id,role\nnew-one,controller\n")
+    proc = run(IMPORT_XLSX, sheet, "--into", write("listid", reg), "--out",
+               d / "listid-out.yaml")
+    check("xlsx-into-malformed-id-fails-clean",
+          proc.returncode == 1 and clean(proc), proc.stderr)
+
+    # 24. import_dpia: only an EU/UK declaration is an Art. 36 answer; EU and
+    #     UK declarations that disagree (no risk register) stop the import.
+    def dpia(name, manifest, *extra):
+        mp = d / f"{name}.json"
+        mp.write_text(_json.dumps(manifest))
+        return run(IMPORT, mp, *extra)
+    p1 = dpia("ke", _manifest(jurisdictions=["eu-gdpr", "ke-dpa"], art36=None,
+                              blocks=[], regulatorConclusions={
+                                  "ke-dpa": {"priorConsultation": True}}),
+              EXAMPLE, "--activity", "ke-x", "--role", "controller",
+              "--out", d / "ke.yaml", "--json")
+    ref1 = (_json.loads(p1.stdout).get("derived_dpia_ref") or {}) if p1.returncode == 0 else {}
+    p2 = dpia("euuk", _manifest(art36=None, blocks=[], regulatorConclusions={
+        "eu-gdpr": {"priorConsultation": False},
+        "uk-gdpr": {"priorConsultation": True}}),
+        EXAMPLE, "--activity", "eu-uk", "--role", "controller",
+        "--out", d / "euuk.yaml")
+    check("dpia-art36-only-from-gdpr-declarations",
+          p1.returncode == 0 and "art36" not in ref1
+          and p2.returncode == 3, p1.stdout, p1.stderr, p2.stderr)
+
+    # 25. Re-importing a different DPIA never mixes two assessments.
+    first = d / "dpia1.yaml"
+    dpia("d1", _manifest(), EXAMPLE, "--activity", "bio", "--role", "controller",
+         "--out", first)
+    second = _manifest(date="2026-09-01", art36=None, blocks=[],
+                       regulatorConclusions={"eu-gdpr": {"priorConsultation": False}})
+    pm = dpia("d2m", second, first, "--activity", "bio", "--prefer", "manifest",
+              "--out", d / "dpia2m.yaml")
+    pr = dpia("d2r", second, first, "--activity", "bio", "--prefer", "register",
+              "--out", d / "dpia2r.yaml")
+    def ref_in(path):
+        if not path.exists():
+            return {}
+        return next(a for a in yaml.safe_load(path.read_text())["activities"]
+                    if a["id"] == "bio").get("dpia_ref", {})
+    rm, rr = ref_in(d / "dpia2m.yaml"), ref_in(d / "dpia2r.yaml")
+    check("dpia-reimport-never-mixes-two-assessments",
+          pm.returncode == 0 and rm.get("date") == "2026-09-01"
+          and "residual_summary" not in rm and rm.get("art36") is False
+          and pr.returncode == 0 and rr.get("date") == "2026-07-25"
+          and rr.get("art36") is True and "1 High" in rr.get("residual_summary", ""),
+          pm.stderr, pr.stderr, f"{rm}\n{rr}\n")
+
+    # 26. --check --json prints only JSON on stdout.
+    proc = dpia("chk", _manifest(), EXAMPLE, "--activity", "hr-recruitment",
+                "--check", "--json")
+    try:
+        _json.loads(proc.stdout)
+        parsed = True
+    except ValueError:
+        parsed = False
+    check("dpia-check-json-is-pure-json",
+          proc.returncode == 0 and parsed, proc.stdout, proc.stderr)
+    return ok
+
+
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1945,11 +2364,14 @@ def main():
             failures += 1
         if not run_v12_4(tmp):
             failures += 1
-    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 13 + 2
+        if not run_v13(tmp):
+            failures += 1
+    total = len(CASES) + 11 + 8 + 11 + 4 + 2 + 2 + 2 + 7 + 5 + 13 + 2 + 26
     # run_build prints eleven named checks, run_import eight, run_v10 eleven,
     # run_export four, run_vendor_library two, run_overlay two,
     # run_seed_checks two, run_dpia_contract seven (live parity may SKIP),
-    # run_hardening five, run_v12_3 thirteen, run_v12_4 two;
+    # run_hardening five, run_v12_3 thirteen, run_v12_4 two, run_v13
+    # twenty-six;
     # a False return counts once here but each failed
     # check is already reported by name above.
     if failures:

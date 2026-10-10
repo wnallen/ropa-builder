@@ -40,6 +40,7 @@ from validate_register import (  # noqa: E402
     validate,
     REGIMES,
     _is_unknown,
+    entity_slug as make_entity_slug,
 )
 
 # Transfer-mechanism slug → DPV eu-gdpr transfer legal basis. Mechanical and
@@ -193,11 +194,23 @@ def _entity_node(entity, roles):
     return node
 
 
+def _safe_key(key):
+    """A register mapping key as a plain JSON-LD term. A key starting with
+    "@" is a JSON-LD keyword (an "@id" or "@type" inside retention rewrote the
+    entity node) and a key with ":" is a compact IRI that could assert a DPV
+    property; neutralise both so register data stays literal data."""
+    key = str(key)
+    if key.startswith("@"):
+        key = "_" + key[1:]
+    return key.replace(":", "_")
+
+
 def json_safe(obj):
-    """Register values are data: pass mappings/lists through as-is (they came
-    from the hardened YAML loader), stringify anything exotic."""
+    """Register values are data: pass mappings/lists through (they came from
+    the hardened YAML loader) with keys neutralised by _safe_key, stringify
+    anything exotic."""
     if isinstance(obj, dict):
-        return {str(k): json_safe(v) for k, v in obj.items()}
+        return {_safe_key(k): json_safe(v) for k, v in obj.items()}
     if isinstance(obj, list):
         return [json_safe(v) for v in obj]
     if obj is None or isinstance(obj, (str, int, float, bool)):
@@ -357,8 +370,7 @@ def main():
     except OSError as exc:
         print(f"ERROR: cannot use --outdir {outdir}: {exc}", file=sys.stderr)
         sys.exit(1)
-    entity_slug = (re.sub(r"[^A-Za-z0-9]+", "_",
-                          str(reg["entity"]["name"])).strip("_") or "Entity")[:80]
+    entity_slug = make_entity_slug(reg["entity"]["name"])
     # Not resolved: resolve() would dereference a symlink planted at the
     # predictable name and the write would land on its target.
     path = outdir / f"RoPA_{entity_slug}_{datetime.date.today().isoformat()}.jsonld"
