@@ -4,9 +4,9 @@ description: >-
   Use whenever the user wants to create, update, validate, or render records of processing activities under
   Article 30 GDPR or UK GDPR, or estimate a first-draft RoPA from public evidence. Triggers: "build our RoPA",
   "record of processing activities", "Article 30 record", "add this processing to the RoPA", "update the
-  processing register", "estimate our RoPA from our website", "draft a RoPA from public information", "export
-  the RoPA as machine-readable data", or any new or changed processing activity paired with recording intent —
-  even just "we need to log this processing". Also use to fold a completed DPIA's facts into the register.
+  processing register", "estimate our RoPA from our website", "export
+  the RoPA as machine-readable data", or any new or changed processing activity paired with recording intent.
+  Also use to fold a completed DPIA's facts into the register.
   State lives in per-entity register YAML files the user keeps; runs one-shot: validates, then renders
   producible controller and processor Word records with open-questions flags. Do NOT use to assess privacy
   risk of a processing (dpia-generator), for the GC matters register or board packs (gc-board-report), or for
@@ -30,7 +30,7 @@ register YAML is the user's asset; the .docx is a rendered view of it.
 Run one-shot. Intake is the single permitted pause, happens once, and is one conversational message
 covering only the facts you are actually missing — never a checklist form and never a second round. If
 the user declines or has given enough, proceed with `unknown` values and `assumed` provenance tags; the
-render surfaces them as open questions. Chat output is a start line, the file(s), and the compact Step 5
+render surfaces them as open questions. Chat output is a start line, the file(s), and the compact Step 4
 delivery summary — no plan restatements, no progress narration. Three things stop the run: a blocking
 input problem (no entity and no activity facts at all), the import-conflict gate below, and a nonzero
 script exit code.
@@ -59,6 +59,7 @@ provenance tag to `stated`.
   python3 scripts/seed.py --list                       # one line per seed / vendor seed
   python3 scripts/seed.py --seeds a,b [--vendors x,y] --out register-<slug>.yaml \
           [--into EXISTING.yaml] [--entity-name ... --entity-contact ...] [--jurisdictions ...]
+          [--json]                    # entity/jurisdiction flags apply to a new register only
   ```
 
   Read `references/seed-library/seed-catalog.md` for source grounding, the 2018/1725→GDPR basis
@@ -77,15 +78,20 @@ provenance tag to `stated`.
           [--entity-name ... --entity-contact ...] [--jurisdictions eu-gdpr,uk-gdpr]
           [--template TEMPLATE.csv]   # writes the canonical header layout
           [--prefer register|sheet]   # resolve merge conflicts once the user decides
+          [--sheet NAME]              # default: every sheet with an id and a role column
+          [--json]
   ```
 
   **Merge-conflict gate (exit 3):** a sheet value disagreeing with an existing non-`unknown` register
-  value stops the run with a diff — ask which source governs, never silently overwrite. Column layout
-  and cell formats are documented in `references/register-schema.md`.
+  value stops the run with a diff — ask which source governs, never silently overwrite. Inside
+  `retention`, `transfers`, `data_categories` and `recipients` only what the sheet states takes part;
+  `{vendor: slug}` references are kept. A workbook rendered by `build_ropa.py` is refused — the
+  register YAML it came from is the source. Column layout and cell formats are documented in
+  `references/register-schema.md`.
 - **Add / Update** — register file provided (or produced earlier this conversation) plus new or changed
   activity facts. Never mutate the user's uploaded file in place: write the updated register as a new
   copy to outputs and list each change with its provenance in the delivery summary — generate that
-  change list mechanically with `python3 scripts/diff_register.py OLD.yaml NEW.yaml` (entity, vendors
+  change list mechanically with `python3 scripts/diff_register.py OLD.yaml NEW.yaml [--json] [--exit-code]` (entity, vendors
   and per-activity field diffs in register vocabulary; `--json` for machines).
 - **Vendors registry (large registers).** When the same processor or sub-processor recurs across
   activities, record it once in the top-level `vendors:` registry and reference it as
@@ -113,7 +119,9 @@ provenance tag to `stated`.
   python3 scripts/import_dpia.py MANIFEST.json REGISTER.yaml --activity ID --out NEW.yaml
           [--role controller|processor|joint]  # scaffolds a new entry, unknowns explicit
           [--screen mandatory|prudential|...]  # the screen is narrative — state it
-          [--check]                            # read-only: register vs DPIA coherence
+          [--status planned|active]            # status when scaffolding (default planned)
+          [--prefer register|manifest]         # resolve the import-conflict gate once decided
+          [--check] [--json]                   # read-only: register vs DPIA coherence
   ```
 
   The Art. 30 substance (purposes, subjects, recipients, retention, transfers) is narrative in the
@@ -157,7 +165,7 @@ provenance tag to `stated`.
   | Newsletter signup | `newsletter-communications` |
   | Careers or jobs page | `hr-recruitment`; infer `hr-payroll`, `sickness-absence`, `hr-training` |
   | Support portal or contact channel | `customer-support`, `dsr-handling` |
-  | Event/webinar registration | `events-webinars` |
+  | Event/webinar registration | `stakeholder-events` |
   | Linked social-media profiles | `social-media-pages` |
   | B2B product with sales contact | `crm-b2b` |
   | Detected SaaS vendors (payment badge, form provider, chat widget) | matching `vendors:` seeds |
@@ -193,7 +201,10 @@ and "occasional" means outside the regular course of business, so the derogation
 any SaaS or sustained business processing; where it partially applies, the duty still covers the
 triggering activities. Keeping the full register remains this skill's recommended accountability
 practice (the paper itself calls the record "a very useful means" — its express encouragement is
-aimed at supervisory authorities, so never attribute the recommendation to WP29).
+aimed at supervisory authorities, so never attribute the recommendation to WP29). Pending change:
+Omnibus IV would extend the derogation to small mid-caps and limit it to high-risk processing. As of
+2026-10-10 it is provisionally agreed but not in the OJ, so apply the current text and flag the
+possible change for small mid-caps (`references/guidance.md`).
 
 **Transfer characterization (EDPB Guidelines 05/2021):** flag `third_country: true` on the 05/2021
 cumulative criteria — remote access from a third country or third-country cloud storage counts;
@@ -286,12 +297,12 @@ The scripts' hardening invariants (safe YAML loader with alias and duplicate-key
 5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
 runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
 them when modifying the scripts, and extend the suite with any new one. Run
-`python3 scripts/run_regression.py` (112 named checks; CI runs it on every push and pull request
+`python3 scripts/run_regression.py` (144 named checks; CI runs it on every push and pull request
 via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
 docx OOXML check never skips: where the full validator is absent the builder runs the bundled
 `scripts/check_ooxml.py` well-formedness check instead.
 
-## Step 5 — Delivery Summary
+## Step 4 — Delivery Summary
 
 Compact, in chat, no postamble: one line on what was written (files, entries added/changed); one line on
 assumptions and `unknown` gaps (count + the material ones); one line on validation results; one line, only
@@ -304,15 +315,29 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.12.5**. `CHANGELOG.md` is the long-form record of every
+Canonical version: **v0.13.1**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.13.1** — tests, CI and legal-currency follow-up.
+  - The suite counts what actually ran, and a skipped check is no longer reported as passed.
+    Validator cases assert the message they are named after. New checks tie SKILL.md and
+    README flags, seed ids, the version line and the frontmatter limits to the scripts.
+  - CI runs Python 3.11–3.13 with actions pinned by SHA, a timeout and a live dpia-generator
+    parity job; dependencies are capped below the next major.
+  - Legal notes (web search — verify): Omnibus IV Art. 30(5) pending change, DPF appeal
+    C-703/25 P, UK DUAA 2025 transfer and ICO changes, Brazil Res. 19/2024 and EU–Brazil
+    mutual adequacy.
+  - Delivery Summary renumbered Step 4. Suite 138 → 144.
+- **v0.13.0** — audit-fix release. The validator closes gaps that let a materially wrong
+  register pass: a typo'd `special_category` or a non-boolean `third_country` is now an error,
+  transfer coverage is checked per recipient when transfers carry recipient links, retention
+  vagueness reads the limit (event-tied limits pass; "permanently" and review cadences do not),
+  `art49-legitimate-interests` needs `docs`, ids are slugs, and the small mappings
+  (`retention`, `dpo`, `representative`, data categories) reject unknown keys. `import_xlsx.py`
+  streams sheets within bounds, keeps vendor references and unstated sub-fields on merge, and
+  refuses rendered workbooks; `import_dpia.py` takes `art36` only from EU/UK GDPR and never mixes
+  two DPIAs in one `dpia_ref`; `diff_register.py` matches list items by identity. Suite 112 → 138.
+  Schema v1 tightened (registers that relied on the loose shapes now fail validation with a
+  named fix); exit codes unchanged.
 - **v0.12.5** — documentation-only release: the changelog moved from `README.md` to `CHANGELOG.md`. No script, schema or exit-code change; suite 112/112.
-- **v0.12.4** — security-pass release. Rendered records (`.docx`, `.xlsx`) and the JSON-LD
-  export are written to an exclusively created temp file and swapped into place, so a symlink
-  planted at their predictable names is replaced, never followed (the export also no longer
-  resolves its output path before writing); the retention-period and special-category regexes
-  are anchored and bounded, so a long digit or space run under the 5 MB cap can no longer stall
-  the validator and every script that calls it. Suite 110 → 112. Schema unchanged; exit codes
-  unchanged.

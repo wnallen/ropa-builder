@@ -21,11 +21,13 @@ transfer mechanism, per EDPB Guidelines 2/2018's restrictive/occasional reading)
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 MAX_REGISTER_BYTES = 5 * 1024 * 1024  # size cap before parse (large-file guard)
@@ -155,6 +157,24 @@ def load_capped_json(path, kind, max_bytes):
         raise RegisterInputError(f"{kind} parse error: {exc}")
 
 
+def entity_slug(name):
+    """Filename-safe slug of the entity name, shared by build and export.
+
+    Letters, digits and combining marks of any script are kept, so a Chinese,
+    Arabic or Thai entity name no longer collapses to the same "Entity" slug
+    (two such registers in one --outdir overwrote each other's records).
+    Capped at 80 characters and 120 UTF-8 bytes so the full filename stays
+    under the 255-byte component limit. A name with no letters at all falls
+    back to "Entity" plus a short hash of the name, still distinct."""
+    text = unicodedata.normalize("NFC", str(name))
+    slug = "".join(c if unicodedata.category(c)[0] in "LNM" else "_" for c in text)
+    slug = re.sub(r"_+", "_", slug).strip("_")[:80]
+    slug = slug.encode("utf-8")[:120].decode("utf-8", "ignore").rstrip("_")
+    if not slug:
+        slug = "Entity_" + hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:8]
+    return slug
+
+
 def write_bytes_atomic(out_path, data):
     """Write `data` (bytes) to `out_path` without ever writing through a
     symlink planted there.
@@ -253,7 +273,8 @@ REGIMES = {
                 "legitimate-interest processing (record the Art. 7/11 basis); "
                 "ANPD small-agents simplified regime replaces the Art. 30(5) "
                 "screen; GDPR mechanism slugs do not name LGPD transfer "
-                "instruments — record the Brazil-leg instrument in docs",
+                "instruments — record the Brazil-leg instrument in docs "
+                "(Res. 19/2024 CCPs; EU/EEA adequacy under Res. 32/2026)",
     },
     "ch-fadp": {
         "label": "Switzerland revFADP (Art. 12)", "overlay": True,
@@ -331,9 +352,20 @@ TRANSFER_MECHANISMS = re.compile(
     r"^(adequacy|dpf|sccs|bcrs|art49-(?:" + "|".join(ART49_DEROGATIONS)
     + r")|idta|uk-addendum|unknown)\Z"
 )
-# A retention "limit" that states no actual limit.
+# A retention "limit" that states no actual limit. A bare "as long as" is not
+# vague on its own: "as long as the employment contract lasts" ties the limit
+# to a determinable event, which Art. 30(1)(f) accepts.
 VAGUE_RETENTION = re.compile(
-    r"as long as|as needed|necessary|indefinite|tbd|to be determined|until no longer",
+    r"as long as (?:is |it is |we )?(?:necessary|needed|required|appropriate|useful)"
+    r"|as needed|necessary|indefinite|tbd|to be determined|until no longer"
+    r"|permanent|forever|in perpetuity|no (?:fixed |set )?(?:time )?limit",
+    re.IGNORECASE,
+)
+# A review cadence ("reviewed every 12 months") is not a retention period:
+# stripped before CONCRETE_PERIOD looks for one. Bounded like CONCRETE_PERIOD.
+REVIEW_PERIOD = re.compile(
+    r"\b(?:every|each)\s{1,5}(?:\d{1,6}\s{0,5})?"
+    r"(?:calendar\s+|business\s+|working\s+)?(?:hour|day|week|month|year)s?\b",
     re.IGNORECASE,
 )
 # A concrete period anywhere in the limit ("6 months", "7 years") defeats the
@@ -371,6 +403,22 @@ VENDOR_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # reintroduce the per-activity drift the registry exists to remove.
 VENDOR_REF_KEYS = {"vendor", "note"}
 VENDOR_KEYS = {"name", "third_country", "contact", "docs"}
+# Activity ids are slugs: they become the export's "#id" node, the
+# comma-separated --activity selector and the dpia_ref join key. "entity" is
+# the export's own node id, so an activity may not take it.
+ACTIVITY_ID = VENDOR_SLUG
+RESERVED_IDS = {"entity"}
+# Keys of the small fixed mappings the schema defines. Anything else would be
+# silently dropped from the rendered record yet carried into the export.
+RETENTION_KEYS = {"limit", "criteria"}
+PERSON_KEYS = {"name", "email", "contact"}
+DATA_CATEGORY_KEYS = {"name", "special_category"}
+SPECIAL_CATEGORIES = ("art9", "art10")
+# Free-text list fields: a string, or a list of strings. A YAML `yes` inside
+# the list would otherwise render as "True".
+TEXT_LIST_FIELDS = ("purposes", "data_subjects", "processing_categories",
+                    "controllers")
+UK_ONLY_MECHANISMS = ("idta", "uk-addendum")
 
 # --- DPV concepts (optional annotation layer, schema v1 additive) ------------
 # An activity may carry `concepts: {field: [DPV IRIs or CURIEs]}` — machine-
@@ -489,7 +537,9 @@ def _walk_gaps(node, path, gaps):
 # Characters XML 1.0 forbids. python-docx raises on them and openpyxl refuses
 # the cell, both as tracebacks after validation has passed; \v and \f are
 # common in text pasted from PDFs, so name the path rather than crash later.
-_XML_FORBIDDEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
+# Lone surrogates (a "\\uD800" escape in a double-quoted YAML string) cannot be
+# encoded as UTF-8 at all, so the export would crash on them too.
+_XML_FORBIDDEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
 
 
 def _walk_text(node, path, errors):
@@ -578,7 +628,8 @@ def validate(register_path):
         # Text the renderers cannot write is not worth checking further.
         return errors, [], [], [], reg
 
-    if reg.get("schema_version") not in SCHEMA_VERSIONS:
+    sv = reg.get("schema_version")
+    if isinstance(sv, bool) or sv not in SCHEMA_VERSIONS:
         errors.append(
             f"schema_version must be one of {sorted(SCHEMA_VERSIONS)} "
             f"(got {reg.get('schema_version')!r})"
@@ -594,6 +645,9 @@ def validate(register_path):
             errors.append(f"entity.{field} is mandatory (Art. 30(1)(a) / 30(2)(a))")
     if not _empty(entity.get("name")) and not isinstance(entity.get("name"), str):
         errors.append("entity.name must be a string (it seeds output filenames)")
+    if not _empty(entity.get("contact")) \
+            and not isinstance(entity.get("contact"), (str, dict)):
+        errors.append("entity.contact must be a string or a mapping")
     # dpo / representative: mandatory keys, but "none" / "not_required" are
     # valid values — the record must state the position, not leave it blank.
     for field in ("dpo", "representative"):
@@ -604,11 +658,24 @@ def validate(register_path):
                 f"entity.{field} must be present and non-empty — use the "
                 f"string 'none' or 'not_required' if not designated"
             )
-        elif not isinstance(entity.get(field), (str, dict)):
+        elif isinstance(entity.get(field), dict):
+            person = entity[field]
+            extra = sorted(set(person) - PERSON_KEYS)
+            if extra:
+                errors.append(
+                    f"entity.{field} has unknown key(s) {extra} — use "
+                    f"{{name, email, contact}}"
+                )
+            if _empty(person.get("name")) or not isinstance(person.get("name"), str):
+                errors.append(f"entity.{field}.name must be a non-empty string")
+        elif not (isinstance(entity.get(field), str)
+                  and (entity[field] in ("none", "not_required")
+                       or _is_unknown(entity[field]))):
             errors.append(
-                f"entity.{field} must be a mapping or a string ('none', "
-                f"'not_required', 'unknown'), got {entity.get(field)!r} — quote "
-                f"the value if YAML read it as a boolean or date"
+                f"entity.{field} must be a mapping {{name, email, contact}} or "
+                f"one of 'none', 'not_required', 'unknown', got "
+                f"{entity.get(field)!r} — quote the value if YAML read it as a "
+                f"boolean or date"
             )
 
     juris = reg.get("jurisdictions", ["eu-gdpr"])
@@ -682,12 +749,20 @@ def validate(register_path):
             # An integer id collides with its quoted twin in the JSON-LD @id
             # and cannot be joined into the assumed-fields note.
             errors.append(f"{where}: id must be a string (quote it: '{aid}')")
+        elif not ACTIVITY_ID.match(aid) or aid in RESERVED_IDS:
+            errors.append(
+                f"{where}: id must be a lowercase-alphanumeric-hyphen slug "
+                f"(e.g. hr-recruitment), not {aid!r}"
+                f"{' — entity is reserved for the export entity node' if aid in RESERVED_IDS else ''}"
+            )
         elif aid in seen_ids:
             errors.append(f"{where}: duplicate id {aid!r}")
         else:
             seen_ids.add(aid)
         if _empty(act.get("name")):
             errors.append(f"{where}: name is mandatory")
+        elif not isinstance(act.get("name"), str):
+            errors.append(f"{where}: name must be a string")
 
         role = act.get("role")
         if not isinstance(role, str) or role not in ROLES:
@@ -719,12 +794,60 @@ def validate(register_path):
         if role == "joint" and _empty(act.get("joint_controllers")):
             errors.append(f"{where}: joint_controllers is mandatory for role joint")
 
-        # Special-category flag => basis note required (conditional completeness).
+        # Free-text list fields: a string or a list of strings.
+        for field in TEXT_LIST_FIELDS:
+            val = act.get(field)
+            if val is None or isinstance(val, str):
+                continue
+            if not (isinstance(val, list)
+                    and all(isinstance(x, str) for x in val)):
+                errors.append(
+                    f"{where}: {field} must be a string or a list of strings "
+                    f"(got {val!r}) — quote values YAML reads as booleans, "
+                    f"numbers or dates"
+                )
+
+        # Data categories: strings or {name, special_category: art9|art10}.
+        # A typo'd flag ("Art. 9", true) used to fall through silently and
+        # switch the Art. 9/10 basis requirement off.
         special = []
-        for dc in act.get("data_categories") or []:
-            if isinstance(dc, dict) and dc.get("special_category") in ("art9", "art10"):
-                special.append(dc.get("name", "?"))
-        if special and _empty(act.get("special_category_basis")):
+        dcs = act.get("data_categories")
+        if dcs is not None and not isinstance(dcs, list) and not _is_unknown(dcs):
+            errors.append(f"{where}: data_categories must be a list")
+            dcs = []
+        for d_idx, dc in enumerate(dcs if isinstance(dcs, list) else []):
+            if isinstance(dc, str):
+                continue
+            if not isinstance(dc, dict):
+                errors.append(
+                    f"{where}: data_categories[{d_idx}] must be a string or a "
+                    f"mapping {{name, special_category}} (got {dc!r})"
+                )
+                continue
+            extra = sorted(set(dc) - DATA_CATEGORY_KEYS)
+            if extra:
+                errors.append(
+                    f"{where}: data_categories[{d_idx}] has unknown key(s) "
+                    f"{extra} — the flag key is special_category"
+                )
+            if _empty(dc.get("name")) or not isinstance(dc.get("name"), str):
+                errors.append(f"{where}: data_categories[{d_idx}].name must be a non-empty string")
+            if "special_category" in dc:
+                flag = dc["special_category"]
+                if flag in SPECIAL_CATEGORIES:
+                    special.append(dc.get("name", "?"))
+                elif _is_unknown(flag):
+                    pass
+                else:
+                    errors.append(
+                        f"{where}: data_categories[{d_idx}].special_category "
+                        f"must be art9, art10 or unknown (got {flag!r}) — omit "
+                        f"the key for ordinary data"
+                    )
+        # Art. 30(2) carries no Art. 9(2) basis for processors: the basis is
+        # the controller's to record.
+        if special and role in ("controller", "joint") \
+                and _empty(act.get("special_category_basis")):
             errors.append(
                 f"{where}: data categories {special} are flagged art9/art10 but "
                 f"special_category_basis is missing"
@@ -733,6 +856,12 @@ def validate(register_path):
         # Retention coherence (controller/joint only).
         retention = act.get("retention")
         if role in ("controller", "joint") and isinstance(retention, dict):
+            extra = sorted(set(retention) - RETENTION_KEYS)
+            if extra:
+                errors.append(
+                    f"{where}: retention has unknown key(s) {extra} — use "
+                    f"{{limit, criteria}}"
+                )
             limit, criteria = retention.get("limit"), retention.get("criteria")
             if _empty(limit) and _empty(criteria):
                 errors.append(
@@ -741,7 +870,7 @@ def validate(register_path):
             elif (
                 isinstance(limit, str)
                 and VAGUE_RETENTION.search(limit)
-                and not CONCRETE_PERIOD.search(limit)
+                and not CONCRETE_PERIOD.search(REVIEW_PERIOD.sub(" ", limit))
                 and not _is_unknown(limit)
                 and _empty(criteria)
             ):
@@ -907,6 +1036,24 @@ def validate(register_path):
                         f"{r.get('vendor')!r} which is not in the vendors registry"
                     )
                     continue
+            elif not isinstance(r, (str, dict)):
+                errors.append(
+                    f"{where}: recipients[{r_idx}] must be a name string, a "
+                    f"{{name, third_country}} mapping or a {{vendor: slug}} "
+                    f"reference (got {r!r})")
+            elif isinstance(r, dict) and not (
+                    isinstance(r.get("name"), str) and r["name"].strip()):
+                errors.append(
+                    f"{where}: recipients[{r_idx}].name must be a non-empty string")
+            if isinstance(r, dict) and "vendor" not in r and "third_country" in r:
+                tc = r["third_country"]
+                if not (tc is True or tc is False or _is_unknown(tc)):
+                    # The coherence gate fires on `is True`: a "yes" string
+                    # would switch it off silently.
+                    errors.append(
+                        f"{where}: recipients[{r_idx}].third_country must be "
+                        f"true, false or 'unknown' (got {tc!r})"
+                    )
             resolved = resolve_recipient(r, vendors)
             if resolved is not None:
                 resolved_recipients.append(resolved)
@@ -917,6 +1064,19 @@ def validate(register_path):
             for r in resolved_recipients
             if isinstance(r, dict) and r.get("third_country") is True
         ]
+        # Each third-country recipient's accepted link tokens: its name, and
+        # its vendor slug when it is a registry reference.
+        tc_tokens = []
+        for raw in recipients if isinstance(recipients, list) else []:
+            res = resolve_recipient(raw, vendors)
+            if isinstance(res, dict) and res.get("third_country") is True:
+                toks = {res.get("name")} if isinstance(res.get("name"), str) else set()
+                if isinstance(raw, dict) and isinstance(raw.get("vendor"), str):
+                    toks.add(raw["vendor"])
+                    ent = vendors.get(raw["vendor"])
+                    if isinstance(ent, dict) and isinstance(ent.get("name"), str):
+                        toks.add(ent["name"])
+                tc_tokens.append((res.get("name", "?"), toks))
         transfers = act.get("transfers", "none")
         transfers_shape_ok = (
             transfers in (None, "none")
@@ -958,7 +1118,25 @@ def validate(register_path):
                             f"— or a non-empty list of these for multi-jurisdiction "
                             f"safeguards (e.g. [sccs, uk-addendum])"
                         )
+                    elif m in UK_ONLY_MECHANISMS and "uk-gdpr" not in juris:
+                        warnings.append(
+                            f"{where}: transfers[{t_idx}] uses {m}, a UK GDPR "
+                            f"instrument, but uk-gdpr is not a declared "
+                            f"jurisdiction — declare uk-gdpr or use the EU "
+                            f"instrument. (Counsel-side flag: not rendered into "
+                            f"the record.)"
+                        )
                     elif m.startswith("art49-"):
+                        if m == "art49-legitimate-interests" \
+                                and _empty(transfer.get("docs")):
+                            # Art. 30(1)(e) / 30(2)(c): for this route the
+                            # record must document the suitable safeguards.
+                            errors.append(
+                                f"{where}: transfers[{t_idx}] relies on the Art. 49(1) "
+                                f"second-subparagraph route (art49-legitimate-interests) — "
+                                f"Art. 30(1)(e)/(2)(c) require documentation of the "
+                                f"suitable safeguards: set docs (or docs: unknown)"
+                            )
                         warnings.append(
                             f"{where}: transfers[{t_idx}] to {transfer.get('destination')!r} relies on "
                             f"an Art. 49 derogation ({m}). Per EDPB Guidelines 2/2018 derogations are "
@@ -987,7 +1165,7 @@ def validate(register_path):
                     # The link must land: a typo'd name would render a
                     # "covers: …" line pointing at nothing.
                     known = set()
-                    for raw in act.get("recipients") or []:
+                    for raw in recipients if isinstance(recipients, list) else []:
                         if isinstance(raw, str):
                             known.add(raw)
                         elif isinstance(raw, dict):
@@ -1005,6 +1183,27 @@ def validate(register_path):
                                 f"no recipients[] entry of this activity (by name "
                                 f"or vendor slug) — fix the link or the list"
                             )
+        # Per-recipient coverage: when every transfer names the recipient(s)
+        # it covers, a third-country recipient no transfer names is an
+        # unrecorded transfer. An unlinked transfer still covers everything
+        # (the link is optional), so registers without links are unaffected.
+        if has_transfers and tc_tokens and all(
+            isinstance(t, dict) and t.get("recipient") is not None for t in transfers
+        ):
+            linked = set()
+            for t in transfers:
+                rcp = t.get("recipient")
+                for x in rcp if isinstance(rcp, list) else [rcp]:
+                    if isinstance(x, str):
+                        linked.add(x)
+            uncovered = [name for name, toks in tc_tokens if not (toks & linked)]
+            if uncovered:
+                contradictions.append(
+                    f"{where}: recipients {uncovered} are flagged third_country "
+                    f"but no transfers entry covers them (every transfer names "
+                    f"its recipient, none names these) — add a transfers entry "
+                    f"per destination (mechanism: unknown if not yet confirmed)"
+                )
         # Mirror of the third-country coherence gate, counsel-side: a transfer
         # entry with no recipient flagged third_country: true usually means a
         # recipient flag was missed (EDPB 05/2021: remote access and

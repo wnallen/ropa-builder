@@ -35,6 +35,57 @@ file and the rule together.
   register remains this skill's recommended accountability practice — recommended by the
   register-keeper, no longer attributed to WP29.
 
+## Pending change: Omnibus IV — Art. 30(5) for small mid-caps (COM(2025) 501, procedure 2025/0130(COD)) — [web search — verify, 2026-10-10]
+
+- Proposed 21 May 2025: extends the Art. 30(5) derogation from under-250 enterprises to small
+  mid-caps (proposal: under 750 staff, turnover up to €150m or balance sheet up to €129m), and
+  narrows the exceptions so that a record is required only where processing is **likely to
+  result in a high risk** — which would supersede the WP29 "alternative triggers / not just a
+  high risk" reading above.
+- Council and Parliament reached a provisional agreement on 9 June 2026. As of 2026-10-10 no
+  formal adoption or Official Journal publication was found, and secondary reporting disagrees
+  on the final thresholds (750/€150m vs 1,000/€200m). It is **not yet law**.
+- The separate Digital Omnibus (COM(2025) 837, 19 Nov 2025) amends other GDPR articles
+  (Arts. 4, 5, 9, 12, 13, 22, 33, 35); no Art. 30 change was found. Still in committee.
+- Skill consequence: apply the current Art. 30(5) text and the WP29 reading. Where an entity
+  could fall in the small mid-cap band, the delivery summary notes that the screen may change
+  on OJ publication. Re-check on publication: replace the WP29 section's operative tests with
+  the adopted text and date. Primary sources to fetch: eur-lex.europa.eu/procedure/EN/2025_130;
+  Council press release of 2026-06-09.
+
+## EU–US Data Privacy Framework status — [web search — verify, 2026-10-10]
+
+- Commission Implementing Decision (EU) 2023/1795 is in force. The General Court dismissed
+  Latombe v Commission (T-553/23) on 3 Sep 2025. The appeal is pending as C-703/25 P (lodged
+  31 Oct 2025; Microsoft admitted as intervener 4 Jun 2026). The first periodic review
+  (COM(2024) 451, 9 Oct 2024) was positive. On 31 Jul 2026 the EDPB asked the Commission to
+  examine the effect of the US Supreme Court's Trump v Slaughter ruling on FTC independence.
+- Skill consequence: `mechanism: dpf` remains a valid slug. Its `docs` should name the
+  recipient's active DPF certification, plus a fallback instrument (commonly SCCs) where the
+  contract has one — the example register models this. Re-verify before relying on `dpf` if
+  C-703/25 P is decided.
+
+## UK Data (Use and Access) Act 2025 (c. 18) — [web search — verify, 2026-10-10]
+
+- Royal Assent 19 Jun 2025. Section 85 and Sch. 7 rewrite UK GDPR Chapter V:
+  - Art. 45 adequacy becomes **Art. 45A "transfers approved by regulations"**;
+  - transfers must meet a **"data protection test"** (protection "not materially lower");
+  - for safeguard transfers, the exporter must act reasonably and proportionately in assessing
+    that test.
+  - Sch. 7 commenced **5 Feb 2026** (SI 2026/82).
+- The IDTA and the UK Addendum remain valid. The ICO's updated transfer guidance (15 Jan 2026)
+  says to keep using the current versions pending revision. No amendment to UK GDPR Art. 30 was
+  found.
+- The ICO became the **Information Commission** on 30 Sep 2026; it still operates as "ICO" and
+  its guidance is unchanged.
+- EU adequacy for the UK was renewed on 19 Dec 2025, running to 27 Dec 2031.
+- Skill consequence:
+  - `idta` / `uk-addendum` stay valid slugs.
+  - On a UK-leg transfer, `adequacy` means UK "approved by regulations" (UK GDPR Art. 45A). The
+    rendered record's generic "Adequacy decision (Art. 45)" label cites the EU article, so name
+    the UK regulations in `docs` for a UK-only leg.
+  - ICO guidance cited below stays current under the Information Commission.
+
 ## EDPB Guidelines 2/2018 on Art. 49 derogations (adopted 25 May 2018) — [fetched — mirror 2026-08-19]
 
 - Derogations "must be interpreted restrictively so that the exception does not become the

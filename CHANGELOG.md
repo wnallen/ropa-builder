@@ -2,6 +2,159 @@
 
 The `## Version` section of `SKILL.md` is canonical; this is the long-form record and does not contradict it.
 
+### v0.13.1
+Tests, CI and legal-currency follow-up to the v0.13.0 audit. No script behaviour changes,
+apart from new `--help` handling in `check_ooxml.py` and `run_regression.py`, and one added
+phrase in the `br-lgpd` overlay note. Schema and exit codes unchanged.
+
+**Regression suite**
+- **Honest summary.** The summary counts the PASS / FAIL / SKIP lines actually printed. Before,
+  it used a hand-kept sum that reported a skipped check as passed ("all of 112 passed" with live
+  parity skipped).
+- **`REQUIRE_LIVE_PARITY=1`.** Turns a skipped live-parity check into a failure.
+- **Message assertions.** Every validator case now asserts the error or warning it is named
+  after (`EXPECT_MSG`). A case expecting a clean pass must draw no error, contradiction or
+  warning. Before, deleting a warning, or firing a different error, still passed.
+- **`run_docs_contract`, six new checks:**
+  - SKILL.md frontmatter is within limits (description ≤ 1024 characters).
+  - SKILL.md's version matches the newest CHANGELOG entry.
+  - Every `--flag` that SKILL.md or README.md gives for a script exists in its `--help`.
+  - Every seed id in the estimate table is a real seed.
+  - `build_ropa.py --role` and `--include-retired` are exercised.
+  - `import_dpia.py --status` and `import_xlsx.py --sheet` are exercised.
+- **`--help`.** `run_regression.py --help` and `check_ooxml.py --help` print usage instead of
+  running the suite or treating `--help` as a filename.
+- Suite 138 → 144.
+
+**CI and dependencies**
+- **Workflow (`.github/workflows/regression.yml`):**
+  - Actions are pinned by commit SHA (checkout v4.4.0, setup-python v5.6.0, setup-node v4.4.0).
+  - Python 3.11 / 3.12 / 3.13 matrix.
+  - `timeout-minutes: 20`, and a concurrency group so a push and its PR don't run twice.
+- **Live-parity job.** A new job checks out `wnallen/dpia-generator`, runs `npm ci`, and runs
+  the suite with `REQUIRE_LIVE_PARITY=1`. The cross-repo contract was never exercised
+  automatically before.
+- **`.github/dependabot.yml`.** Monthly updates for GitHub Actions and pip.
+- **`requirements.txt`.** Each dependency is capped below its next major version.
+- **README.** The dependency lists now include `defusedxml`, and the stated minimum is
+  Python 3.11.
+
+**Legal currency** (`[web search — verify, 2026-10-10]`: primary domains were unreachable from
+the build environment, so each item is corroborated by secondary reporting and must be re-fetched
+before it is quoted)
+- **Omnibus IV (COM(2025) 501).** Would extend Art. 30(5) to small mid-caps and limit it to
+  high-risk processing. Provisionally agreed 9 Jun 2026; not in the OJ as of 2026-10-10.
+  SKILL.md's Art. 30(5) screen and `guidance.md` now say to apply the current text and flag the
+  possible change for small mid-caps.
+- **EU–US DPF.** `guidance.md` records the status: Decision 2023/1795 in force; the General
+  Court dismissed T-553/23 on 3 Sep 2025; appeal C-703/25 P pending.
+- **UK Data (Use and Access) Act 2025.** `guidance.md` records:
+  - Art. 45A "approved by regulations" and the data protection test, commenced 5 Feb 2026;
+  - the IDTA and UK Addendum remain valid;
+  - the ICO became the Information Commission on 30 Sep 2026;
+  - EU adequacy for the UK was renewed to 27 Dec 2031;
+  - the rendered "Adequacy decision (Art. 45)" label cites the EU article, so a UK-only leg
+    names the UK regulations in `docs`.
+- **Brazil.**
+  - The transfer regulation, Resolução CD/ANPD nº 19/2024, is now named; its CCP adoption
+    deadline passed on 23 Aug 2025.
+  - EU–Brazil mutual adequacy (Res. 32/2026; Decision (EU) 2026/179) is recorded.
+  - The `adequacy` slug caveat in `br-lgpd.md` is corrected, along with the registry note.
+- **DPV `eu-gdpr:A49-2`.** `register-schema.md` explains that this IRI is the Art. 49(1)
+  second-subparagraph derogation. DPV labels it "Art 49(2)", confirmed against the w3c/dpv
+  sources. The rendered record never shows that label.
+
+**SKILL.md**
+- The description is trimmed to 936 characters (it was 1021, three under the cap).
+- The missing Step 4 is fixed: "Delivery Summary" is now Step 4.
+- The command snippets list the real `--json`, `--status`, `--prefer`, `--sheet` and
+  `--exit-code` flags.
+
+### v0.13.0
+Audit-fix release from an independent four-part review of the scripts. Schema v1 is tightened:
+a register that relied on one of the loose shapes below now fails validation with a message
+naming the fix. Exit codes unchanged.
+
+**Validator — registers that passed while materially wrong**
+- **Special-category flag typos (HIGH).** Only the exact strings `art9`/`art10` triggered the
+  `special_category_basis` requirement, and nothing validated the value, so `"Art. 9"`, `true` or
+  a misspelt key (`special:`) silently switched the Art. 9/10 check off. `special_category` now
+  takes `art9`, `art10` or `unknown`; data-category mappings take only `name` and
+  `special_category`.
+- **Non-boolean `third_country` (HIGH).** A local recipient's `"yes"` disarmed the
+  transfer-coherence gate, which fires on `is True`. Now true / false / `unknown` only.
+- **Per-recipient transfer coverage (MED).** One transfer covered every third-country recipient.
+  When every transfer names its `recipient`, a third-country recipient no transfer names is now a
+  contradiction (exit 3). Unlinked transfers still cover the activity.
+- **Retention vagueness (MED).** A bare "as long as" flagged event-tied limits ("as long as the
+  employment contract lasts"); "permanently" passed; a review cadence ("reviewed every 12
+  months") counted as a period. All three are fixed.
+- **Art. 49(1) second-subparagraph route (MED).** `art49-legitimate-interests` now requires
+  `docs` (Art. 30(1)(e)/(2)(c)). `idta` / `uk-addendum` without `uk-gdpr` declared draws a
+  counsel-side warning.
+- **Shapes.**
+  - Activity ids must be slugs; `entity` is reserved because it collides with the export's
+    entity node, and an id with a space vanished from the JSON-LD.
+  - `retention`, `dpo` and `representative` reject unknown keys; `dpo` and `representative`
+    strings must be `none` / `not_required` / `unknown`.
+  - `schema_version: true`, non-string activity names and non-string list items
+    (`purposes: [yes]`) fail.
+  - Processors are no longer asked for an Art. 9(2) basis.
+- **Crashes.** `data_categories: true`, `recipients: 5` with a transfer link, and lone-surrogate
+  escapes no longer raise a traceback in validate, build or export.
+
+**Importers**
+- **`import_xlsx.py` memory blow-up (HIGH).** A 5 KB workbook declaring a far cell made openpyxl
+  pad gigabytes of rows. Reading is now streamed and bounded: 256 columns, 20,000 rows, and it
+  stops after 1,000 blank rows.
+- **Merge data loss (HIGH).**
+  - `{vendor: slug}` recipients were replaced by plain entries, losing the registry link and its
+    third-country flag; they are now matched by registry name and kept.
+  - `retention`, `transfers` and `data_categories` merge key by key, so unstated `criteria` and
+    `docs` survive and equal values no longer conflict.
+  - `unknown` comparisons ignore case.
+- **Sheet handling.**
+  - Without `--sheet`, every sheet with an `id` and a `role` column is read.
+  - A `build_ropa.py`-rendered workbook is refused with a clear message.
+  - Two headers mapping to one field are refused (the bare `Activity` → id alias is gone).
+  - Unmapped columns holding data draw a warning.
+  - Rendered-record header suffixes (`— Art. 30(1)(b)`, `(voluntary)`) are normalised.
+- **Smaller importer fixes.**
+  - `--template` writes atomically and refuses existing paths, symlinks and non-template suffixes.
+  - Review dates with trailing text are refused instead of being truncated.
+  - A list id in `--into` fails clean.
+- **`import_dpia.py`.**
+  - With no risk register, `art36` comes only from an EU or UK GDPR declaration. A Kenyan
+    conclusion is not an Art. 36 answer; EU and UK declarations that disagree exit 3.
+  - Re-importing a different DPIA replaces `dpia_ref` whole under `--prefer manifest` and adds
+    nothing under `--prefer register`, so one citation never mixes two assessments.
+  - `--check --json` prints pure JSON.
+  - A register name of `unknown` is filled in rather than treated as a conflict.
+
+**Render / export / diff / seed**
+- **Export (MED).**
+  - JSON-LD keywords and compact IRIs in register mapping keys are neutralised (`@type` →
+    `_type`, `dpv:x` → `dpv_x`); an `@id` inside `retention` had rewritten the entity node.
+  - Entity names in any script keep distinct, byte-capped filenames; every Chinese, Arabic or
+    Thai name used to become `RoPA_Entity_*` and overwrite each other.
+- **Build.**
+  - An xlsx cell over Excel's 32,767-character limit is refused rather than silently truncated.
+  - The workbook renders before the .docx records, so a refusal leaves no half-written set.
+  - `check_ooxml.py` reports unknown encodings and unreadable members instead of crashing, and
+    also catches a UTF-16 DOCTYPE.
+- **`diff_register.py`.**
+  - Lists of mappings are matched by identity, so an inserted recipient no longer reads as
+    every later recipient's third-country flag flipping.
+  - Activities without a string id, and duplicate ids, are reported rather than dropped.
+  - Other top-level keys are diffed.
+  - Absent and null are distinguished (JSON omits an absent side).
+- **`seed.py`.** `--entity-name`, `--entity-contact` and `--jurisdictions` with `--into` are
+  refused rather than silently ignored; `--vendors` alone is refused up front; a list id in
+  `--into` no longer crashes.
+- **Docs.** SKILL.md named the event seed `events-webinars` (its activity id); the seed id is
+  `stakeholder-events`.
+- Suite 112 → 138 (`run_v13`). Every new check fails against v0.12.5.
+
 ### v0.12.5
 Documentation-only release: no script, schema or exit-code change (suite 112/112).
 

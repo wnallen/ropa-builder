@@ -74,8 +74,9 @@ def main():
     ap.add_argument("--into", help="existing register to add the seeds to")
     ap.add_argument("--entity-name")
     ap.add_argument("--entity-contact")
-    ap.add_argument("--jurisdictions", default="eu-gdpr",
-                    help="comma-separated regime codes (default eu-gdpr)")
+    ap.add_argument("--jurisdictions",
+                    help="comma-separated regime codes (default eu-gdpr; new "
+                         "registers only)")
     ap.add_argument("--json", action="store_true", help="machine-readable report")
     args = ap.parse_args()
 
@@ -95,6 +96,18 @@ def main():
         _fail(1, "nothing to instantiate — pass --seeds and/or --vendors (or --list)")
     if not args.out:
         _fail(1, "--out is required")
+    if wanted_vendors and not wanted_seeds and not args.into:
+        # A vendors-only new register has no activities, which never validates.
+        _fail(1, "--vendors alone needs --into (add vendors to an existing "
+                 "register) or --seeds (activities to reference them)")
+    if args.into:
+        ignored = [f for f, v in (("--entity-name", args.entity_name),
+                                  ("--entity-contact", args.entity_contact),
+                                  ("--jurisdictions", args.jurisdictions)) if v]
+        if ignored:
+            _fail(1, f"{', '.join(ignored)} only apply to a new register — with "
+                     f"--into, edit the existing register's entity/jurisdictions "
+                     f"instead")
     unknown = [s for s in wanted_seeds if s not in seed_map]
     if unknown:
         _fail(1, f"unknown seed id(s) {unknown} — run --list")
@@ -117,7 +130,8 @@ def main():
     else:
         reg = {
             "schema_version": 1,
-            "jurisdictions": [c.strip() for c in args.jurisdictions.split(",") if c.strip()],
+            "jurisdictions": [c.strip() for c in (args.jurisdictions or "eu-gdpr").split(",")
+                              if c.strip()],
             "entity": {
                 "name": args.entity_name or "unknown",
                 "contact": args.entity_contact or "unknown",
@@ -127,7 +141,10 @@ def main():
             "activities": [],
         }
 
-    existing_ids = {a.get("id") for a in reg["activities"] if isinstance(a, dict)}
+    # String ids only: a malformed id (a list) is unhashable; the validation
+    # of the written result reports it.
+    existing_ids = {a.get("id") for a in reg["activities"]
+                    if isinstance(a, dict) and isinstance(a.get("id"), str)}
     added = []
     for sid in wanted_seeds:
         act = copy.deepcopy(seed_map[sid]["activity"])

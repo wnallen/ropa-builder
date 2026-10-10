@@ -21,7 +21,7 @@ and signs them.
 ## Quick start
 
 ```bash
-pip install -r requirements.txt        # PyYAML + python-docx
+pip install -r requirements.txt        # PyYAML, python-docx, openpyxl, defusedxml (Python 3.11+)
 
 # validate a register (exit 0 = renderable; gaps listed as open questions)
 python3 scripts/validate_register.py register-acme.yaml
@@ -83,8 +83,8 @@ example value with your facts or the explicit value `unknown`.
 - `scripts/seed.py` — instantiates activity seeds and vendor seeds into a validated register (`--list`, `--seeds`, `--vendors`, `--into`) so the agent never reads the libraries to copy entries out
 - `scripts/check_ooxml.py` — stdlib well-formedness check of every XML part in a .docx/.xlsx; the builder's fallback wherever the full OOXML validator is absent (CI), so validation never skips
 - `CHANGELOG.md` — long-form release record (`SKILL.md` § Version is canonical)
-- `scripts/run_regression.py` — 112-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
-- `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl)
+- `scripts/run_regression.py` — 144-check regression suite (run by CI on every push/PR via `.github/workflows/regression.yml`)
+- `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl, defusedxml), capped below the next major
 
 ## Security posture
 
@@ -104,7 +104,7 @@ is vendored repo content loaded through the same hardened loader, and the JSON-L
 plain JSON with no register-derived paths (its written file must re-load or the export exits 2).
 Vendor pages, Open Terms Archive snapshots and privacy notices are consulted at authoring/update
 time only and are untrusted content throughout. Dependencies: PyYAML,
-python-docx and openpyxl from the standard index, stdlib otherwise.
+python-docx, openpyxl and defusedxml from the standard index, stdlib otherwise.
 
 ## Changelog
 

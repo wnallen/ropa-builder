@@ -34,7 +34,7 @@ from docx.shared import Cm, Pt
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_register import (  # noqa: E402
     validate, _is_unknown, REGIMES, resolve_recipient, covers_labels,
-    write_bytes_atomic, RegisterInputError,
+    write_bytes_atomic, RegisterInputError, entity_slug as make_entity_slug,
 )
 
 DRAFT_NOTICE = "AI-generated draft (ropa-builder) — for DPO review; not legal advice"
@@ -425,8 +425,22 @@ def _gap_relevant(gap, reg, act_ids):
 
 XLSX_COMMON_HEAD = ["Activity id", "Name", "Role", "Status"]
 
+XLSX_CELL_MAX = 32767
+
+
 def _xrow(values):
-    return list(values)
+    values = list(values)
+    # Excel's cell limit. openpyxl truncates a longer string as it is assigned,
+    # without a word, so the reopen check would pass on a record that lost
+    # content: refuse instead.
+    for v in values:
+        if isinstance(v, str) and len(v) > XLSX_CELL_MAX:
+            print(f"ERROR: an xlsx cell would hold {len(v)} characters (Excel's "
+                  f"limit is {XLSX_CELL_MAX}), starting {v[:60]!r} — shorten the "
+                  f"field or reference the document that carries it; the .docx "
+                  f"has no such limit (--format docx)", file=sys.stderr)
+            sys.exit(1)
+    return values
 
 
 def _harden_formulas(wb):
@@ -654,7 +668,7 @@ def main():
         print(f"ERROR: cannot use --outdir {outdir}: {exc}", file=sys.stderr)
         sys.exit(1)
     # Capped: a long entity name must not push the filename past the OS limit.
-    entity_slug = (re.sub(r"[^A-Za-z0-9]+", "_", str(reg["entity"]["name"])).strip("_") or "Entity")[:80]
+    entity_slug = make_entity_slug(reg["entity"]["name"])
     today = datetime.date.today().isoformat()
 
     acts = reg["activities"]
@@ -688,20 +702,24 @@ def main():
         sys.exit(1)
 
     written = []
-    if args.format in ("docx", "both"):
-        for role_label, role_acts in role_sets:
-            path = outdir / f"RoPA_{entity_slug}_{role_label}_{today}.docx"
-            if path.exists():
-                print(f"note: overwriting existing {path.name}")
-            render_record(reg, role_label, role_acts, gaps, path)
-            written.append(path)
-        run_docx_validator(written, args.validator, args.no_validate)
+    # The workbook renders first: it is the format that can refuse the input
+    # (Excel's cell limit), so a refusal leaves no half-written record set.
     if args.format in ("xlsx", "both"):
         path = outdir / f"RoPA_{entity_slug}_{today}.xlsx"
         if path.exists():
             print(f"note: overwriting existing {path.name}")
         render_xlsx(reg, role_sets, gaps, path)
         written.append(path)
+    if args.format in ("docx", "both"):
+        docs = []
+        for role_label, role_acts in role_sets:
+            path = outdir / f"RoPA_{entity_slug}_{role_label}_{today}.docx"
+            if path.exists():
+                print(f"note: overwriting existing {path.name}")
+            render_record(reg, role_label, role_acts, gaps, path)
+            docs.append(path)
+        run_docx_validator(docs, args.validator, args.no_validate)
+        written.extend(docs)
     for f in written:
         print(f"wrote {f}")
 
