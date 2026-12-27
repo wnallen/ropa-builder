@@ -297,7 +297,7 @@ The scripts' hardening invariants (safe YAML loader with alias and duplicate-key
 5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
 runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
 them when modifying the scripts, and extend the suite with any new one. Run
-`python3 scripts/run_regression.py` (144 named checks; CI runs it on every push and pull request
+`python3 scripts/run_regression.py` (149 named checks; CI runs it on every push and pull request, and weekly,
 via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
 docx OOXML check never skips: where the full validator is absent the builder runs the bundled
 `scripts/check_ooxml.py` well-formedness check instead.
@@ -315,10 +315,17 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.13.1**. `CHANGELOG.md` is the long-form record of every
+Canonical version: **v0.13.2**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.13.2** — `import_dpia.py` realigned with dpia-generator v5.0.0.
+  - Null residual scores fall back to the inherent ones. The derived filename takes initials
+    from the title proper only, caps the system name at 80 characters, falls back to
+    `Document` for a name with no Latin letters or digits, and uses the screening tier's
+    default title (`DSA_`). An unknown `tier` is refused (exit 1).
+  - A list or mapping `schema_version` is a validation error, not a traceback.
+  - Manifest snapshot refreshed (26 → 53); CI also runs weekly and on demand. Suite 144 → 149.
 - **v0.13.1** — tests, CI and legal-currency follow-up.
   - The suite counts what actually ran, and a skipped check is no longer reported as passed.
     Validator cases assert the message they are named after. New checks tie SKILL.md and

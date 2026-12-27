@@ -4,6 +4,12 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # The live-parity job tracks another repository's default branch, so main
+  # can go red with no push here. A weekly run surfaces that drift; a manual
+  # run re-checks on demand.
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
 
 # The suite only reads the repo; never grant the default token more than that.
 permissions:

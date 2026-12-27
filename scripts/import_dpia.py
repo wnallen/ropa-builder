@@ -70,6 +70,11 @@ MATRIX = {
     "Low":    {"Low": "Low",    "Medium": "Low",    "High": "Medium"},
 }
 DEFAULT_DOC_TITLE = "DATA PROTECTION IMPACT ASSESSMENT"
+# Output tiers (builder v5.0) and the default title each one carries. Keep in
+# lockstep with that skill's build_dpia.js TIERS: a screening memo ships under
+# its own title, so its default filename prefix is DSA_, not DPIA_.
+TIER_DOC_TITLES = {"screening": "DPIA SCREENING ASSESSMENT",
+                   "standard": None, "full": None}
 # Regimes whose prior-consultation answer the DPIA builder derives from the
 # risk register (its REGIMES entries with a derive function). Keep in lockstep
 # with that skill's build_dpia.js REGIMES. Every one declared in the manifest
@@ -120,20 +125,31 @@ def derive_from_manifest(manifest, screen=None):
     if not is_iso_date(date):
         _fail(1, f'manifest "date" must be a real YYYY-MM-DD calendar date (got {date!r})')
 
+    tier = manifest.get("tier")
+    if tier is not None and not (isinstance(tier, str) and tier in TIER_DOC_TITLES):
+        _fail(1, f'manifest "tier" must be {"|".join(TIER_DOC_TITLES)} (got {tier!r})')
+
     # Filename: mirror the builder — outputFilename basename when usable, else
-    # <docTitle initials, capped at 8>_<sanitized systemName>_<date>.docx.
+    # <title initials, capped at 8>_<sanitized systemName, capped at 80>_<date>.docx.
     named = manifest.get("outputFilename")
     named = os.path.basename(named) if isinstance(named, str) and named else ""
-    # The builder (v4.4.3) only honours a plain .docx name: no control or bidi
+    # The builder (since v4.4.3) only honours a plain .docx name: no control or bidi
     # characters, not a dotfile; anything else falls back to the default.
     if not re.match(r"^[^\x00-\x1f‎‏‪-‮⁦-⁩.]"
                     r"[^\x00-\x1f‎‏‪-‮⁦-⁩]*\.docx$",
                     named, re.IGNORECASE):
         named = ""
     if not named:
-        title = manifest.get("docTitle") or DEFAULT_DOC_TITLE
-        prefix = "".join(w[0] for w in re.findall(r"[A-Za-z]+", str(title))).upper()[:8] or "DPIA"
-        safe = re.sub(r"[^A-Za-z0-9]+", "_", system).strip("_")
+        title = str(manifest.get("docTitle") or TIER_DOC_TITLES.get(tier)
+                    or DEFAULT_DOC_TITLE)
+        # Only the title proper counts: a parenthetical, or a subtitle after
+        # a dash or colon ("... (DPIA) — Quebec Law 25"), adds no initials.
+        proper = re.split(r"\s[—–-]\s|:", re.sub(r"\([^)]*\)", "", title))[0]
+        prefix = "".join(w[0] for w in re.findall(r"[A-Za-z]+", proper)).upper()[:8] or "DPIA"
+        # One leading and one trailing underscore go, then the 80-character
+        # cap; a name with no Latin letters or digits falls back to "Document".
+        safe = re.sub(r"^_|_$", "", re.sub(r"[^A-Za-z0-9]+", "_", system))[:80] \
+            or "Document"
         named = f"{prefix}_{safe}_{date}.docx"
 
     # Risk register: derive each row's residual (and post-mitigation) rating
@@ -152,12 +168,14 @@ def derive_from_manifest(manifest, screen=None):
                     _fail(1, "riskRegister rows must be objects")
                 rid = str(r.get("id") or f"R{i + 1}")  # the builder's default id
                 ctx = f"risk {rid}"
-                # Residual scores default to the inherent ones when absent,
-                # exactly as the builder resolves them.
-                rl = _norm_level(r["residualLikelihood"] if "residualLikelihood" in r
-                                 else r.get("likelihood"), "residualLikelihood", ctx)
-                rs = _norm_level(r["residualSeverity"] if "residualSeverity" in r
-                                 else r.get("severity"), "residualSeverity", ctx)
+                # Residual scores default to the inherent ones when absent
+                # or null, exactly as the builder resolves them.
+                rl = r.get("residualLikelihood")
+                rs = r.get("residualSeverity")
+                rl = _norm_level(r.get("likelihood") if rl is None else rl,
+                                 "residualLikelihood", ctx)
+                rs = _norm_level(r.get("severity") if rs is None else rs,
+                                 "residualSeverity", ctx)
                 has_ml = r.get("mitigatedLikelihood") is not None
                 has_ms = r.get("mitigatedSeverity") is not None
                 if has_ml != has_ms:

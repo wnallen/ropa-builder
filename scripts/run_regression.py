@@ -84,6 +84,10 @@ def m_int_id(reg):
     reg["activities"][0]["id"] = 1
 
 
+def m_list_schema_version(reg):
+    reg["schema_version"] = [1]
+
+
 def m_list_role(reg):
     reg["activities"][0]["role"] = ["controller"]
 
@@ -270,6 +274,7 @@ CASES = [
     ("blank-dpo-rejected", m_blank_dpo, [], 1),
     ("boolean-representative-rejected", m_bool_representative, [], 1),
     ("integer-id-rejected", m_int_id, [], 1),
+    ("list-schema-version-rejected-cleanly", m_list_schema_version, [], 1),
     ("list-role-rejected-cleanly", m_list_role, [], 1),
     ("list-status-rejected-cleanly", m_list_status, [], 1),
     ("list-jurisdiction-rejected-cleanly", m_list_jurisdiction, [], 1),
@@ -315,6 +320,7 @@ EXPECT_MSG = {
     "blank-dpo-rejected": "entity.dpo must be present and non-empty",
     "boolean-representative-rejected": "entity.representative must be a mapping",
     "integer-id-rejected": "id must be a string",
+    "list-schema-version-rejected-cleanly": "schema_version must be one of",
     "list-role-rejected-cleanly": "role must be one of",
     "list-status-rejected-cleanly": "status must be one of",
     "list-jurisdiction-rejected-cleanly": "must be a regime code string",
@@ -979,6 +985,59 @@ def run_dpia_contract(tmp):
     check("import-quebec-code-maps-to-register",
           proc.returncode == 0 and not any("ca-qc" in w for w in warns),
           proc.stdout, proc.stderr)
+
+    # Builder v4.5-v5.0 rules, pinned here so they hold without the live
+    # check. Null residual scores mean "same as inherent", like absent ones.
+    m = _manifest()
+    for r in m["blocks"][0]["rows"]:
+        r["residualLikelihood"] = None
+        r["residualSeverity"] = None
+    proc = imp(write("nullres", m), EXAMPLE, "x", tmp / "dc-o.yaml")
+    ref = ref_of(proc)
+    check("import-null-residual-defaults-to-inherent",
+          proc.returncode == 0 and ref.get("art36") is True
+          and "1 High (R1)" in ref.get("residual_summary", ""),
+          proc.stdout, proc.stderr)
+
+    # Filename prefix: only the title proper gives initials (no parenthetical,
+    # no subtitle after a dash or colon); a system name with no Latin letters
+    # or digits becomes "Document"; a long one is capped at 80 characters.
+    def named(**over):
+        m = _manifest(**over)
+        return ref_of(imp(write("fname", m), EXAMPLE, "x",
+                          tmp / "dc-o.yaml")).get("file")
+
+    title = "DATA PROTECTION IMPACT ASSESSMENT (DPIA) \u2014 Quebec Law 25"
+    got = [named(docTitle=title, systemName="\u8a55\u4fa1\u30b7\u30b9\u30c6\u30e0"),
+           named(docTitle="Privacy Assessment: Draft Two", systemName="HR Suite"),
+           named(systemName="A" * 90 + " tail")]
+    check("import-filename-title-proper-and-name-fallback",
+          got == ["DPIA_Document_2026-07-25.docx",
+                  "PA_HR_Suite_2026-07-25.docx",
+                  f"DPIA_{'A' * 80}_2026-07-25.docx"], got)
+
+    # A screening-tier memo carries its own default title, so it ships as
+    # DSA_; an explicit docTitle still wins, and the other tiers keep DPIA_.
+    low = [{"type": "riskRegister", "rows": [
+        {"id": "R1", "risk": "x", "likelihood": "Low", "severity": "Low"}]}]
+    got = [named(tier="screening", art36=False, blocks=low),
+           named(tier="screening", art36=False, blocks=low,
+                 docTitle="Data Protection Assessment"),
+           named(tier="standard"), named(tier="full"), named(tier=None)]
+    check("import-tier-sets-default-filename-prefix",
+          got == ["DSA_BioTime_Pro_T_A_2026-07-25.docx",
+                  "DPA_BioTime_Pro_T_A_2026-07-25.docx"]
+          + ["DPIA_BioTime_Pro_T_A_2026-07-25.docx"] * 3, got)
+
+    # The builder refuses an unknown tier; so does the importer, cleanly.
+    bad_tiers = []
+    for t in ("jumbo", ["screening"], 3):
+        proc = imp(write("badtier", _manifest(tier=t)), EXAMPLE, "x",
+                   tmp / "dc-tier.yaml")
+        if proc.returncode != 1 or '"tier" must be' not in proc.stderr \
+                or "Traceback" in proc.stderr or (tmp / "dc-tier.yaml").exists():
+            bad_tiers.append(f"{t!r}: exit {proc.returncode}\n{proc.stderr}")
+    check("import-unknown-tier-rejected", not bad_tiers, "\n".join(bad_tiers))
 
     # Live parity: run the other repo's current fixtures through its builder;
     # every one it accepts must import, under the same output filename.
