@@ -53,7 +53,7 @@ file and the rule together.
   the adopted text and date. Primary sources to fetch: eur-lex.europa.eu/procedure/EN/2025_130;
   Council press release of 2026-06-09.
 
-## EU–US Data Privacy Framework status — [web search — verify, 2026-10-10]
+## EU–US Data Privacy Framework status — [web search — verify, 2026-10-10] (edpb.europa.eu, the EDPB letter read 2026-12-27)
 
 - Commission Implementing Decision (EU) 2023/1795 is in force. The General Court dismissed
   Latombe v Commission (T-553/23) on 3 Sep 2025. The appeal is pending as C-703/25 P (lodged
@@ -65,7 +65,7 @@ file and the rule together.
   contract has one — the example register models this. Re-verify before relying on `dpf` if
   C-703/25 P is decided.
 
-## UK Data (Use and Access) Act 2025 (c. 18) — [web search — verify, 2026-10-10]
+## UK Data (Use and Access) Act 2025 (c. 18) — [web search — verify, 2026-10-10] (legislation.gov.uk, the Act, Sch. 7 and SI 2026/82 read 2026-12-27)
 
 - Royal Assent 19 Jun 2025. Section 85 and Sch. 7 rewrite UK GDPR Chapter V:
   - Art. 45 adequacy becomes **Art. 45A "transfers approved by regulations"**;
