@@ -202,9 +202,10 @@ any SaaS or sustained business processing; where it partially applies, the duty 
 triggering activities. Keeping the full register remains this skill's recommended accountability
 practice (the paper itself calls the record "a very useful means" — its express encouragement is
 aimed at supervisory authorities, so never attribute the recommendation to WP29). Pending change:
-Omnibus IV would extend the derogation to small mid-caps and limit it to high-risk processing. As of
-2026-10-10 it is provisionally agreed but not in the OJ, so apply the current text and flag the
-possible change for small mid-caps (`references/guidance.md`).
+Omnibus IV would widen the derogation to larger companies and require a record only for high-risk
+processing. Adoption in December 2026 is reported but not verified, and OJ publication was not found
+as of 2026-12-27. Apply the current text, flag the possible change for any entity under 1,000
+employees, and tell the user to check EUR-Lex for publication (`references/guidance.md`).
 
 **Transfer characterization (EDPB Guidelines 05/2021):** flag `third_country: true` on the 05/2021
 cumulative criteria — remote access from a third country or third-country cloud storage counts;
@@ -315,10 +316,13 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.13.2**. `CHANGELOG.md` is the long-form record of every
+Canonical version: **v0.13.3**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.13.3** — publication release: MIT `LICENSE`, `SECURITY.md`, a README note on what law has
+  been verified, and a caveat that Omnibus IV adoption is reported but not verified. No script,
+  schema or exit-code change.
 - **v0.13.2** — `import_dpia.py` realigned with dpia-generator v5.0.0.
   - Null residual scores fall back to the inherent ones. The derived filename takes initials
     from the title proper only, caps the system name at 80 characters, falls back to

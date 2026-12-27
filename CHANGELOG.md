@@ -2,6 +2,16 @@
 
 The `## Version` section of `SKILL.md` is canonical; this is the long-form record and does not contradict it.
 
+### v0.13.3
+Publication release. No script, schema or exit-code change.
+
+- **`LICENSE`:** MIT. The vendored DPV snapshot in `references/dpv/` stays CC BY 4.0.
+- **`SECURITY.md`:** private reporting route and what is in scope.
+- **README:** "Legal currency" says which legal statements have been checked; "License" added.
+- **Omnibus IV (Art. 30(5)):** `references/guidance.md` and `SKILL.md` now say that adoption in
+  December 2026 is reported but not verified. The skill still applies the current text, and flags
+  the possible change for any entity under 1,000 employees.
+
 ### v0.13.2
 `import_dpia.py` realigned with the dpia-generator builder at v5.0.0 (`b0eee08`). `main`
 had drifted: the live-parity check failed on four upstream fixtures. Schema and exit codes
