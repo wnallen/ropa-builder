@@ -54,6 +54,7 @@ example value with your facts or the explicit value `unknown`.
 ## Layout
 
 - `SKILL.md` — workflow, gates, delivery format
+- `references/currency-log.md` — maintenance record of currency passes; not read during a skill run.
 - `references/register-schema.md` — schema v1 field reference, exit codes, DPIA mapping table
 - `references/example-register.yaml` — synthetic scaffold (also the regression baseline)
 - `references/jurisdictions/` — overlay modules on a fixed skeleton, one per regime with a RoPA
