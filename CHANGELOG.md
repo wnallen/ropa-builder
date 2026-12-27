@@ -2,6 +2,36 @@
 
 The `## Version` section of `SKILL.md` is canonical; this is the long-form record and does not contradict it.
 
+### v0.13.2
+`import_dpia.py` realigned with the dpia-generator builder at v5.0.0 (`b0eee08`). `main`
+had drifted: the live-parity check failed on four upstream fixtures. Schema and exit codes
+unchanged.
+
+**`import_dpia.py`**
+- **Null residual scores.** `residualLikelihood: null` and `residualSeverity: null` mean
+  "same as inherent", as absent ones already did. Before, the import was refused (exit 1).
+- **Derived filename (`dpia_ref.file`)** follows the builder again:
+  - Initials come from the title proper only. A parenthetical, or a subtitle after a dash or
+    colon, adds none (`... (DPIA) — Quebec Law 25` gives `DPIA_`, not `DPIADQL_`).
+  - A system name with no Latin letters or digits becomes `Document`. Before, the segment was
+    empty (`DPIA__<date>.docx`).
+  - The system-name segment is capped at 80 characters.
+  - A `tier: screening` manifest with no `docTitle` takes the tier's default title, so the
+    file is `DSA_...`.
+- **`tier`** must be `screening`, `standard` or `full` when present; anything else is
+  refused (exit 1), as the builder refuses it.
+
+**`validate_register.py`**
+- A list or mapping `schema_version` is reported as a validation error. Before, it raised a
+  `TypeError` traceback in the validator, the renderer and the exporter.
+
+**Tests and CI**
+- Manifest snapshot refreshed from v4.4.2 to v5.0.0: 26 → 53 builder-accepted fixtures.
+- Five new checks: null residuals, title-proper and name fallback, tier prefix, unknown
+  tier, list `schema_version`. Suite 144 → 149.
+- The workflow also runs weekly (Mondays 06:23 UTC) and on manual dispatch. The live-parity
+  job follows another repository's default branch, so `main` could go red with no push here.
+
 ### v0.13.1
 Tests, CI and legal-currency follow-up to the v0.13.0 audit. No script behaviour changes,
 apart from new `--help` handling in `check_ooxml.py` and `run_regression.py`, and one added

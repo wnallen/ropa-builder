@@ -629,7 +629,7 @@ def validate(register_path):
         return errors, [], [], [], reg
 
     sv = reg.get("schema_version")
-    if isinstance(sv, bool) or sv not in SCHEMA_VERSIONS:
+    if isinstance(sv, (bool, list, dict)) or sv not in SCHEMA_VERSIONS:
         errors.append(
             f"schema_version must be one of {sorted(SCHEMA_VERSIONS)} "
             f"(got {reg.get('schema_version')!r})"
