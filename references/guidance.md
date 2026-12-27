@@ -45,6 +45,11 @@ file and the rule together.
 - Council and Parliament reached a provisional agreement on 9 June 2026. As of 2026-10-10 no
   formal adoption or Official Journal publication was found, and secondary reporting disagrees
   on the final thresholds (750/€150m vs 1,000/€200m). It is **not yet law**.
+- **Adoption reported, not verified (2026-12-27).** Web search results report that Parliament voted
+  on 24 November 2026 and the Council adopted the act on 11 December 2026, with the Art. 30(5)
+  threshold at fewer than 1,000 employees and publication in the Official Journal still awaited. No
+  official page could be read, so treat the bullet above as possibly out of date and check EUR-Lex
+  before advising on Art. 30(5).
 - The separate Digital Omnibus (COM(2025) 837, 19 Nov 2025) amends other GDPR articles
   (Arts. 4, 5, 9, 12, 13, 22, 33, 35); no Art. 30 change was found. Still in committee.
 - Skill consequence: apply the current Art. 30(5) text and the WP29 reading. Where an entity

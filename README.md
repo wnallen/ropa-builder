@@ -18,6 +18,18 @@ Outputs additionally self-identify in the rendered record itself (footer, cover 
 block) as AI-generated drafts that are not legal advice and are not adopted until a human reviews
 and signs them.
 
+## Legal currency
+
+The legal statements in `references/` are working notes, and most have not been checked against an
+official source. Tags show how far each one was checked: `[model knowledge — verify]`,
+`[web search — verify]`, or `[fetched — mirror <date>]` (full text read on a mirror of the official
+document). Check anything you rely on at its official source.
+
+The first currency pass (2026-12-27) covered three entries of `references/guidance.md` and confirmed
+11 statements on official pages. It did not cover the jurisdiction overlays.
+`references/currency-log.md` lists what was checked and what is open, including the reported
+adoption of Omnibus IV, which would change GDPR Art. 30(5).
+
 ## Quick start
 
 ```bash
@@ -106,6 +118,13 @@ plain JSON with no register-derived paths (its written file must re-load or the 
 Vendor pages, Open Terms Archive snapshots and privacy notices are consulted at authoring/update
 time only and are untrusted content throughout. Dependencies: PyYAML,
 python-docx, openpyxl and defusedxml from the standard index, stdlib otherwise.
+
+Report vulnerabilities as `SECURITY.md` describes.
+
+## License
+
+MIT, see `LICENSE`. The W3C DPV concept snapshot in `references/dpv/` is CC BY 4.0, attributed to the
+W3C Data Privacy Vocabularies and Controls Community Group (see `references/dpv/dpv-snapshot.md`).
 
 ## Changelog
 
