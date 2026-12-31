@@ -2,6 +2,18 @@
 
 The `## Version` section of `SKILL.md` is canonical; this is the long-form record and does not contradict it.
 
+### v0.14.1
+Currency-pass evidence. No change to the skill's behaviour, schema or exit codes.
+
+- **`scripts/check_currency_evidence.py`** (new): re-checks each ledger in `references/currency-ledger/`
+  against the fetch results committed beside it in `<date>.fetched/` — checksums, a save for every URL,
+  every quoted passage found in page text, and an official host on every VERIFIED or WORDING row.
+  `--import` copies a pass's saves in: official pages whole, other publishers' pages by URL and
+  checksum only.
+- **`references/currency-ledger/NO-EVIDENCE`** lists the two ledgers whose saves were not kept.
+- **CI** runs the check as its own step; the regression suite gains ten cases for it (149 → 159).
+- **`CLAUDE.md`** (new): the repo's test command and how a currency pass is run here.
+
 ### v0.14.0
 Currency pass of 2026-12-31. No schema or exit-code change. Sources and quotes are in
 `references/currency-ledger/2026-12-31.jsonl`.

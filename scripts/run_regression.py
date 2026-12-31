@@ -8,6 +8,7 @@ Run from the skill root:  python3 scripts/run_regression.py
 
 import copy
 import datetime
+import json
 import subprocess
 import sys
 import tempfile
@@ -2446,6 +2447,108 @@ def run_v13(tmp):
     return ok
 
 
+def run_currency_evidence(tmp):
+    """v0.14.1: scripts/check_currency_evidence.py re-checks a pass's ledger
+    against the fetch results committed beside it. Each case builds a small
+    ledger and evidence folder and expects the named verdict."""
+    ok = True
+
+    def check(name, passed, *streams):
+        nonlocal ok
+        print(f"{'PASS' if passed else 'FAIL'}  {name}")
+        if not passed:
+            for s in streams:
+                sys.stderr.write(str(s))
+            ok = False
+
+    script = str(ROOT / "scripts" / "check_currency_evidence.py")
+    official = "https://www.legislation.gov.uk/example/section/1"
+    secondary = "https://lawfirm.example.com/alert"
+    page = ("URL: " + official + "\nFetched (HTTP 200 OK).\n<fetched-web-content>\n"
+            "The duty does not apply to an enterprise employing fewer than 250 persons.\n"
+            "[The verbatim page text stops here; a summary follows]\n"
+            "The summary says the threshold is 999 persons.\n</fetched-web-content>\n")
+    alert = "URL: " + secondary + "\nThe firm reports the same threshold of 250 persons.\n"
+
+    def row(outcome, urls, quote):
+        return json.dumps({"file": "references/guidance.md", "line": 1, "claim": "c",
+                           "outcome": outcome, "urls": urls, "quote": quote,
+                           "edit": False, "note": ""})
+
+    def build(name, rows, saves, exempt=""):
+        """saves: {file name: text}. Imports them the way a pass does."""
+        root = tmp / ("evidence-" + name)
+        ldir = root / "references" / "currency-ledger"
+        ldir.mkdir(parents=True)
+        (ldir / "2020-01-01.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+        if exempt:
+            (ldir / "NO-EVIDENCE").write_text(exempt + "\n", encoding="utf-8")
+        if saves is not None:
+            fetched = root / "fetched"
+            fetched.mkdir()
+            for fn, text in saves.items():
+                (fetched / fn).write_text(text, encoding="utf-8")
+            r = subprocess.run([sys.executable, script, "--import", str(fetched),
+                                "2020-01-01", str(root)], capture_output=True, text=True)
+            assert r.returncode == 0, r.stdout + r.stderr
+        return root
+
+    def verdict(root):
+        r = subprocess.run([sys.executable, script, str(root)], capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    good = [row("VERIFIED", [official], "employing fewer than 250 persons"),
+            row("NOT CHECKED", [], "")]
+    root = build("clean", good, {"001.txt": page})
+    code, out = verdict(root)
+    check("evidence-clean-ledger-passes", code == 0 and "1 re-checked" in out, out)
+
+    folder = root / "references" / "currency-ledger" / "2020-01-01.fetched"
+    with open(folder / "001.txt", "a", encoding="utf-8") as f:
+        f.write("edited\n")
+    code, out = verdict(root)
+    check("evidence-edited-save-fails", code == 1 and "was changed after" in out, out)
+
+    root = build("misquote", [row("VERIFIED", [official], "employing fewer than 500 persons")],
+                 {"001.txt": page})
+    code, out = verdict(root)
+    check("evidence-quote-not-in-save-fails", code == 1 and "not found in its saves" in out, out)
+
+    root = build("summary", [row("VERIFIED", [official], "threshold is 999 persons")],
+                 {"001.txt": page})
+    code, out = verdict(root)
+    check("evidence-quote-from-tool-summary-fails", code == 1 and "not found in its saves" in out, out)
+
+    root = build("nosave", [row("VERIFIED", [official, "https://www.legislation.gov.uk/other"],
+                                "employing fewer than 250 persons")], {"001.txt": page})
+    code, out = verdict(root)
+    check("evidence-url-without-save-fails", code == 1 and "no saved fetch" in out, out)
+
+    root = build("secondary-verified", [row("VERIFIED", [secondary], "threshold of 250 persons")],
+                 {"001.txt": alert})
+    code, out = verdict(root)
+    check("evidence-verified-needs-official-host", code == 1 and "cites no official host" in out, out)
+
+    root = build("withheld", [row("CORROBORATED", [secondary], "threshold of 250 persons")],
+                 {"001.txt": alert})
+    code, out = verdict(root)
+    kept = (root / "references" / "currency-ledger" / "2020-01-01.fetched" / "001.txt").exists()
+    check("evidence-secondary-save-kept-by-checksum-only",
+          code == 0 and not kept and "1 not re-checkable" in out, out)
+
+    root = build("missing", good, None)
+    code, out = verdict(root)
+    check("evidence-ledger-without-folder-fails", code == 1 and "no evidence folder" in out, out)
+
+    root = build("exempt", good, None, exempt="2020-01-01.jsonl")
+    code, out = verdict(root)
+    check("evidence-listed-legacy-ledger-passes", code == 0 and "no evidence committed" in out, out)
+
+    r = subprocess.run([sys.executable, script, str(ROOT)], capture_output=True, text=True)
+    check("evidence-repo-ledgers-pass", r.returncode == 0, r.stdout, r.stderr)
+    return ok
+
+
 def run_docs_contract(tmp):
     """The docs are part of the skill: SKILL.md drives the agent, so a flag or
     seed id it names that the scripts do not know breaks a documented flow
@@ -2634,6 +2737,8 @@ def main():
         if not run_v13(tmp):
             failures += 1
         if not run_docs_contract(tmp):
+            failures += 1
+        if not run_currency_evidence(tmp):
             failures += 1
     sys.stdout = tally.stream
     c = tally.counts
