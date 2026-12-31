@@ -17,7 +17,7 @@ delivery summary must say. Read it before intake and again before delivery on an
 
 - **Lei nº 13.709/2018 (LGPD), Art. 37:** the controller **and the operator** (processor) shall
   keep records of the personal data processing operations they carry out, **especially when based
-  on legitimate interest**. `[web search — verify]` (duty text corroborated 2026-08-10)
+  on legitimate interest**. `[official publication]` (planalto.gov.br, Art. 37 read 2026-12-31)
 - No enumerated content list: Art. 37 does not itemize fields the way Art. 30(1)/(2) does. The
   GDPR-spine field set satisfies it with room to spare — **produce the full spine; nothing in it
   is surplus for Brazil.**
@@ -59,7 +59,7 @@ record less.
   - **EU–Brazil mutual adequacy:** the EU/EEA is adequate for Brazil under **Resolução CD/ANPD
     nº 32/2026 (26 Jan 2026)**, which excludes public-security, defence and criminal-investigation
     transfers. Brazil is adequate for the EU under **Commission Implementing Decision (EU)
-    2026/179** (in force 28 Jan 2026). `[web search — verify, 2026-10-10]`
+    2026/179** (adopted 26 January 2026, effective on notification the same day; OJ L, 28.1.2026). `[web search — verify, 2026-10-10]`
 - **Mechanism-slug caveat (hard rule):** the YAML `mechanism` vocabulary is GDPR-shaped.
   - `sccs`: for a Brazil-leg transfer it denotes the **Brazilian** CCPs only if they were
     executed as such. Name the actual instrument in the transfer's `docs` field.
@@ -74,7 +74,7 @@ record less.
 Producible on regulatory demand: the ANPD may request records (and may order an RIPD under
 Art. 38 — a different document; keep risk analysis in the DPIA/RIPD, never in this record). No
 filing, no consultation mechanism. Sanctions context: fines up to 2% of Brazil-sourced revenue
-capped at R$50M per infraction. UNVERIFIED. Portuguese-language delivery may be expected on an
+capped at R$50M per infraction. `[official publication]` (planalto.gov.br, Arts. 38 and 52 read 2026-12-31) Portuguese-language delivery may be expected on an
 ANPD demand; record translation status in the delivery summary where relevant.
 
 ## 7. Divergence that changes the record
@@ -88,15 +88,14 @@ ANPD demand; record translation status in the delivery summary where relevant.
 
 ## 8. Source notes
 
-- Lei nº 13.709/2018, Art. 37 — planalto.gov.br. `[web search — verify]` (duty text corroborated
-  2026-08-10; fetch for verbatim Portuguese text).
+- Lei nº 13.709/2018, Art. 37 — planalto.gov.br. `[official publication]` (planalto.gov.br, read 2026-12-31)
 - Resolução CD/ANPD nº 2, de 27 de janeiro de 2022 — gov.br/anpd. `[web search — verify]`
   (simplified records, encarregado waiver, doubled timeframes corroborated 2026-08-10).
 - Resolução CD/ANPD nº 19, de 23 de agosto de 2024 (international transfers; CCPs) and
   Resolução CD/ANPD nº 32, de 26 de janeiro de 2026 (EU/EEA adequacy) — gov.br/anpd.
   `[web search — verify, 2026-10-10]`
 - Commission Implementing Decision (EU) 2026/179 (Brazil adequacy, OJ L 28.1.2026) —
-  eur-lex.europa.eu/eli/dec_impl/2026/179/oj. `[web search — verify, 2026-10-10]`
+  eur-lex.europa.eu/eli/dec_impl/2026/179/oj. `[official publication]` (eur-lex.europa.eu, read 2026-12-31)
 - Sibling grounding: the dpia-generator skill's `references/jurisdictions/brazil-lgpd.md` (RIPD
   module) carries the Art. 38 RIPD side, the Art. 7 ten-bases detail and the ANPD volatility
   posture this module inherits.

@@ -8,6 +8,8 @@ edpb.europa.eu, ico.org.uk) are unreachable from the build environment; re-fetch
 primary domain before quoting in advice where primary-domain provenance matters.
 `[web search — verify]` = corroborated via secondary reporting at build time, primary text not
 fetched; re-verify before quoting verbatim.
+`[official publication]` = an official source was fetched and states the claim; the note beside the
+tag names the page and the date it was read.
 Where a rule below conflicts with a newer instrument, the newer instrument governs — update this
 file and the rule together.
 
@@ -33,32 +35,32 @@ file and the rule together.
 - Skill consequence: the Step 1 Art. 30(5) screen states these tests; for any sustained SaaS or
   business processing the derogation fails on (ii) alone, usually also (iii). Keeping the full
   register remains this skill's recommended accountability practice — recommended by the
-  register-keeper, no longer attributed to WP29.
+  register-keeper, no longer attributed to WP29. For the EU GDPR, the new Art. 30(5) replaces this
+  reading from 18 January 2027 (next section). It stays the reading for UK GDPR Art. 30(5).
 
-## Pending change: Omnibus IV — Art. 30(5) for small mid-caps (COM(2025) 501, procedure 2025/0130(COD)) — [web search — verify, 2026-10-10]
+## Art. 30(5) replaced from 18 January 2027: Regulation (EU) 2026/2835 (Omnibus IV, proposal COM(2025) 501) — [official publication] (eur-lex.europa.eu, read 2026-12-31)
 
-- Proposed 21 May 2025: extends the Art. 30(5) derogation from under-250 enterprises to small
-  mid-caps (proposal: under 750 staff, turnover up to €150m or balance sheet up to €129m), and
-  narrows the exceptions so that a record is required only where processing is **likely to
-  result in a high risk** — which would supersede the WP29 "alternative triggers / not just a
-  high risk" reading above.
-- Council and Parliament reached a provisional agreement on 9 June 2026. As of 2026-10-10 no
-  formal adoption or Official Journal publication was found, and secondary reporting disagrees
-  on the final thresholds (750/€150m vs 1,000/€200m). It is **not yet law**.
-- **Adoption reported, not verified (2026-12-27).** Web search results report that Parliament voted
-  on 24 November 2026 and the Council adopted the act on 11 December 2026, with the Art. 30(5)
-  threshold at fewer than 1,000 employees and publication in the Official Journal still awaited. No
-  official page could be read, so treat the bullet above as possibly out of date and check EUR-Lex
-  before advising on Art. 30(5).
+- **Adopted and published.** Regulation (EU) 2026/2835 of 16 December 2026, OJ L, 29.12.2026.
+  It enters into force on the twentieth day after publication (Art. 8):
+  **18 January 2027**.
+- **New EU threshold and triggers.** An enterprise or organisation employing **fewer than 1 000
+  persons** keeps a record only for a specific processing activity that:
+  - is likely to result in a **high risk** (Art. 35, in particular the Art. 35(3) cases); or
+  - in any event, is a core activity that requires a DPO under **Art. 37(1)(b) or (c)**.
+- The duty then covers only that specific activity. The old "not occasional" and special-category
+  triggers are gone from the text.
+- Headcount alone decides: Art. 30(5) has no turnover or balance-sheet limit. Public authorities
+  and bodies do not benefit (recital 10).
+- **UK GDPR is not changed.** UK Art. 30(5) still reads fewer than 250 persons, with the risk, not
+  occasional and special-category triggers (legislation.gov.uk, read 2026-12-31). An entity on both
+  regimes can be exempt in the EU and bound in the UK.
 - The separate Digital Omnibus (COM(2025) 837, 19 Nov 2025) amends other GDPR articles
   (Arts. 4, 5, 9, 12, 13, 22, 33, 35); no Art. 30 change was found. Still in committee.
-- Skill consequence: apply the current Art. 30(5) text and the WP29 reading. Where an entity
-  could fall in the small mid-cap band, the delivery summary notes that the screen may change
-  on OJ publication. Re-check on publication: replace the WP29 section's operative tests with
-  the adopted text and date. Primary sources to fetch: eur-lex.europa.eu/procedure/EN/2025_130;
-  Council press release of 2026-06-09.
+- Skill consequence: before 18 January 2027 apply the old text and the WP29 reading to both regimes.
+  From 18 January 2027 apply the new text to `eu-gdpr` and the old text to `uk-gdpr`, and report the
+  two answers separately. Keeping the full register remains the recommended practice.
 
-## EU–US Data Privacy Framework status — [web search — verify, 2026-10-10] (edpb.europa.eu, the EDPB letter read 2026-12-27)
+## EU–US Data Privacy Framework status — [web search — verify, 2026-10-10] (edpb.europa.eu, the EDPB letter read 2026-12-27; appeal still pending on 2026-12-14 per noded.cloud, read 2026-12-31)
 
 - Commission Implementing Decision (EU) 2023/1795 is in force. The General Court dismissed
   Latombe v Commission (T-553/23) on 3 Sep 2025. The appeal is pending as C-703/25 P (lodged
@@ -79,8 +81,9 @@ file and the rule together.
     that test.
   - Sch. 7 commenced **5 Feb 2026** (SI 2026/82).
 - The IDTA and the UK Addendum remain valid. The ICO's updated transfer guidance (15 Jan 2026)
-  says to keep using the current versions pending revision. No amendment to UK GDPR Art. 30 was
-  found.
+  says to keep using the current versions pending revision. The content and the
+  exemption in UK GDPR Art. 30 are unchanged; its reference to the regulator now names the Commission
+  (legislation.gov.uk, read 2026-12-31).
 - The ICO became the **Information Commission** on 30 Sep 2026; it still operates as "ICO" and
   its guidance is unchanged.
 - EU adequacy for the UK was renewed on 19 Dec 2025, running to 27 Dec 2031.
