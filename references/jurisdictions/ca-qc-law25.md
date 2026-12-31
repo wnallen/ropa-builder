@@ -11,11 +11,11 @@ before delivery on any run declaring `ca-qc-law25`.
 
 > **Sourcing status (2026-08-19):** legisquebec.gouv.qc.ca and cai.gouv.qc.ca could not be
 > fetched from this environment; anchors below were corroborated across multiple independent
-> secondary sources by web search and carry `[web search — verify]` unless marked otherwise.
+> secondary sources by web search and carry `[web search — verify]` unless marked otherwise. (legisquebec.gouv.qc.ca, ss. 3.1 to 3.8, 8.2, 17, 23 and 90.12 read 2026-12-31)
 
 ## 1. Instrument and duty
 
-- **No Art. 30 analog.** The documentation duties are: `[web search — verify]`
+- **No Art. 30 analog.** The documentation duties are: `[official publication]` (legisquebec.gouv.qc.ca, ss. 3.1 to 3.8 and 8.2 and the incident regulation read 2026-12-31)
   - **s. 3.1 — person in charge of the protection of personal information**: by default the
     person with highest authority (CEO); delegable **in writing**; **title and contact
     information published on the website**.
@@ -43,7 +43,7 @@ before delivery on any run declaring `ca-qc-law25`.
 answer for Québec is therefore: *"no register duty to be exempted from; the documentation
 duties (policies, PIAs, incident register, publications) bind at every size."* Report it that
 way — never report a Québec derogation, and never report a Québec register mandate.
-`[web search — verify]`
+`[official publication]` (legisquebec.gouv.qc.ca, ss. 3.1 to 3.8 read 2026-12-31)
 
 ## 3. Content crosswalk and field notes
 
@@ -81,7 +81,7 @@ CAI). **Nothing routinely filed.** The spine's rendered record is internal worki
 for Québec — producible, but answering no statutory production duty. Penalties are severe and
 attach to the substantive duties: administrative monetary penalties up to the greater of
 **CAD 10M or 2% of worldwide turnover**; penal fines up to the greater of **CAD 25M or 4%**.
-`[web search — verify]`
+`[official publication]` (legisquebec.gouv.qc.ca, penalty and offence sections read 2026-12-31)
 
 ## 6. Divergence that changes the record
 
@@ -102,8 +102,8 @@ attach to the substantive duties: administrative monetary penalties up to the gr
 - Incident-register regulation (in force 2022-12-29; entry content; 5-year retention) — BLG,
   Fasken, Clyde & Co; regulation section numbers UNVERIFIED. `[web search — verify]`
 - Penalties (s. 90.12 AMPs $10M/2%; s. 91 penal $25M/4%) — McCarthy, Osler, Greenberg
-  Traurig. `[web search — verify]` Individual-fine floors and repeat-doubling: UNVERIFIED.
-- No-register-mandate finding: proof of absence across the Law 25 compliance literature
-  (≈10 independent guides) — high confidence, formally UNVERIFIED until the consolidated
-  statute is fetched.
+  Traurig. `[official publication]` (legisquebec.gouv.qc.ca, penalty and offence sections read 2026-12-31) Individual-fine floors and repeat-doubling: UNVERIFIED.
+- No-register-mandate finding: the consolidated statute was searched for "register" on
+  2026-12-31. The only registers are the s. 3.8 incident register and the Commission's register of
+  personal information agents. `[official publication]` (legisquebec.gouv.qc.ca, full text read 2026-12-31)
 - CAI guidance encouraging inventories as good practice: UNVERIFIED.

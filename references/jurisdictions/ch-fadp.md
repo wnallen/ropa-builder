@@ -12,16 +12,16 @@ on any run declaring `ch-fadp`.
 > (DPO/OPDA) Art. 24 sub-250-employee exemption and its low-risk condition, and the Swiss–US DPF
 > adequacy (Federal Council decision 2024-08-14, effective 2024-09-15, US added to Annex 1 of the
 > Ordinance for certified importers) — those carry `[web search — verify]`. Article-level content
-> enumerations below are `[model knowledge — verify]` until fetched.
+> enumerations below are `[model knowledge — verify]` until fetched. (fedlex.admin.ch, FADP Arts. 5, 10, 12, 14 to 16 and DPO Arts. 8 and 24 read 2026-12-31)
 
 ## 1. Instrument and duty
 
 - **revFADP Art. 12:** the controller **and the processor** each maintain a register of their
-  processing activities. `[web search — verify]`
+  processing activities. `[official publication]` (fedlex.admin.ch, Art. 12 read 2026-12-31)
 - Content (controller): identity; purpose; categories of data subjects and of processed personal
   data; categories of recipients; retention period or criteria where possible; a general
   description of security measures where possible; and for cross-border disclosure, the state and
-  the safeguards relied on. Processor content is the reduced analog. `[model knowledge — verify]`
+  the safeguards relied on. Processor content is the reduced analog. `[official publication]` (fedlex.admin.ch, Art. 12 read 2026-12-31)
   — in any event fully covered by the GDPR-spine field set; **produce the full spine.**
 - Federal bodies additionally report their registers to the **FDPIC**, which publishes them —
   private-sector registers are not filed. `[model knowledge — verify]`
@@ -32,8 +32,7 @@ on any run declaring `ch-fadp`.
 **Ordinance to the FADP (DPO/OPDA) Art. 24:** companies and other private-law organisations with
 **fewer than 250 employees** are exempt from the register duty **provided the processing carries
 a low risk** of harm to data subjects — risk is not low where sensitive data is processed **on a
-large scale** or high-risk profiling is carried out. `[web search — verify]` (corroborated
-2026-08-10). Divergences from the WP29 Art. 30(5) reading that change the screen's answer:
+large scale** or high-risk profiling is carried out. `[official publication]` (fedlex.admin.ch, DPO Art. 24 read 2026-12-31). Divergences from the WP29 Art. 30(5) reading that change the screen's answer:
 
 - **No "non-occasional" trigger.** Sustained core-business processing defeats the GDPR
   derogation on its own; in Switzerland it does not — only the risk profile matters.
@@ -49,14 +48,14 @@ large scale** or high-risk profiling is carried out. `[web search — verify]` (
 | Spine field | Swiss note |
 |---|---|
 | `entity.dpo` | Maps to the **data protection advisor (Art. 10)** — **voluntary** for private controllers; `none` is a lawful, normal value and needs no justification note. (Appointing and consulting the advisor also unlocks the Art. 23(4) FDPIC-consultation alternative on the DPIA side — cite it in `dpia_ref` context, not in this record.) |
-| `entity.representative` | **Art. 14:** private controllers abroad meeting the thresholds designate a Swiss representative; the representative keeps a register of processing activities (Art. 15). `[model knowledge — verify]` For Swiss-established entities: `not_required`. |
+| `entity.representative` | **Art. 14:** private controllers abroad meeting the thresholds designate a Swiss representative; the representative keeps a register of processing activities (Art. 15). `[official publication]` (fedlex.admin.ch, Arts. 14 and 15 read 2026-12-31) For Swiss-established entities: `not_required`. |
 | `data_categories` special flags | Keep the spine's `art9`/`art10` vocabulary; the Swiss sensitive-data list differs — it adds trade-union views, administrative and criminal proceedings and sanctions, and social-assistance measures. `[web search — verify]` (via the dpia-generator module). Where a category is sensitive only under Swiss law, flag it `art9` and say why in `special_category_basis`. |
 | `retention`, `toms` | Art. 12 asks for these "where possible" — the spine treats them as mandatory; record them (or explicit `unknown`), never omit on the Swiss relaxation. |
 
 ## 4. Transfers and mechanism vocabulary
 
 - The **Federal Council's adequacy list (Annex 1 to the Ordinance)** governs — not the EU's
-  Art. 45 decisions. `[web search — verify]`
+  Art. 45 decisions. `[official publication]` (fedlex.admin.ch, DPO Art. 8 read 2026-12-31)
 - **`dpf` on a Swiss leg means the Swiss–US Data Privacy Framework**: US adequacy for certified
   importers, Federal Council decision 2024-08-14, effective 2024-09-15. Verify the importer's
   certification covers the **Swiss** DPF extension, not only the EU–US framework, and note it in
@@ -90,8 +89,7 @@ summary) out of anything forwarded with the record.
 - revFADP (SR 235.1, in force 2023-09-01), Art. 12 — fedlex.admin.ch (DE/FR/IT authentic; EN
   courtesy). `[web search — verify]` (register duty corroborated 2026-08-10; fetch for verbatim
   content enumeration).
-- Ordinance to the FADP (DPO/OPDA) Art. 24 — exemption mechanics. `[web search — verify]`
-  (corroborated 2026-08-10).
+- Ordinance to the FADP (DPO/OPDA) Art. 24 — exemption mechanics. `[official publication]` (fedlex.admin.ch, DPO Art. 24 read 2026-12-31)
 - Swiss–US DPF adequacy — Federal Council decision 2024-08-14, effective 2024-09-15, Annex 1
   amendment. `[web search — verify]` (corroborated 2026-08-10).
 - FDPIC guidance — edoeb.admin.ch. UNVERIFIED.

@@ -290,7 +290,8 @@ REGIMES = {
                 "event-driven (PIPIA reports + handling records kept ≥3 years, "
                 "Arts. 55/56; sharing/entrustment records ≥3 years, Network "
                 "Data Regs Art. 12); thresholds run on data-subject volume, "
-                "never headcount; transfer mechanisms are CAC "
+                "never headcount; simplified measures for handlers of fewer "
+                "than 100,000 individuals since 2026-09-01; transfer mechanisms are CAC "
                 "assessment/standard contract/certification with volume bands",
     },
     "tr-kvkk": {
@@ -317,7 +318,8 @@ REGIMES = {
                 "reasons and is inspectable by data subjects, not only the "
                 "regulator; SME exemption is employee- or revenue-based but "
                 "fails for non-occasional, risky or sensitive processing "
-                "(and never lifts the rejection log)",
+                "(and never lifts the rejection log); it covers processors too "
+                "since 2025-01-09",
     },
     "za-popia": {
         "label": "South Africa POPIA (s. 17 / PAIA manual)", "overlay": True,

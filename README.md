@@ -22,13 +22,15 @@ and signs them.
 
 The legal statements in `references/` are working notes, and most have not been checked against an
 official source. Tags show how far each one was checked: `[model knowledge — verify]`,
-`[web search — verify]`, or `[fetched — mirror <date>]` (full text read on a mirror of the official
-document). Check anything you rely on at its official source.
+`[web search — verify]`, `[fetched — mirror <date>]` (full text read on a mirror of the official
+document), or `[official publication]` (read at the official source). Check anything you rely on at its official source.
 
 The first currency pass (2026-12-27) covered three entries of `references/guidance.md` and confirmed
 11 statements on official pages. It did not cover the jurisdiction overlays.
-`references/currency-log.md` lists what was checked and what is open, including the reported
-adoption of Omnibus IV, which would change GDPR Art. 30(5).
+The second pass (2026-12-31) covered GDPR Art. 30(5), which Regulation (EU) 2026/2835 replaces from
+18 January 2027, and parts of the Brazil, China, Québec, Saudi, Swiss, Thai and Turkish modules. South
+Africa and most other statements are still unchecked. `references/currency-log.md` lists what was
+checked and what is open.
 
 ## Quick start
 

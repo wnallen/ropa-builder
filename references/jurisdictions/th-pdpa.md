@@ -31,13 +31,17 @@ before intake and again before delivery on any run declaring `th-pdpa`.
 
 ## 2. Derogation screen (replaces the Art. 30(5) screen for this regime)
 
-**Small-organisation exemption** (s. 39 final para + 2022 PDPC notification): SMEs per the
+**Small-organisation exemption** (s. 39 final para + two PDPC notifications of 26 December 2024,
+gazetted 8 January 2025). The controller notification took effect on 8 April 2025 and replaced the
+earlier one. The processor notification took effect on 9 January 2025. Covered: SMEs per the
 ministerial definition (manufacturing ≤200 employees or ≤THB 500M revenue; services/retail
 ≤100 employees or ≤THB 300M), community/social enterprises, cooperatives, foundations,
-associations, religious and not-for-profit bodies, household businesses. The exemption
-**fails** where processing: needs Computer Crimes Act traffic-data retention; is likely to
-pose a risk to rights and freedoms; is **not occasional**; or involves **s. 26 sensitive
-data**. `[web search — verify]` Divergences that change the screen's answer:
+associations, religious and not-for-profit bodies, condominium and housing-estate juristic
+persons, household businesses, and individual controllers. The exemption **fails** where
+processing is likely to pose a risk to rights and freedoms; is **not occasional**; or involves
+**s. 26 sensitive data**. One of the two sources read adds a fourth case: the entity must
+appoint a DPO. The earlier notification also excluded controllers that must keep traffic data under the Computer
+Crimes Act; neither source mentions this for the 2024 text. Check the Gazette text. `[web search — verify]` Divergences that change the screen's answer:
 
 - The screen is **employee- OR revenue-based, per sector** — a revenue-rich micro-headcount
   business can fail it where Art. 30(5) would not ask.
@@ -47,8 +51,8 @@ data**. `[web search — verify]` Divergences that change the screen's answer:
 - **Even an exempt controller keeps the rejection log** (the s. 39 item on refused requests) —
   the derogation is never total. State this in the delivery summary whenever the exemption is
   reported.
-- No processor-side exemption was corroborated: treat processor records as always due.
-  UNVERIFIED as an absence.
+- **Processors are covered too** since 9 January 2025, on the same entity categories and the same
+  disqualifiers. `[web search — verify]`
 
 ## 3. Content crosswalk and field notes
 
@@ -103,8 +107,9 @@ active (first fines 2024). `[web search — verify]`
   items.
 - Processor-records notification B.E. 2565 (effective 2022-12-17) — DFDL, Kennedys.
   `[web search — verify]`
-- Small-organisation exemption notification B.E. 2565 (criteria + disqualifiers + residual
-  rejection-log duty) — Tilleke, PDLegal, Chambers, KPMG. `[web search — verify]`
+- Small-organisation exemption notifications of 26 December 2024, controllers and processors
+  (criteria + disqualifiers + residual rejection-log duty) — LawPlus, Nagashima Ohno & Tsunematsu,
+  read 2026-12-31. `[web search — verify]`
 - Transfer notifications (gazetted 2023-12-25, in force 2024-03-24; BCRs, model clauses,
   certification) — Clyde & Co, Baker McKenzie, Norton Rose, Linklaters.
   `[web search — verify]`

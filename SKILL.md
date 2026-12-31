@@ -194,18 +194,19 @@ fails validation. Retention needs a period or criteria; "as long as necessary" a
 the validator rejects. When writing register YAML, prefer block lists over flow lists — a flow list
 splits on every comma, so `[Ingestion, storage and backup]` silently becomes two items.
 
-**Art. 30(5) screen (WP29 position paper, 19 Apr 2018 — see `references/guidance.md`):** note in the
-delivery summary, not the record, whether the small-enterprise derogation could apply. Its three
+**Art. 30(5) screen (see `references/guidance.md`):** note in the
+delivery summary, not the record, whether the small-enterprise derogation could apply. **The EU and UK
+tests differ from 18 January 2027.** Old test (WP29 position paper, 19 Apr 2018), which applies to
+`eu-gdpr` before 18 January 2027 and to `uk-gdpr` throughout: fewer than 250 persons, and its three
 exceptions are alternative — any one alone triggers the duty (a risk, not only a high risk, counts) —
 and "occasional" means outside the regular course of business, so the derogation fails for effectively
 any SaaS or sustained business processing; where it partially applies, the duty still covers the
 triggering activities. Keeping the full register remains this skill's recommended accountability
 practice (the paper itself calls the record "a very useful means" — its express encouragement is
-aimed at supervisory authorities, so never attribute the recommendation to WP29). Pending change:
-Omnibus IV would widen the derogation to larger companies and require a record only for high-risk
-processing. Adoption in December 2026 is reported but not verified, and OJ publication was not found
-as of 2026-12-27. Apply the current text, flag the possible change for any entity under 1,000
-employees, and tell the user to check EUR-Lex for publication (`references/guidance.md`).
+aimed at supervisory authorities, so never attribute the recommendation to WP29). New test for `eu-gdpr`
+from 18 January 2027 (Regulation (EU) 2026/2835): fewer than 1 000 persons, with a record due only for
+a specific activity that is likely to result in a high risk or is a core activity requiring a DPO
+under Art. 37(1)(b) or (c). Report the EU and UK answers separately.
 
 **Transfer characterization (EDPB Guidelines 05/2021):** flag `third_country: true` on the 05/2021
 cumulative criteria — remote access from a third country or third-country cloud storage counts;
@@ -316,10 +317,14 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.13.3**. `CHANGELOG.md` is the long-form record of every
+Canonical version: **v0.14.0**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.14.0** — currency pass 2026-12-31. The Art. 30(5) screen now gives separate EU and UK answers:
+  Regulation (EU) 2026/2835 replaces the EU text from 18 January 2027. China small-handler measures,
+  the 2024 Thai exemption notifications (processors included), the 2026 Saudi draft and Türkiye
+  Decision 2025/2393 added to the overlays. Two validator notes changed; no schema or exit-code change.
 - **v0.13.3** — publication release: MIT `LICENSE`, `SECURITY.md`, a README note on what law has
   been verified, and a caveat that Omnibus IV adoption is reported but not verified. No script,
   schema or exit-code change.

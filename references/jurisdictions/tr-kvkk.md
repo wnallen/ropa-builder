@@ -35,6 +35,9 @@ Board-set, **re-assessed annually** — screen on the current thresholds, never 
 - Exempt when **annual employees < 50 AND annual balance sheet < TRY 100M** (threshold raised
   by Board Decision 2023/1154), *provided the main activity is not processing special-category
   data*. `[web search — verify]`
+- **Board Decision 2025/2393** (25 December 2025): both criteria are
+  cumulative only for controllers that keep books on the balance-sheet basis. For all others, only
+  the employee count applies. `[web search — verify]`
 - **Board Decision 2025/1572** (OG 2025-10-01): even sensitive-data-main-activity controllers
   are exempt below **10 employees AND TRY 10M balance sheet**. `[web search — verify]`
 - Categorical exemptions (Decision 2018/32 as expanded): wholly non-automated processing,

@@ -11,8 +11,9 @@ Read this module before intake and again before delivery on any run declaring `s
 > **Sourcing status (2026-08-19):** sdaia.gov.sa (including its English RoPA Guideline PDF)
 > could not be fetched from this environment; anchors below were corroborated across multiple
 > independent secondary sources by web search and carry `[web search — verify]` unless marked
-> otherwise. **Volatility banner:** a third consultation on Implementing-Regulation amendments
-> (2025-04/05, touching the RoPA article) had no published outcome as of mid-2026 — re-check
+> otherwise. **Volatility banner:** the 2025 draft amendments to the Implementing Regulation
+> were never enacted. SDAIA consulted on a revised draft from 6 October to 5 November 2026; no final
+> text was found as at late November 2026. It would take effect 60 days after gazetting — re-check
 > before reliance. **Numbering caveat:** some trackers cite the records duty as Art. 30
 > (original M/19 numbering); pin citations to "PDPL as amended by M/148, Art. 31".
 
@@ -102,8 +103,10 @@ repeat. `[web search — verify]`
   `[web search — verify]`
 - Transfer Regulation as amended 2024-09-01 (KSA SCCs, Binding Common Rules, accreditation,
   risk assessments) — Securiti, Mayer Brown, HFW. `[web search — verify]`
-- 2025 Implementing-Regulation consultation (2025-04-27 – 05-27; RoPA article
-  simplification proposed; outcome unpublished as of mid-2026) — Bird & Bird, Securiti.
+- Draft Implementing-Regulation amendments (consultation 6 October to 5 November 2026) — Clyde & Co,
+  Wadira, read 2026-12-31. The draft would delete the minimum content list for the record and keep the
+  5-year retention. It would also move National Register registration into the Regulation
+  and extend it to controllers that transfer data outside the Kingdom.
   `[web search — verify]`
 - Full itemised text of Reg. Art. 33 (any security-measures, legal-basis or rights-handling
   element): UNVERIFIED — fetch the official English PDF before asserting.

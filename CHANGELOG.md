@@ -2,6 +2,21 @@
 
 The `## Version` section of `SKILL.md` is canonical; this is the long-form record and does not contradict it.
 
+### v0.14.0
+Currency pass of 2026-12-31. No schema or exit-code change. Sources and quotes are in
+`references/currency-ledger/2026-12-31.jsonl`.
+
+- **GDPR Art. 30(5):** Regulation (EU) 2026/2835 (OJ L, 29.12.2026) replaces it from 18 January 2027.
+  `SKILL.md` and `references/guidance.md` give the EU and UK tests separately, because UK GDPR keeps
+  the old text.
+- **China:** small-handler Provisions (Order No. 25, in force 2026-09-01) added.
+- **Thailand:** the exemption notifications of 26 December 2024 replace the 2022 one for controllers and
+  add an exemption for processors. The module used to say that no processor exemption existed.
+- **Saudi Arabia:** the 2025 draft amendments lapsed; the October 2026 draft is recorded.
+- **Türkiye:** Board Decision 2025/2393 added.
+- **Brazil:** the EU adequacy decision took effect on 26 January 2026, not 28 January.
+- **`validate_register.py`:** the `cn-pipl` and `th-pdpa` notes carry the changes above.
+
 ### v0.13.3
 Publication release. No script, schema or exit-code change.
 

@@ -12,8 +12,8 @@ again before delivery on any run declaring `cn-pipl`.
 > could not be fetched from this environment; every anchor below was corroborated across two or
 > more independent secondary sources by web search and carries `[web search — verify]` unless
 > marked otherwise. **Volatility banner:** the CAC's implementing programme is active
-> (certification measures effective 2026-01-01; FTZ negative lists evolving) — re-check before
-> reliance.
+> (certification measures effective 2026-01-01; small-handler Provisions effective 2026-09-01; FTZ
+> negative lists evolving) — re-check before reliance.
 
 ## 1. Instrument and duty
 
@@ -38,9 +38,20 @@ again before delivery on any run declaring `cn-pipl`.
 
 ## 2. Derogation screen (replaces the Art. 30(5) screen for this regime)
 
-There is **no small-entity derogation** — thresholds run the other way (extra duties for
+There is **no small-entity exemption**, but **small handlers get simplified measures since
+2026-09-01** (CAC and Ministry of Public Security Order No. 25). A small handler processes the PI
+of fewer than 100,000 individuals (Art. 2). `[official publication]` (cac.gov.cn, Arts. 2, 10, 13,
+14, 22 read 2026-12-31)
+
+- **PIPIA:** may use the short annexed form, **kept at least 3 years** (Art. 14).
+- **Compliance audit:** self-check form at least once every 5 years, kept at least 5 years (Art. 13).
+- **Transfers:** Art. 10 lists exemptions from the security assessment, standard contract and
+  certification. Important data is excluded; notice and separate consent still apply.
+
+Other thresholds run the other way (extra duties for
 volume: DPO designation above a CAC-set volume, large-platform duties, the >10M audit duty).
-Screen consequence: never report a Chinese exemption; instead report which **event-driven
+Screen consequence: never report a Chinese exemption; report whether the
+simplified measures are available, and which **event-driven
 duties bite** for the recorded activities (PIPIA triggers, sharing/entrustment records,
 transfer mechanism band) and whether the volume thresholds are approached. The screen's
 variable is **data-subject volume, never employee count**. `[web search — verify]`
@@ -86,7 +97,7 @@ are exposed, worth one line in the delivery summary. `[web search — verify]`
 |---|---|---|---|
 | Register duty | Art. 30 mandate | None — event-driven records | Delivery summary must say the register is voluntary organisation of mandated event records, never "the Chinese RoPA" |
 | Record retention | No floor | ≥3 years (PIPIA, sharing records) | Keep record dates; the register YAML's history matters |
-| Small-entity relief | Art. 30(5) | None; duties scale UP with volume | Screen reports volume-band exposure instead |
+| Small-entity relief | Art. 30(5) | No exemption; simplified measures below 100,000 individuals (Order No. 25); duties scale UP with volume | Screen reports volume-band exposure instead |
 | Transfer instruments | Art. 45/46/49 slugs | Assessment / standard contract / certification + volume bands + FTZ lists | China-leg instrument in `docs`; slug stays `unknown` |
 | Consent | Not an Art. 30 item | Separate-consent status is a record fact | Note per activity where sensitive PI / transfers / sharing occur |
 
