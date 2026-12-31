@@ -17,7 +17,7 @@ delivery summary must say. Read it before intake and again before delivery on an
 
 - **Lei nº 13.709/2018 (LGPD), Art. 37:** the controller **and the operator** (processor) shall
   keep records of the personal data processing operations they carry out, **especially when based
-  on legitimate interest**. `[official publication]` (planalto.gov.br, Art. 37 read 2026-12-31)
+  on legitimate interest**. `[web search — verify]` (planalto.gov.br, fetch-tool summary of Art. 37 read 2026-12-31; page text not read)
 - No enumerated content list: Art. 37 does not itemize fields the way Art. 30(1)/(2) does. The
   GDPR-spine field set satisfies it with room to spare — **produce the full spine; nothing in it
   is surplus for Brazil.**
@@ -74,7 +74,7 @@ record less.
 Producible on regulatory demand: the ANPD may request records (and may order an RIPD under
 Art. 38 — a different document; keep risk analysis in the DPIA/RIPD, never in this record). No
 filing, no consultation mechanism. Sanctions context: fines up to 2% of Brazil-sourced revenue
-capped at R$50M per infraction. `[official publication]` (planalto.gov.br, Arts. 38 and 52 read 2026-12-31) Portuguese-language delivery may be expected on an
+capped at R$50M per infraction. `[web search — verify]` (planalto.gov.br, fetch-tool summary of Arts. 38 and 52 read 2026-12-31; page text not read) Portuguese-language delivery may be expected on an
 ANPD demand; record translation status in the delivery summary where relevant.
 
 ## 7. Divergence that changes the record
@@ -88,7 +88,7 @@ ANPD demand; record translation status in the delivery summary where relevant.
 
 ## 8. Source notes
 
-- Lei nº 13.709/2018, Art. 37 — planalto.gov.br. `[official publication]` (planalto.gov.br, read 2026-12-31)
+- Lei nº 13.709/2018, Art. 37 — planalto.gov.br. `[web search — verify]` (planalto.gov.br, fetch-tool summary of Art. 37 read 2026-12-31; page text not read)
 - Resolução CD/ANPD nº 2, de 27 de janeiro de 2022 — gov.br/anpd. `[web search — verify]`
   (simplified records, encarregado waiver, doubled timeframes corroborated 2026-08-10).
 - Resolução CD/ANPD nº 19, de 23 de agosto de 2024 (international transfers; CCPs) and
