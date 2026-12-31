@@ -318,8 +318,8 @@ REGIMES = {
                 "reasons and is inspectable by data subjects, not only the "
                 "regulator; SME exemption is employee- or revenue-based but "
                 "fails for non-occasional, risky or sensitive processing "
-                "(and never lifts the rejection log); it covers processors too "
-                "since 2025-01-09",
+                "(and never lifts the rejection log); secondary sources report it "
+                "covers processors too since 2025-01-09 (Gazette text not read)",
     },
     "za-popia": {
         "label": "South Africa POPIA (s. 17 / PAIA manual)", "overlay": True,
