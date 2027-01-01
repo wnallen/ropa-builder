@@ -1,0 +1,5 @@
+# Ledgers of passes that predate committed evidence. Their saved fetches were not kept,
+# so scripts/check_currency_evidence.py cannot re-check them. Nothing is added here:
+# every later pass commits its <date>.fetched/ folder.
+2026-12-27.jsonl
+2026-12-31.jsonl

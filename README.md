@@ -32,6 +32,12 @@ The second pass (2026-12-31) covered GDPR Art. 30(5), which Regulation (EU) 2026
 Africa and most other statements are still unchecked. `references/currency-log.md` lists what was
 checked and what is open.
 
+From the next pass on, the fetch results a pass relied on are committed beside its ledger, in
+`references/currency-ledger/<date>.fetched/`, and `python3 scripts/check_currency_evidence.py` re-checks
+every quoted passage against them. Pages from official sources are kept whole; pages from other
+publishers are recorded by URL and checksum only. The two passes named above predate this and cannot
+be re-checked.
+
 ## Quick start
 
 ```bash
@@ -98,7 +104,8 @@ example value with your facts or the explicit value `unknown`.
 - `scripts/seed.py` — instantiates activity seeds and vendor seeds into a validated register (`--list`, `--seeds`, `--vendors`, `--into`) so the agent never reads the libraries to copy entries out
 - `scripts/check_ooxml.py` — stdlib well-formedness check of every XML part in a .docx/.xlsx; the builder's fallback wherever the full OOXML validator is absent (CI), so validation never skips
 - `CHANGELOG.md` — long-form release record (`SKILL.md` § Version is canonical)
-- `scripts/run_regression.py` — 149-check regression suite (run by CI on every push/PR and weekly via `.github/workflows/regression.yml`)
+- `scripts/check_currency_evidence.py` — re-checks each currency pass's ledger against the fetch results committed beside it (run by CI and by the regression suite)
+- `scripts/run_regression.py` — 159-check regression suite (run by CI on every push/PR and weekly via `.github/workflows/regression.yml`)
 - `requirements.txt` — runtime dependencies (PyYAML, python-docx, openpyxl, defusedxml), capped below the next major
 
 ## Security posture

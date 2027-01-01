@@ -43,6 +43,10 @@ jobs:
         # back to scripts/check_ooxml.py (stdlib well-formedness check of every
         # XML part), so a document Word cannot open still fails the suite here.
         run: python3 scripts/run_regression.py
+      - name: Re-check currency-pass evidence
+        # Every ledger's quotes must be found in the fetch results committed
+        # beside it; a pass that commits a ledger without them fails here.
+        run: python3 scripts/check_currency_evidence.py
 
   # The cross-repo contract with the dpia-generator builder: every fixture
   # manifest the builder accepts must import cleanly. REQUIRE_LIVE_PARITY turns

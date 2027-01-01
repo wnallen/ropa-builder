@@ -299,7 +299,7 @@ The scripts' hardening invariants (safe YAML loader with alias and duplicate-key
 5 MB cap, values as data, list-argument subprocess, sanitized output names, operator-set paths, no
 runtime network) are documented in `README.md` § Security posture and pinned by the suite — keep
 them when modifying the scripts, and extend the suite with any new one. Run
-`python3 scripts/run_regression.py` (149 named checks; CI runs it on every push and pull request, and weekly,
+`python3 scripts/run_regression.py` (159 named checks; CI runs it on every push and pull request, and weekly,
 via `.github/workflows/regression.yml`) and deliver a changed skill only on a green suite. The
 docx OOXML check never skips: where the full validator is absent the builder runs the bundled
 `scripts/check_ooxml.py` well-formedness check instead.
@@ -317,10 +317,13 @@ review — not legal advice."
 
 ## Version
 
-Canonical version: **v0.14.0**. `CHANGELOG.md` is the long-form record of every
+Canonical version: **v0.14.1**. `CHANGELOG.md` is the long-form record of every
 release since v0.1.0 and must not contradict this section; only the current release is
 summarized here.
 
+- **v0.14.1** — currency-pass evidence is committed and re-checked: `scripts/check_currency_evidence.py`
+  compares each ledger's quotes with the saved fetches in `references/currency-ledger/<date>.fetched/`;
+  CI runs it. Suite 149 → 159. No change to the skill's behaviour, schema or exit codes.
 - **v0.14.0** — currency pass 2026-12-31. The Art. 30(5) screen now gives separate EU and UK answers:
   Regulation (EU) 2026/2835 replaces the EU text from 18 January 2027. China small-handler measures,
   the 2024 Thai exemption notifications (processors included), the 2026 Saudi draft and Türkiye
